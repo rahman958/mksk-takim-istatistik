@@ -1,0 +1,16 @@
+/* Scoped to the existing Menu dialog; no navigation or permission changes. */
+html body #simple-catalog.mksk-menu-teal{background:#f3f7fb!important;color:#193654!important}
+html body #simple-catalog.mksk-menu-teal .simple-catalog-head{background:#153553!important;color:#fff!important;border-radius:14px;border:1px solid #244d68;padding:14px!important}
+html body #simple-catalog.mksk-menu-teal .simple-catalog-head h2{color:#fff!important}
+html body #simple-catalog.mksk-menu-teal .easy-close-menu{background:#224d68!important;color:#fff!important;border:1px solid #638798!important;border-radius:10px}
+html body #simple-catalog.mksk-menu-teal .easy-catalog-groups h3{color:#176b76!important;border-color:#ccdfe5!important}
+html body #simple-catalog.mksk-menu-teal .easy-catalog-groups button{position:relative;box-sizing:border-box;background:#fff!important;color:#193654!important;border:1px solid #d1e0e8!important;border-radius:14px!important;padding:14px 16px 14px 70px!important;min-height:72px;box-shadow:0 2px 7px #16395708}
+html body #simple-catalog.mksk-menu-teal .easy-catalog-groups button strong{color:#193654!important;overflow-wrap:anywhere}
+html body #simple-catalog.mksk-menu-teal .easy-catalog-groups button small{color:#526a80!important;overflow-wrap:anywhere}
+html body #simple-catalog.mksk-menu-teal .menu-teal-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#e2f3f2;color:#13858d;pointer-events:none}
+html body #simple-catalog.mksk-menu-teal .menu-teal-icon svg{width:24px;height:24px}
+html body #simple-catalog.mksk-menu-teal .easy-catalog-groups button:hover{border-color:#13858d!important;background:#f1fbfa!important}
+html body #simple-catalog.mksk-menu-teal button:focus-visible{outline:3px solid #15969d!important;outline-offset:2px}
+html body #simple-catalog.mksk-menu-teal .easy-menu-search{color:#193654!important}
+html body #simple-catalog.mksk-menu-teal .easy-menu-search input{box-sizing:border-box;max-width:100%;background:#fff!important;color:#193654!important;border:1px solid #b8ceda!important}
+html body #simple-catalog.mksk-menu-teal .simple-catalog-count{color:#526a80!important}
