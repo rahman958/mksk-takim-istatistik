@@ -4,7 +4,7 @@ import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=202
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' }).format(new Date());
 const season = () => document.getElementById('season-select')?.value || '2026-2027';
-let initialView='new',entryConfig={};
+let initialView='new',entryConfig={},latestCards=[],matchReadyPromise=null,lineupStartTicket=0;
 let cardDialog, savingMatch=false, people = [], teamRecord = {matches:0,wins:0,draws:0,losses:0};
 const db = () => window.MKSK_DB;
 const fmtDate = value => value ? String(value).split('-').reverse().join('.') : '—';
@@ -33,7 +33,7 @@ function addStyle(){
   @media(max-width:620px){.mcc-player.selected{grid-template-columns:1fr}.mcc-player-top{flex-direction:row;justify-content:space-between;align-items:center}.mcc-fields input{font-size:16px}.mcc-fields{gap:5px}.mcc-fields label{overflow-wrap:anywhere}}
 
 `;
-  style.textContent+="\n .mcc-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.mcc-tabs button{min-width:0;font-size:clamp(11px,3vw,15px);padding:10px 4px;overflow-wrap:anywhere}\n .mcc-audit{margin:12px 0;padding:12px;border:1px solid #9bb7ce;border-radius:12px;background:#edf7fb}.mcc-audit>summary{font-weight:800;cursor:pointer}.mcc-audit article{padding:12px 0;border-top:1px solid #c3d5e3}.mcc-audit p{font-size:13px;line-height:1.6}.mcc-audit button{min-height:42px;padding:8px;margin:4px;border-radius:8px;border:1px solid #9bb7ce;background:white;color:#173957}.mcc-audit details button{display:block;text-align:left;width:calc(100% - 8px)}\n .mcc-editor{font-family:Arial,sans-serif;scroll-padding-top:16px;width:min(900px,calc(100vw - 16px));max-height:92dvh;overflow:auto;box-sizing:border-box}.mcc-edit-head{position:static;top:auto;z-index:auto;background:#f5f8ff;padding:8px 0;display:flex;justify-content:space-between;align-items:start;gap:8px}.mcc-edit-head h3{font-size:18px;margin:0;overflow-wrap:anywhere}.mcc-edit-head button{flex-shrink:0;margin:0}.mcc-editor p,.mcc-editor li{font-size:13px;line-height:1.6}.mcc-edit-policy{padding:10px;background:#e3f0f8;border-radius:8px}.mcc-edit-score{padding:10px;border-radius:8px;background:#dcf0e6;font-weight:800}.mcc-edit-score[data-state=warning]{background:#fce4e5;color:#79313d}.mcc-editor input,.mcc-editor select{box-sizing:border-box;min-width:0;max-width:100%}.mcc-editor .mcc-count{grid-column:1/-1;font-size:11px}.mcc-editor form{min-width:0}.mcc-editor .mcc-players{overflow:visible}\n html[data-theme=dark] .mcc-audit,html[data-theme=dark] .mcc-edit-policy{background:#17344f;color:#eef6ff}html[data-theme=dark] .mcc-editor .mcc-check{background:#17344f}\n";style.textContent+=".match-card-centre .mcc-audit,.match-card-centre .mcc-audit>summary,.match-card-centre .mcc-head,.mcc-editor .mcc-edit-head{position:static!important;top:auto!important}.mcc-keeper-option{display:flex;gap:7px;align-items:center;grid-column:1/-1;font-size:11px;margin-top:8px}.mcc-keeper-option input{width:18px;min-height:18px}.mcc-fields>label[hidden]{display:none!important}.mcc-keeper-help{display:block;grid-column:1/-1;font-size:11px;margin:5px 0}.mcc-editor .mcc-fields{grid-template-columns:repeat(4,minmax(0,1fr))}";document.head.appendChild(style);
+  style.textContent+="\n .mcc-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.mcc-tabs button{min-width:0;font-size:clamp(11px,3vw,15px);padding:10px 4px;overflow-wrap:anywhere}\n .mcc-audit{margin:12px 0;padding:12px;border:1px solid #9bb7ce;border-radius:12px;background:#edf7fb}.mcc-audit>summary{font-weight:800;cursor:pointer}.mcc-audit article{padding:12px 0;border-top:1px solid #c3d5e3}.mcc-audit p{font-size:13px;line-height:1.6}.mcc-audit button{min-height:42px;padding:8px;margin:4px;border-radius:8px;border:1px solid #9bb7ce;background:white;color:#173957}.mcc-audit details button{display:block;text-align:left;width:calc(100% - 8px)}\n .mcc-editor{font-family:Arial,sans-serif;scroll-padding-top:16px;width:min(900px,calc(100vw - 16px));max-height:92dvh;overflow:auto;box-sizing:border-box}.mcc-edit-head{position:static;top:auto;z-index:auto;background:#f5f8ff;padding:8px 0;display:flex;justify-content:space-between;align-items:start;gap:8px}.mcc-edit-head h3{font-size:18px;margin:0;overflow-wrap:anywhere}.mcc-edit-head button{flex-shrink:0;margin:0}.mcc-editor p,.mcc-editor li{font-size:13px;line-height:1.6}.mcc-edit-policy{padding:10px;background:#e3f0f8;border-radius:8px}.mcc-edit-score{padding:10px;border-radius:8px;background:#dcf0e6;font-weight:800}.mcc-edit-score[data-state=warning]{background:#fce4e5;color:#79313d}.mcc-editor input,.mcc-editor select{box-sizing:border-box;min-width:0;max-width:100%}.mcc-editor .mcc-count{grid-column:1/-1;font-size:11px}.mcc-editor form{min-width:0}.mcc-editor .mcc-players{overflow:visible}\n html[data-theme=dark] .mcc-audit,html[data-theme=dark] .mcc-edit-policy{background:#17344f;color:#eef6ff}html[data-theme=dark] .mcc-editor .mcc-check{background:#17344f}\n";style.textContent+=".match-card-centre .mcc-audit,.match-card-centre .mcc-audit>summary,.match-card-centre .mcc-head,.mcc-editor .mcc-edit-head{position:static!important;top:auto!important}.mcc-player .mcc-keeper-option{display:flex!important;gap:7px;align-items:center;grid-column:1/-1;font-size:11px;margin-top:8px}.mcc-keeper-option input{width:18px;min-height:18px}.mcc-fields>label[hidden]{display:none!important}.mcc-keeper-help{display:block;grid-column:1/-1;font-size:11px;margin:5px 0}.mcc-editor .mcc-fields{grid-template-columns:repeat(4,minmax(0,1fr))}";style.textContent+='.mcc-remove-draft{grid-column:1/-1;justify-self:start;border:1px solid #b67b87;border-radius:8px;background:#f8e8ec;color:#732b3c;min-height:38px;padding:8px}.mcc-lineup-source{padding:12px;background:#e3f1f6;border:1px solid #a6cbd8;border-radius:12px;margin:10px 0}.mcc-lineup-source p{font-size:13px;line-height:1.5}.mcc-lineup-source button{margin:4px;padding:8px;min-height:40px;max-width:100%;white-space:normal}';document.head.appendChild(style);
 }
 async function loadData(){
   const [players,cards,record]=await Promise.all([
@@ -47,7 +47,7 @@ async function loadData(){
   if(record.error) throw record.error;
   const {matches,wins,draws,losses}=record.data;
   teamRecord={matches,wins,draws,losses};
-  return cards.data||[];
+  latestCards=cards.data||[];return latestCards;
 }
 const norm=value=>String(value??'').trim().toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/\s+/g,' ');
 const keeper=p=>['gk','kl','k','kaleci'].includes(norm(p.position));
@@ -77,6 +77,7 @@ function reviewMatch(entries,score){
 }
 function bindPlayerRows(form,formSeason){
   const list=form.querySelector('.mcc-players'), query=form.querySelector('.mcc-player-query'), picker=form.querySelector('.mcc-player-pick');
+  let lastRemoved=null;
   const preview=form.querySelector('.mcc-check'), notice=form.querySelector('.mcc-roster-status'), lineup=form.querySelector('.mcc-lineup');
   const summary=cardDialog.querySelector('.mcc-score-strip');
   const name=id=>people.find(p=>p.id===id)?.full_name||'Oyuncu';
@@ -95,6 +96,7 @@ function bindPlayerRows(form,formSeason){
       const p=people.find(item=>item.id===id);
       if(!p||present.has(id))continue;
       list.insertAdjacentHTML('beforeend',playerCard(p));
+      const remove=document.createElement('button');remove.type='button';remove.dataset.removeDraftPlayer='';remove.className='mcc-remove-draft';remove.textContent='MAÇTAN ÇIKAR';remove.setAttribute('aria-label',p.full_name+' maç taslağından çıkar');list.lastElementChild.append(remove);
       added++;
     }
     form.querySelector('.mcc-no-players').hidden=list.children.length>0;
@@ -118,6 +120,7 @@ function bindPlayerRows(form,formSeason){
     if(!selected)setAward(row.querySelector('.mcc-award'),false);preview.hidden=true;
   };
   list.onclick=e=>{
+    const remove=e.target.closest('[data-remove-draft-player]');if(remove){const row=remove.closest('.mcc-player');lastRemoved=row;row.remove();options();preview.hidden=true;form.dataset.matchDirty='1';form.querySelector('.mcc-no-players').hidden=list.children.length>0;notice.replaceChildren(document.createTextNode(name(row.dataset.person)+' taslaktan çıkarıldı. '));const undo=document.createElement('button');undo.type='button';undo.textContent='GERİ AL';undo.onclick=()=>{if(!lastRemoved)return;if([...list.children].some(row=>row.dataset.person===lastRemoved.dataset.person)){lastRemoved=null;notice.textContent='Oyuncu zaten taslakta.';return;}list.append(lastRemoved);lastRemoved=null;options();preview.hidden=true;form.querySelector('.mcc-no-players').hidden=true;notice.textContent='Oyuncu değerleriyle birlikte geri alındı.';};notice.append(undo);return;}
     const award=e.target.closest('.mcc-award');
     if(!award)return;
     const on=award.getAttribute('aria-pressed')!=='true';
@@ -149,13 +152,14 @@ function bindPlayerRows(form,formSeason){
   form.addEventListener('input',e=>{if(e.target!==query&&e.target!==picker){syncScore();preview.hidden=true;}});
   form.addEventListener('change',e=>{if(e.target!==picker){syncScore();preview.hidden=true;}});
   syncScore();options();
-  return ()=>{
-    list.replaceChildren();
+  const reset=()=>{
+    list.replaceChildren();form.querySelector('.mcc-lineup-source')?.remove();
     form.querySelector('.mcc-no-players').hidden=false;
     preview.hidden=true;
     notice.textContent='';
-    options();syncScore();
+    options();syncScore();lastRemoved=null;delete form.dataset.matchDirty;
   };
+  reset.addPlayers=add;return reset;
 }
 
 function showDetail(card,notice){
@@ -239,7 +243,7 @@ function draw(){
     cardDialog.querySelectorAll('.mcc-intro,.mcc-new').forEach(part=>{part.hidden=view!=='new';});cardDialog.querySelector('.mcc-team').hidden=view!=='team';
   });
   const form=cardDialog.querySelector('.mcc-new form');
-  const resetPlayers=bindPlayerRows(form,formSeason);
+  const resetPlayers=bindPlayerRows(form,formSeason);form._rosterTools=resetPlayers;form.addEventListener('input',()=>form.dataset.matchDirty='1');form.addEventListener('change',()=>form.dataset.matchDirty='1');
   const review=form.querySelector('.mcc-check'), button=form.querySelector('.mcc-commit'), status=cardDialog.querySelector('.mcc-status');
   cardDialog.querySelector('.mcc-record-save').onclick=()=>window.MKSK_OPEN_TEAM_TOTALS?.();
   form.onsubmit=event=>{
@@ -276,13 +280,49 @@ function draw(){
     finally{savingMatch=false;form.inert=false;button.disabled=false;}
   };
 }
+
+async function startLineupMatch(lineup){
+ if(!entryConfig.can?.('matches'))throw Error('Maç işleme yetkin yok.');
+ if(savingMatch)throw Error('Bir maç kaydediliyor. Tamamlanmasını bekle.');
+ const ticket=++lineupStartTicket,snapshot=structuredClone(lineup||{});
+ if(snapshot.season!==season())throw Error('Kadro farklı bir sezona ait. Önce o sezonu seç.');
+ const starters=[...new Set((snapshot.positions||[]).map(s=>s.player_id).filter(id=>typeof id==='string'&&id))];
+ if(!starters.length)throw Error('Önce ilk kadroya oyuncu seç.');
+ await matchCards.open('new');
+ if(ticket!==lineupStartTicket||!cardDialog?.open)return false;
+ if(!entryConfig.can?.('matches'))throw Error('Maç işleme yetkin kapatılmış.');
+ if(snapshot.season!==season())throw Error('Sezon değişti; kadro yeniden aktarılmalı.');
+ const form=cardDialog.querySelector('.mcc-new form');
+ if(!form?._rosterTools)throw Error('Maç ekranı henüz hazırlanamadı. Yeniden dene.');
+ const accepted=starters.filter(id=>people.some(p=>p.id===id)),missing=starters.length-accepted.length;if(!accepted.length)throw Error('İlk kadroda aktarılabilecek aktif oyuncu yok.');
+ const date=String(snapshot.match_date||''),opponent=String(snapshot.opponent||'').trim(),time=String(snapshot.match_time||'').slice(0,5);
+ const duplicates=latestCards.filter(c=>date&&opponent&&c.match_date===date&&norm(c.opponent)===norm(opponent)&&(!time||!c.match_time||c.match_time.slice(0,5)===time));
+ if(duplicates.length){cardDialog.querySelector('[data-mcc-view=saved]').click();if(duplicates.length===1)showDetail(duplicates[0],'Bu maç zaten kayıtlı. Yeni maç eklemek yerine mevcut kart açıldı.');else cardDialog.querySelector('.mcc-status').textContent='Bu tarih ve rakiple birden fazla maç var. Kayıtlı maçlardan doğru kartı seç.';return false;}
+ if(form.dataset.matchDirty==='1'||form.querySelector('.mcc-player')||form.elements.opponent.value.trim()||Number(form.elements.our.value)||Number(form.elements.against.value)){
+  if(!confirm('Yeni Maç ekranında bir taslak var. Bu kadroyla değiştirmek istiyor musun? Kaydedilmemiş değerler kaldırılır.'))return false;
+ }
+ form.reset();form._rosterTools();
+ form.elements.date.value=date||today();form.elements.time.value=time;form.elements.opponent.value=opponent.slice(0,200);
+ form._rosterTools.addPlayers(accepted);
+ for(const slot of snapshot.positions||[]){if(!slot.role)continue;const row=[...form.querySelectorAll('.mcc-player')].find(r=>r.dataset.person===slot.player_id);if(row){row.querySelector('[data-match-keeper]').checked=/^(gk|kl|k|kaleci)$/i.test(String(slot.role).trim());syncKeeperBox(row);}}
+ let note=form.querySelector('.mcc-lineup-source');if(!note){note=document.createElement('section');note.className='mcc-lineup-source';form.querySelector('.mcc-player-tools').before(note);}
+ note.replaceChildren();const heading=document.createElement('strong');heading.textContent=String(snapshot.title||'Maç kadrosu')+' · '+accepted.length+' oyuncu taslağa aktarıldı';const explanation=document.createElement('p');explanation.textContent='Henüz maç kaydedilmedi. Oynamayanı çıkar; sonradan gireni elle ekle.'+(missing?' '+missing+' oyuncu artık aktif olmadığı için alınmadı.':'');note.append(heading,explanation);
+ const benches=[...new Set(snapshot.bench||[])].filter(id=>!accepted.includes(id)&&people.some(p=>p.id===id));
+ if(benches.length){const label=document.createElement('p');label.textContent='YEDEKLER · Yalnız oyuna gireni ekle';note.append(label);for(const id of benches){const p=people.find(p=>p.id===id),button=document.createElement('button');button.type='button';button.textContent='+ '+p.full_name;button.onclick=()=>{if(form._rosterTools.addPlayers([id])){button.disabled=true;form.dataset.matchDirty='1';}else form.querySelector('.mcc-roster-status').textContent='Oyuncu zaten taslakta.';};note.append(button);}}
+ form.dispatchEvent(new Event('input',{bubbles:true}));cardDialog.scrollTop=0;
+ cardDialog.querySelector('.mcc-status').textContent='Kadro hazır. Maçı kontrol edip kaydet.';
+ return true;
+}
+
 let matchOpenRequest=0;
 export const matchCards = {
+  canStartFromLineup(){return !!entryConfig.can?.('matches');},
+  openFromLineup:startLineupMatch,
   configure(options){entryConfig=options||{};},
   async open(view='new'){
     if(entryConfig.can&&!entryConfig.can('matches'))return;
     initialView=['new','saved','team'].includes(view)?view:'new';
-    if(savingMatch)return;if(cardDialog?.open){cardDialog.querySelector('[data-mcc-view="'+initialView+'"]')?.click();return;}
+    if(savingMatch)return;if(cardDialog?.open){cardDialog.querySelector('[data-mcc-view="'+initialView+'"]')?.click();return matchReadyPromise;}
     addStyle();
     if(!db()) throw new Error('Bağlantı hazırlanıyor. Birkaç saniye sonra tekrar dene.');
     if(!cardDialog){
@@ -296,7 +336,7 @@ export const matchCards = {
     cardDialog.querySelector('.mcc-load-retry').onclick=()=>{cardDialog.close();void matchCards.open();};
     cardDialog.showModal();
     try{
-      const cards=await loadData();
+      matchReadyPromise=loadData();const cards=await matchReadyPromise;
       if(request!==matchOpenRequest||!cardDialog.open)return;
       draw();
       cardDialog.scrollTop=0;
@@ -307,7 +347,7 @@ export const matchCards = {
       if(request!==matchOpenRequest||!cardDialog.open)return;
       cardDialog.querySelector('.mcc-status').textContent='Maç İşle açılamadı. '+error.message;
       cardDialog.querySelector('.mcc-load-retry').hidden=false;
-    }
+    }finally{if(request===matchOpenRequest)matchReadyPromise=null;}
   }
 };
 

@@ -1,3 +1,4 @@
+import {matchCards} from './match-cards.js?v=20261128-lineup-start-1';
 import {renderLineupPoster} from './lineup-poster.js?v=20261124-lineup-designs-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 import {readTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
@@ -70,6 +71,11 @@ function form(){panel.innerHTML='<div class="lineup-screen-heading"><span>MAÇ K
  panel.querySelector('.lineup-editor').oninput=e=>{const n=e.target.name;if(['title','match_date','match_time','venue','opponent'].includes(n)){draft[n]=e.target.value;dirty=true;draw();}};
  panel.querySelector('[name=size]').onchange=e=>{const size=Number(e.target.value);if(/^\d+ KİŞİLİK KADRO$/.test(upper(draft.title).trim())){draft.title=size+' KİŞİLİK KADRO';panel.querySelector('[name=title]').value=draft.title;}const old=draft.positions;draft.positions=layouts[size].map(([role,x,y],i)=>({role,x,y,player_id:old[i]?.player_id||''}));old.slice(size).forEach(p=>{if(p.player_id&&!draft.bench.includes(p.player_id))draft.bench.push(p.player_id);});draft.size=size;dirty=true;slots();};
  panel.querySelector('form').onsubmit=save;panel.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));const canvas=$('#lineup-canvas');
+
+ const startMatch=document.createElement('button');startMatch.type='button';startMatch.className='lineup-start-match';startMatch.textContent='BU KADROYLA MAÇ İŞLE';startMatch.hidden=!matchCards.canStartFromLineup();
+ startMatch.style.cssText='min-height:48px;padding:12px 16px;border:1px solid #2b667b;border-radius:10px;background:#17677d;color:#fff;font-weight:800;white-space:normal;max-width:100%';
+ startMatch.onclick=async()=>{if(!matchCards.canStartFromLineup()){status('MAÇ İŞLEME YETKİN YOK.');return;}startMatch.disabled=true;const snapshot={id:draft.id,season:draft.season,title:draft.title,match_date:draft.match_date,match_time:draft.match_time,opponent:draft.opponent,positions:draft.positions.map(({player_id,role})=>({player_id,role})),bench:[...(draft.bench||[])]};try{const opened=await matchCards.openFromLineup(snapshot);if(opened)status('KADRO MAÇ TASLAĞINA AKTARILDI. MAÇI KAYDETMEDEN İSTATİSTİKLER DEĞİŞMEZ.');}catch(error){status('MAÇ TASLAĞI AÇILAMADI: '+error.message);}finally{if(startMatch.isConnected)startMatch.disabled=false;}};
+ panel.querySelector('.lineup-savebar').append(startMatch);
  const tactics=document.createElement('button');
  tactics.type='button';tactics.className='lineup-tactics-launch';tactics.textContent='TAKTİK TAHTASI';
  tactics.hidden=!window.MKSK_CAN_TACTICS?.();tactics.onclick=()=>{if(window.MKSK_CAN_TACTICS?.())openTactics(draft,who,()=>{dirty=true;slots();publicationDraftNotice();});};canvas.before(tactics);
