@@ -1,0 +1,26 @@
+html body #club-rules-dialog{box-sizing:border-box;width:min(720px,calc(100% - 20px))!important;max-height:calc(100dvh - 36px)!important;overflow:auto!important;padding:0!important;margin:auto!important;background:#f2f7fb!important;color:#193654!important;border:1px solid #b9d3df!important;border-radius:18px!important;text-transform:none!important;overscroll-behavior:contain;touch-action:pan-y}
+html body #club-rules-dialog *{box-sizing:border-box;min-width:0;max-width:100%}
+html body #club-rules-dialog::backdrop{background:#102b45aa}
+html body #club-rules-dialog header{position:static!important;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#153553!important;color:#fff!important;padding:20px!important}
+html body #club-rules-dialog header small{font-size:13px!important;color:#ccebe9!important}
+html body #club-rules-dialog h2{font-size:24px!important;line-height:1.3!important;color:inherit!important;margin:7px 0!important;overflow-wrap:anywhere}
+html body #club-rules-dialog main{padding:20px!important}
+html body #club-rules-dialog nav,html body #club-rules-dialog .rules-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+html body #club-rules-dialog nav button{flex:1}
+html body #club-rules-dialog button{font-size:16px!important;line-height:1.4!important;font-weight:700!important;white-space:normal!important;overflow-wrap:anywhere;padding:12px 15px!important;min-height:46px!important;background:#e0eef1!important;color:#153553!important;border:1px solid #accbd5!important;border-radius:10px!important;cursor:pointer}
+html body #club-rules-dialog header button,html body #club-rules-dialog button[aria-pressed=true],html body #club-rules-dialog [data-publish],html body #club-rules-dialog button[type=submit]{background:#137f87!important;color:#fff!important;border-color:#137f87!important}
+html body #club-rules-dialog button:disabled{opacity:.6;cursor:not-allowed}
+html body #club-rules-dialog .rules-context{padding:12px 0}
+html body #club-rules-dialog .rules-context strong{font-size:19px!important;line-height:1.5!important;color:#176b76!important}
+html body #club-rules-dialog small{font-size:14px!important;line-height:1.6!important}
+html body #club-rules-dialog article,html body #club-rules-dialog .rules-editor,html body #club-rules-dialog .rules-history{padding:19px!important;margin:16px 0!important;background:#fff!important;border:1px solid #c9dce5!important;border-radius:14px!important}
+html body #club-rules-dialog article>small{color:#147e88!important;font-weight:800}
+html body #club-rules-dialog h3{font-size:21px!important;line-height:1.5!important;margin:7px 0 12px!important;color:#193654!important;overflow-wrap:anywhere}
+html body #club-rules-dialog p{font-size:18px!important;line-height:1.8!important;white-space:pre-wrap;overflow-wrap:anywhere;color:#28475e!important;margin:10px 0!important}
+html body #club-rules-dialog [role=alert]{color:#a43440!important}
+html body #club-rules-dialog label{display:block;font-size:17px!important;font-weight:700;margin:15px 0}
+html body #club-rules-dialog input,html body #club-rules-dialog textarea{display:block;width:100%!important;font-size:18px!important;line-height:1.6!important;padding:12px!important;border:1px solid #9bbecb!important;border-radius:9px!important;color:#193654!important;background:#fff!important;margin-top:7px!important}
+html body #club-rules-dialog .rules-history button{display:block;width:100%;margin:10px 0}
+html body #club-rules-dialog .rules-publish{position:static!important;padding:12px 0}
+@media(max-width:420px){html body #club-rules-dialog header,html body #club-rules-dialog main{padding:14px!important}html body #club-rules-dialog header{align-items:flex-start;flex-wrap:wrap}html body #club-rules-dialog nav button{flex-basis:100%}html body #club-rules-dialog article{padding:15px!important}}
+
