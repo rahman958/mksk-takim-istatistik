@@ -14,3 +14,5 @@ html body .club-form-comparison :is(th,td){padding:7px 4px;border-bottom:1px sol
 html body .club-form-comparison :is(th,td):first-child{text-align:left;width:45%}
 html body .club-form-comparison small,html body .club-comparison-empty{display:block;font-size:11px;line-height:1.6;color:#47677b}
 
+
+html body .club-result-streak{display:block;position:static!important;margin:10px 0;padding:10px 12px;background:#e3f4f3;border-left:3px solid #087f88;border-radius:7px;color:#174b54!important;font-size:13px!important;line-height:1.5!important;font-weight:600;white-space:normal;overflow-wrap:anywhere}html body .club-result-streak[data-result=loss]{background:#f9ebed;border-left-color:#b14d54;color:#79353b!important}

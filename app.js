@@ -1,7 +1,7 @@
-import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote} from './score-summary.js?v=20261130-season-scores-1';
+import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreakText} from './score-summary.js?v=20261130-result-series-1';
 import {openClubRules} from './club-rules.js?v=20261128-club-rules-1';
 import {installDialogScrollGuards} from './dialog-scroll.js?v=20261125-mobile-audit-1';
-import {initSelfPlayerCard} from './player-card.js?v=20261130-season-scores-1';
+import {initSelfPlayerCard} from './player-card.js?v=20261130-result-series-1';
 import {openVisualCenter} from './visual-center.js?v=20261125-mobile-audit-1';
 import {openCenteredSection,installCenteredStyle,positiveLeaders} from './centered-flow.js?v=20261124-centered-content-2';
 import {openLiveMatch} from './live-match.js?v=20261129-lineup-live-1';
@@ -10,10 +10,10 @@ import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import { installPlayerNotifications } from './player-notifications.js?v=20261117-unified-bell-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
-import { initPlayerHub } from './player-hub.js?v=20261130-season-scores-1';
+import { initPlayerHub } from './player-hub.js?v=20261130-result-series-1';
 import { initQuickEntry } from './quick-entry.js?v=20261126-simplify-1';
 import { matchCards } from './match-cards.js?v=20261128-lineup-start-1';
-import {initSeasonOverview} from './season-overview.js?v=20261130-season-scores-1';
+import {initSeasonOverview} from './season-overview.js?v=20261130-result-series-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261126-simplify-1';
 
@@ -344,7 +344,7 @@ var autoSuccessOverview=null;
 async function fetchClubOverview(){var q=await supabase.rpc('club_dashboard_totals',{p_season:selectedSeason});if(q.error)throw q.error;for(const rating of Object.values(q.data.players||{})){rating.manager_percent=rating.percent;rating.manager_rating=rating.rated_matches?Math.round(rating.rated_points/rating.rated_matches*100)/100:null;}autoSuccessOverview=q.data;return q.data;}
 async function applyAutoSuccess(rows){if(rows){const prepared=prioritizeClubPlayers(rows);rows.splice(0,rows.length,...prepared);}var o=await fetchClubOverview();(rows||[]).forEach(p=>(p.player_season_stats||[]).forEach(s=>{if(s.season===selectedSeason){var v=o.players?.[p.id];s.success_rate=v?.manager_percent??null;s.manager_rating=v?.manager_rating??null;s.manager_percent=v?.manager_percent??null;s.average_rating=v?.average_rating??null;s.last_match_rating=v?.last_match_rating??null;}}));return o;}
 function autoSuccessText(s){return s.success_rate==null?'—':Number(s.success_rate).toLocaleString('tr-TR',{maximumFractionDigits:1});}
-function clubOverviewCards(o){return '<h3>MECİDİYE KARAHİSAR SPOR KULÜBÜ — TAKIM ÖZETİ</h3><p class="club-founded">TAKIM KURULUŞ TARİHİ: <time datetime="2008-06-11">11.06.2008</time></p><div class="summary-grid">'+[['MAÇ SAYISI',o.matches],['GALİBİYET',o.wins],['BERABERLİK',o.draws],['MAĞLUBİYET',o.losses],['ATILAN GOL',o.goals],['YENİLEN GOL',o.conceded],['TAKIM BAŞARI YÜZDESİ',o.success==null?'—':Number(o.success).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%'],['ÜST ÜSTE GALİBİYET',winStreakValue(o)]].map(([k,v])=>playerHtml(k,v)).join('')+'</div><p class="overview-help">TAKIM BAŞARISI = GALİBİYET ÷ MAÇ SAYISI × 100. GOLLER OYUNCULARIN SEZON TOPLAMLARINDAN HESAPLANIR. '+safe(winStreakNote(o))+(o.unknown_results?' '+o.unknown_results+' MAÇIN SONUCU HENÜZ BELİRLİ DEĞİL.':'')+'</p>';}
+function clubOverviewCards(o){return '<h3>MECİDİYE KARAHİSAR SPOR KULÜBÜ — TAKIM ÖZETİ</h3><p class="club-founded">TAKIM KURULUŞ TARİHİ: <time datetime="2008-06-11">11.06.2008</time></p><div class="summary-grid">'+[['MAÇ SAYISI',o.matches],['GALİBİYET',o.wins],['BERABERLİK',o.draws],['MAĞLUBİYET',o.losses],['ATILAN GOL',o.goals],['YENİLEN GOL',o.conceded],['TAKIM BAŞARI YÜZDESİ',o.success==null?'—':Number(o.success).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%']].map(([k,v])=>playerHtml(k,v)).join('')+'</div><p class="club-result-streak" data-result="'+(o.loss_streak>0?'loss':'win')+'">'+safe(resultStreakText(o))+'</p><p class="overview-help">TAKIM BAŞARISI = GALİBİYET ÷ MAÇ SAYISI × 100. GOLLER OYUNCULARIN SEZON TOPLAMLARINDAN HESAPLANIR. '+safe(winStreakNote(o))+(o.unknown_results?' '+o.unknown_results+' MAÇIN SONUCU HENÜZ BELİRLİ DEĞİL.':'')+'</p>';}
 var beforeOverviewPlayer=loadPlayer;loadPlayer=async function(id){await beforeOverviewPlayer(id);var o=await fetchClubOverview();var box=el('player-team-overview');if(!box){box=document.createElement('section');box.id='player-team-overview';box.className='club-team-overview';el('player-view').appendChild(box);}box.innerHTML=clubOverviewCards(o);box.hidden=playerDashboardPage!=='stats';var rate=o.players?.[id];el('player-view').querySelectorAll('#player-stats .metric, #player-form-chart .metric, #player-form-chart .season-graphic-scores article').forEach(m=>{if(m.querySelector('span')?.textContent.toLocaleLowerCase('tr-TR').includes('başarı yüzdesi')){if(m.closest('#player-form-chart'))m.querySelector('span').textContent='GENEL BAŞARI';m.querySelector('strong').textContent=fairPercent(rate?.percent);}});var note=el('player-success-note');if(!note){note=document.createElement('p');note.id='player-success-note';note.className='overview-help';el('player-stats').appendChild(note);}note.textContent='GENEL BAŞARI = %70 PERFORMANS + %30 KATILIM. ELLE VERİLEN PUAN ÖNCELİKLİDİR. '+(rate?.rated_matches||0)+' PUANLANMIŞ MAÇ; '+(rate?.pending_matches||0)+' MAÇIN PUANI BEKLENİYOR. PUANSIZ MAÇLAR ORTALAMAYA KATILMAZ.';};
 var beforeOverviewPage=setPlayerPage;setPlayerPage=function(page){beforeOverviewPage(page);if(el('player-team-overview'))el('player-team-overview').hidden=page!=='stats';};
 
@@ -1792,13 +1792,12 @@ var openClubEmail;
         ['MAĞLUBİYET',numberValue(o.losses)],
         ['ATILAN GOL',numberValue(o.goals)],
         ['YENİLEN GOL',numberValue(o.conceded)],
-        ['BAŞARI',o.success==null?'—':Math.round(Number(o.success))+'%'],
-        ['ÜST ÜSTE GALİBİYET',winStreakValue(o)]
+        ['BAŞARI',o.success==null?'—':Math.round(Number(o.success))+'%']
       ];
       grid.innerHTML=metrics.map(function(metric){return '<button type="button" data-go="team"'+(metric[0]==='ÜST ÜSTE GALİBİYET'?' data-win-streak':'')+'><b>'+metric[1]+'</b><span>'+metric[0]+'</span></button>';}).join('');
       grid.querySelectorAll('button').forEach(function(button){button.onclick=function(){el('team-summary')?.scrollIntoView({behavior:'smooth',block:'start'});};});
       if(leader){leader.style.display='none';}
-      box.classList.add('mksk-direct-season-summary');var streakNote=box.querySelector('.win-streak-note');if(!streakNote){streakNote=document.createElement('p');streakNote.className='win-streak-note';grid.after(streakNote);}streakNote.textContent=winStreakNote(o);
+      box.classList.add('mksk-direct-season-summary');var streakNote=box.querySelector('.win-streak-note');if(!streakNote){streakNote=document.createElement('p');streakNote.className='win-streak-note club-result-streak';grid.after(streakNote);}streakNote.textContent=resultStreakText(o);streakNote.dataset.result=o.loss_streak>0?'loss':'win';
     }catch(error){console.warn('Sezon özeti güncellenemedi',error);}
   }
   var priorTeamSummary=teamSummary;

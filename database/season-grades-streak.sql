@@ -26,13 +26,13 @@ with ordered as (
  select match_date,match_time,our_score,opponent_score,row_number() over(order by match_date desc,coalesce(match_time,'00:00') desc,created_at desc,id desc) n
  from public.club_match_entries where season=p_season and cancelled_at is null
 ), aggregate_data as (
- select count(*)::integer total,coalesce(min(n) filter(where our_score<=opponent_score),count(*)+1) stop from ordered
+ select count(*)::integer total,coalesce(min(n) filter(where our_score<=opponent_score),count(*)+1) stop,coalesce(min(n) filter(where our_score>=opponent_score),count(*)+1) loss_stop from ordered
 ), calculation as (
- select (a.stop-1)::integer streak, (select min(match_date) from ordered where n<a.stop) started,
+ select (a.loss_stop-1)::integer loss_streak,(a.stop-1)::integer streak, (select min(match_date) from ordered where n<a.stop) started,
  a.total=coalesce(v_summary.matches,0) and not exists(select 1 from ordered where match_date is null or our_score is null or opponent_score is null) and not exists(select 1 from ordered group by match_date,match_time having count(*)>1) complete
  from aggregate_data a
 )
-select jsonb_build_object('win_streak',case when complete then streak else null end,'win_streak_complete',complete,'win_streak_started',case when complete and streak>0 then started else null end) into v_streak from calculation;
+select jsonb_build_object('loss_streak',case when complete then loss_streak else null end,'win_streak',case when complete then streak else null end,'win_streak_complete',complete,'win_streak_started',case when complete and streak>0 then started else null end) into v_streak from calculation;
 
 return jsonb_build_object('matches',coalesce(v_summary.matches,0),'wins',v_w,'draws',v_d,'losses',v_l,'unknown_results',greatest(0,coalesce(v_summary.matches,0)-v_w-v_d-v_l),'results_complete',v_w+v_d+v_l=coalesce(v_summary.matches,0),'goals',v_g,'conceded',v_c,'success',case when coalesce(v_summary.matches,0)>0 and v_w+v_d+v_l=v_summary.matches then round(v_w::numeric*100/v_summary.matches,1) else null end,'players',v_rates)||v_streak;
 end;$function$
