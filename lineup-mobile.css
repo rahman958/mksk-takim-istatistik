@@ -1,0 +1,42 @@
+/* Keep lineup content in normal flow and contain every poster at phone widths. */
+html body .mksk-centered-section:has(#lineup-panel){display:block!important;overflow:auto!important;overscroll-behavior:contain}
+html body .mksk-centered-section:has(#lineup-panel)>.centered-section-body{overflow:visible!important;min-height:0!important;max-height:none!important}
+html body #lineup-panel,html body #lineup-panel *{box-sizing:border-box;min-width:0}
+html body #lineup-panel [hidden]{display:none!important}
+html body #lineup-panel{font-family:Arial,sans-serif}
+html body #lineup-panel :is(.lineup-savebar,.lineup-top-actions,.lineup-publication,.lineup-publish-details,.lineup-screen-heading,.lineup-color-preferences){position:static!important;inset:auto!important;transform:none!important;z-index:auto!important}
+html body #lineup-panel :is(h3,h4,p,label,summary,button){overflow-wrap:anywhere;white-space:normal}
+html body #lineup-panel :is(.lineup-preview,.lineup-share-preview,.lineup-position-editor){width:100%;max-width:100%;margin-inline:0!important;min-width:0}
+html body #lineup-panel canvas{display:block!important;width:100%!important;max-width:100%!important;height:auto!important}
+html body #lineup-panel .lineup-position-editor{padding:12px;background:#eaf1f7;border-radius:10px}
+html body #lineup-panel .lineup-main-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html body #lineup-panel .lineup-main-meta>label:last-child{grid-column:auto!important}
+html body #lineup-panel .lineup-main-meta label,html body #lineup-panel .lineup-color-preferences label{font-size:14px!important;line-height:1.5!important}
+html body #lineup-panel .lineup-screen-heading p,html body #lineup-panel .lineup-color-preferences p,html body #lineup-panel .lineup-publication p{font-size:14px!important;line-height:1.7!important}
+html body #lineup-panel .lineup-screen-heading>span{font-size:12px!important}
+html body #lineup-panel .lineup-actions label,html body #lineup-panel .bench-slot label{min-width:0!important}
+html body #lineup-panel .lineup-library{flex-basis:100%;min-width:0!important}
+html body #lineup-panel .lineup-savebar{box-shadow:none!important;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px!important}
+html body #lineup-panel .lineup-savebar button{font-size:14px!important;line-height:1.5!important}
+html body #lineup-panel .lineup-publish-details>summary,html body #lineup-panel .lineup-library summary{font-size:15px!important;line-height:1.6!important}
+html body #lineup-panel .lineup-publication{background:#e4f3f2!important;color:#193c54!important;border:1px solid #a4cbd1!important;border-radius:12px;padding:16px!important}
+html body #lineup-panel .lineup-publication :is(h4,p){color:#193c54!important;-webkit-text-fill-color:#193c54!important}
+html body #lineup-panel .lineup-publication .lineup-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+html body #lineup-panel .lineup-publication button{width:100%;font-size:15px!important;min-height:48px}
+html body #lineup-panel :is(input,select,textarea){max-width:100%!important;min-width:0!important;font-size:16px!important}
+html body #lineup-panel .lineup-template-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 16px}
+html body #lineup-panel .lineup-template-options button{display:block!important;text-align:left!important;background:#fff!important;color:#193c54!important;-webkit-text-fill-color:#193c54!important;border:1px solid #b9cfdc!important;padding:13px!important;min-height:90px!important}
+html body #lineup-panel .lineup-template-options button[aria-pressed=true]{background:#dff3f0!important;border:2px solid #167d87!important;padding:12px!important}
+html body #lineup-panel .lineup-template-options strong,html body #lineup-panel .lineup-template-options small{display:block;color:inherit!important;-webkit-text-fill-color:inherit!important}
+html body #lineup-panel .lineup-template-options strong{font-size:15px!important;line-height:1.5!important}
+html body #lineup-panel .lineup-template-options small{font-size:13px!important;line-height:1.5!important;margin-top:5px}
+html body .lineup-player-picker header{position:static!important;inset:auto!important}
+html body .lineup-player-picker,html body .lineup-player-picker *{box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere}
+html body .lineup-player-picker header{flex-wrap:wrap}
+html body .lineup-poster-viewer{width:min(1000px,calc(100vw - 16px));max-height:94dvh;margin:auto;padding:12px;box-sizing:border-box;background:#f2f7fb;color:#193c54;border:1px solid #b5cbd6;border-radius:14px;overflow:auto;overscroll-behavior:contain}
+html body .lineup-poster-viewer header{position:static!important;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+html body .lineup-poster-viewer button{font:700 15px Arial;padding:12px;min-height:44px;background:#193c54;color:#fff;border:0;border-radius:9px}
+html body .lineup-poster-zoom{overflow:auto;max-height:74dvh;overscroll-behavior:contain}
+html body .lineup-poster-zoom img{display:block;width:100%;max-width:none!important;height:auto}
+@media(max-width:420px){html body #lineup-panel .lineup-main-meta{grid-template-columns:minmax(0,1fr)!important}html body #lineup-panel .lineup-savebar{grid-template-columns:minmax(0,1fr)!important}html body #lineup-panel .lineup-template-options{gap:8px}html body #lineup-panel .lineup-template-options button{padding:10px!important}html body #lineup-panel .lineup-template-options button[aria-pressed=true]{padding:9px!important}}
+
