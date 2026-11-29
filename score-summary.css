@@ -1,0 +1,16 @@
+html body .club-grade-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0;position:static!important}
+html body .club-grade-pair>div{min-width:0;padding:12px;background:#e7f3f3;border:1px solid #b9d5dd;border-radius:10px;color:#193e56}
+html body .club-grade-pair span{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px!important;line-height:1.5!important;color:#305d70!important;-webkit-text-fill-color:#305d70!important}
+html body .club-grade-pair strong{display:block;font-size:19px!important;line-height:1.5!important;margin-top:5px;color:#153c58!important;-webkit-text-fill-color:#153c58!important}
+html body .mksk-direct-season-summary .admin-quick-grid button[data-win-streak]{grid-column:span 2;background:#ddf2ed!important;color:#174b54!important}
+html body .mksk-direct-season-summary .admin-quick-grid button[data-win-streak] span{font-size:12px!important;line-height:1.5!important;white-space:normal;overflow-wrap:anywhere}
+html body .win-streak-note{font-size:13px!important;line-height:1.6!important;color:#325b70!important;white-space:normal;overflow-wrap:anywhere}
+html body .so-card .club-grade-pair{grid-column:1/-1}
+@media(max-width:360px){html body .club-grade-pair{grid-template-columns:minmax(0,1fr)}}
+html body .club-form-comparison{margin:12px 0;color:#234c66;font-family:Arial,sans-serif;overflow-wrap:anywhere}
+html body .club-form-comparison>strong{font-size:12px;line-height:1.6;display:block}
+html body .club-form-comparison table{width:100%;table-layout:fixed;border-collapse:collapse;margin:8px 0;font-size:11px;line-height:1.5;background:#f3f8fb;color:#234c66}
+html body .club-form-comparison :is(th,td){padding:7px 4px;border-bottom:1px solid #d5e3eb;text-align:right;white-space:normal;overflow-wrap:anywhere}
+html body .club-form-comparison :is(th,td):first-child{text-align:left;width:45%}
+html body .club-form-comparison small,html body .club-comparison-empty{display:block;font-size:11px;line-height:1.6;color:#47677b}
+
