@@ -27,6 +27,10 @@ begin
   )q;else rows:='[]';end if;
   return jsonb_build_object('can_manage',manage,'recipients',rows,'user_id',u);
  end if;
+ if p_action='pending' then
+  select jsonb_build_object('id',id) into rows from club_letters_private.letters l where l.sent_at is not null and l.acknowledged_at is null and (l.recipient_user=u or l.recipient_player=pid) order by l.sent_at,l.id limit 1;
+  return coalesce(rows,'{}'::jsonb);
+ end if;
  if p_action='list' then
   off:=greatest(0,least(100000,coalesce((p_data->>'offset')::int,0)));
   select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at desc,q.id),'[]') into rows from (

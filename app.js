@@ -1,4 +1,4 @@
-import {openOfficialLetters} from './official-letters.js?v=20261130-official-letters-1';
+import {openOfficialLetters,installOfficialLetterDelivery} from './official-letters.js?v=20261130-letter-delivery-1';
 import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreakText} from './score-summary.js?v=20261130-result-series-1';
 import {openClubRules} from './club-rules.js?v=20261128-club-rules-1';
 import {installDialogScrollGuards} from './dialog-scroll.js?v=20261125-mobile-audit-1';
@@ -2351,3 +2351,8 @@ loadPlayer=async function(id){const result=await gradePlayerLoad.apply(this,argu
 // Each recipient has a direct route to their delivered letters.
 const lettersPlayerShellBase=simplePlayerShell;
 simplePlayerShell=function(){lettersPlayerShellBase.apply(this,arguments);const host=el('simple-player-menu');if(!host||host.querySelector('[data-my-letters]'))return;const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.myLetters='true';b.innerHTML='<i data-lucide="file-check-2" aria-hidden="true"></i><span><strong>TEBLİĞLERİM</strong><small>BANA GÖNDERİLEN RESMÎ YAZILAR</small></span><b aria-hidden="true">›</b>';b.onclick=()=>openOfficialLetters({db:supabase,inbox:true});const rules=host.querySelector('[data-team-rules]');if(rules)rules.after(b);else host.append(b);window.lucide?.createIcons({attrs:{width:22,height:22}});};
+
+const checkOfficialLetters=installOfficialLetterDelivery({db:()=>supabase,active:()=>!window.MKSK_PLAYER_PREVIEW&&['admin','player'].includes(activeRole)&&[el('admin-view'),el('player-view')].some(n=>n&&!n.classList.contains('hidden')),isAdmin:()=>activeRole==='admin'&&!el('admin-view')?.classList.contains('hidden')});
+const letterDeliveryAdminBase=loadAdmin;loadAdmin=async function(){const result=await letterDeliveryAdminBase.apply(this,arguments);void checkOfficialLetters();return result;};
+const letterDeliveryPlayerBase=loadPlayer;loadPlayer=async function(){const result=await letterDeliveryPlayerBase.apply(this,arguments);void checkOfficialLetters();return result;};
+const letterDeliveryShowBase=show;show=function(){const result=letterDeliveryShowBase.apply(this,arguments);queueMicrotask(()=>void checkOfficialLetters());return result;};
