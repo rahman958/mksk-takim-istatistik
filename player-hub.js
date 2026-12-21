@@ -67,7 +67,10 @@ function arrangeInlineCard(d,box,p){
  .pc-player-switcher button:disabled,.pc-player-switcher-bottom button:disabled{opacity:.45}
  .pc-player-switcher span{font-size:12px;font-weight:700;white-space:nowrap}
  .pc-player-switcher-bottom{width:100%}
- .hub-player-child .player-browse-bar,.hub-player-child .player-step-nav{display:none!important}
+ .hub-player-child .player-browse-bar,.hub-player-child .player-step-nav,.hub-editor-with-nav .hub-editor-native-save{display:none!important}
+ .hub-editor-footer{position:sticky;bottom:0;z-index:2;background:#eaf2fa;border-top:1px solid #b1c7d9;padding:10px;display:grid;gap:8px}
+ .hub-editor-footer button{min-height:44px;border:0;border-radius:10px;background:#173c62;color:white;font-weight:700;font-size:14px;padding:8px}
+ .hub-editor-footer>button{background:#087b80}.hub-editor-nav{display:flex;gap:8px}.hub-editor-nav button{flex:1}.hub-editor-footer button:disabled{opacity:.45}
  `;document.head.append(style);}
 export function initPlayerHub(api){
  const db=api.db;let saving=false;
@@ -106,10 +109,21 @@ export function initPlayerHub(api){
    if(inlineHost){invite.open=false;box.querySelector('.hub-stats-group').open=false;}
    if(allowed('roster')||allowed('links'))api.mountInvite?.(invite.querySelector('.hub-actions'),id);
    discipline.hidden=!allowed('leaves')&&!allowed('penalties');
-   box.querySelector('.hub-edit').onclick=async()=>{if(await api.edit(id)){d.close();void dossier(id,inlineHost);}};
+   async function editAcross(area){
+    const cards=inlineHost?.closest('.hub-player-center')?.querySelectorAll('[data-card-player]');
+    const players=cards?[...cards].map(c=>({id:c.dataset.cardPlayer,name:c.querySelector('h3')?.textContent||'OYUNCU'})): (await people()).map(p=>({id:p.id,name:p.full_name}));
+    let current=id;
+    while(current&&allowed('roster')){
+      const result=await api.edit(current,area,{players});
+      if(result?.navigate){current=result.navigate;area=undefined;continue;}
+      if(result){d.close();if(!inlineHost)void dossier(current);}
+      break;
+    }
+   }
+   box.querySelector('.hub-edit').onclick=()=>void editAcross();
    const reportDetails=document.createElement('details');reportDetails.className='hub-inline-report';reportDetails.innerHTML='<summary><span class="pc-report-heading">▥ AYLIK RAPORLARI</span><span class="pc-report-month">SEZON GENELİ ›</span></summary><div class="hub-inline-report-content"></div>';reportDetails.hidden=!allowed('analytics');box.querySelector('.hub-season-overview').after(reportDetails);const reportRoot=reportDetails.querySelector('div');reportDetails.ontoggle=()=>{if(reportDetails.open&&!reportRoot.children.length&&allowed('analytics'))void api.monthly?.(id,reportRoot,reportDetails.dataset.month||null);else if(!reportDetails.open)reportRoot.querySelector('.monthly-inline')?.close();};d.addEventListener('close',()=>reportRoot.querySelector('.monthly-inline')?.close(),{once:true});
    const monthly=document.createElement('button');monthly.type='button';monthly.textContent='AYLIK RAPORLARI';monthly.hidden=!allowed('analytics');monthly.onclick=()=>{reportDetails.open=true;reportDetails.scrollIntoView({block:'nearest'});};actions.append(monthly);
-   const reports=document.createElement('button');reports.type='button';reports.textContent='RAPOR / HEDEF YAZ';reports.hidden=!allowed('reports');reports.onclick=async()=>{if(await api.edit(id,'reports')){d.close();void dossier(id,inlineHost);}};actions.append(reports);
+   const reports=document.createElement('button');reports.type='button';reports.textContent='RAPOR / HEDEF YAZ';reports.hidden=!allowed('reports');reports.onclick=()=>void editAcross('reports');actions.append(reports);
    const training=document.createElement('button');training.type='button';training.textContent='ANTRENMANI DÜZENLE';training.hidden=!allowed('training');training.onclick=()=>api.action?.('training',id,p.full_name);actions.append(training);
    const reload=document.createElement('button');reload.type='button';reload.textContent='DOSYAYI YENİLE';reload.onclick=()=>{d.close();void dossier(id,inlineHost);};actions.append(reload);
    const note=document.createElement('p');note.className='hub-context-note';note.textContent='Bütün işlemler '+p.full_name+' için açılır. Alt pencereden dönünce bu dosya açık kalır.';actions.before(note);
@@ -303,7 +317,7 @@ export function initPlayerHub(api){
    list.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const p=rows.find(x=>x.id===b.dataset.restore);if(!confirm(p.full_name+' geri alınsın mı? Yönetici yetkileri otomatik açılmaz.'))return;b.disabled=true;try{if(!api.owner())throw Error('Ana yönetici yetkisi gerekiyor.');const r=await db.rpc('club_archive_player',{target_player:p.id,restore_player:true});if(r.error)throw r.error;await api.changed?.();await load();}catch(error){status.textContent='Geri alınamadı: '+error.message;b.disabled=false;}});
   }
   search.oninput=()=>{leaveCard();draw();};box.querySelector('.hub-center-refresh').onclick=load;box.querySelectorAll('[data-center]').forEach(b=>b.onclick=()=>{leaveCard();mode=b.dataset.center;void load();});
-  const refresh=()=>{if(d.open)void load();};document.addEventListener('mksk-player-directory-refresh',refresh);window.addEventListener('mksk-player-score-changed',refresh);
+  const refresh=async event=>{if(!d.open)return;await load();if(d.open&&event.detail?.id)await d._focusPlayer(event.detail.id);};document.addEventListener('mksk-player-directory-refresh',refresh);window.addEventListener('mksk-player-score-changed',refresh);
   d.addEventListener('close',()=>{request++;list.querySelectorAll('.pc-detail-content').forEach(n=>n._dispose?.());document.removeEventListener('mksk-player-directory-refresh',refresh);window.removeEventListener('mksk-player-score-changed',refresh);},{once:true});
 
   d._focusPlayer=async id=>{if(mode!=='active'){mode='active';await load();}if(!d.open)return;search.value='';draw();const card=[...list.querySelectorAll('[data-card-player]')].find(c=>c.dataset.cardPlayer===id);if(card){card.querySelector('.pc-details').open=true;card.scrollIntoView({block:'start'});}else status.textContent='Oyuncu aktif listede bulunamadı.';};
