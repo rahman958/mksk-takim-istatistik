@@ -60,6 +60,15 @@ function arrangeInlineCard(d,box,p){
  const extras=box.querySelector('.hub-extras');if(extras){[...extras.children].forEach(node=>box.append(node));extras.remove();}
 }
 
+{const style=document.createElement('style');style.textContent=`
+ .pc-player-switcher:not([hidden]),.pc-player-switcher-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .pc-player-switcher{margin:8px 0 14px}
+ .pc-player-switcher button,.pc-player-switcher-bottom button{min-height:42px;flex:1;min-width:0;border:1px solid #39788c;border-radius:10px;background:#173c62;color:#fff;font-size:clamp(11px,3vw,14px);font-weight:700;padding:8px 5px}
+ .pc-player-switcher button:disabled,.pc-player-switcher-bottom button:disabled{opacity:.45}
+ .pc-player-switcher span{font-size:12px;font-weight:700;white-space:nowrap}
+ .pc-player-switcher-bottom{width:100%}
+ .hub-player-child .player-browse-bar,.hub-player-child .player-step-nav{display:none!important}
+ `;document.head.append(style);}
 export function initPlayerHub(api){
  const db=api.db;let saving=false;
  const check=()=>!document.getElementById('admin-view')?.classList.contains('hidden');
@@ -230,15 +239,30 @@ export function initPlayerHub(api){
 
   const tools=document.createElement('aside');tools.className='pc-scroll-actions';tools.hidden=true;tools.innerHTML='<button type="button" data-card-top>↑ KARTA DÖN</button><button type="button" data-card-tools>İŞLEMLER <small></small></button>';nav.before(tools);
   const back=document.createElement('button');back.type='button';back.className='pc-list-return';back.textContent='← OYUNCU LİSTESİ';back.hidden=true;box.querySelector('.hub-center-toolbar').after(back);
-  function focusCard(id){if(!focusedId)listScroll=box.scrollTop;focusedId=id;expandedIds.clear();expandedIds.add(id);back.hidden=false;list.querySelectorAll('[data-card-player]').forEach(c=>{const own=c.dataset.cardPlayer===id;c.hidden=!own;if(!own){c.querySelector('.pc-details').open=false;c.querySelector('.pc-detail-content')._dispose?.();}});visibleCard=[...list.querySelectorAll('[data-card-player]')].find(c=>c.dataset.cardPlayer===id)||null;box.scrollTop=0;}
-  function leaveCard(){focusedId=null;expandedIds.clear();back.hidden=true;list.querySelectorAll('[data-card-player]').forEach(c=>{c.hidden=false;c.querySelector('.pc-details').open=false;c.querySelector('.pc-detail-content')._dispose?.();});visibleCard=null;tools.hidden=true;box.scrollTop=listScroll;}
+  const switcher=document.createElement('nav');switcher.className='pc-player-switcher';switcher.hidden=true;switcher.setAttribute('aria-label','Oyuncular arasında geçiş');back.after(switcher);
+  function movePlayer(direction){
+   const cards=[...list.querySelectorAll('[data-card-player]')],i=cards.findIndex(c=>c.dataset.cardPlayer===focusedId),target=cards[i+direction];
+   if(i<0||!target)return;
+   focusCard(target.dataset.cardPlayer);target.querySelector('.pc-details').open=true;
+  }
+  function drawSwitcher(){
+   const cards=[...list.querySelectorAll('[data-card-player]')],i=cards.findIndex(c=>c.dataset.cardPlayer===focusedId);
+   switcher.hidden=i<0;switcher.replaceChildren();if(i<0)return;
+   const make=(direction,label)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=!cards[i+direction];b.onclick=()=>movePlayer(direction);return b;};
+   const count=document.createElement('span');count.textContent=(i+1)+' / '+cards.length;count.setAttribute('aria-live','polite');
+   switcher.append(make(-1,'← ÖNCEKİ'),count,make(1,'SONRAKİ →'));
+  }
+  function focusCard(id){if(!focusedId)listScroll=box.scrollTop;focusedId=id;expandedIds.clear();expandedIds.add(id);back.hidden=false;list.querySelectorAll('[data-card-player]').forEach(c=>{const own=c.dataset.cardPlayer===id;c.hidden=!own;if(!own){c.querySelector('.pc-details').open=false;c.querySelector('.pc-detail-content')._dispose?.();}});visibleCard=[...list.querySelectorAll('[data-card-player]')].find(c=>c.dataset.cardPlayer===id)||null;box.scrollTop=0;drawSwitcher();}
+  function leaveCard(){focusedId=null;expandedIds.clear();back.hidden=true;list.querySelectorAll('[data-card-player]').forEach(c=>{c.hidden=false;c.querySelector('.pc-details').open=false;c.querySelector('.pc-detail-content')._dispose?.();});visibleCard=null;tools.hidden=true;switcher.hidden=true;box.scrollTop=listScroll;}
   back.onclick=leaveCard;
   let visibleCard=null,actionFrame=0;
   function updateTools(){actionFrame=0;if(!d.open)return;const bounds=box.getBoundingClientRect(),bar=box.querySelector('.hub-center-toolbar')?.getBoundingClientRect();const candidates=[...list.querySelectorAll('[data-card-player]')].filter(c=>c.querySelector('.pc-details').open&&c.getBoundingClientRect().bottom>bounds.top+60&&c.getBoundingClientRect().top<bounds.bottom);visibleCard=focusedId?[...list.querySelectorAll('[data-card-player]')].find(c=>c.dataset.cardPlayer===focusedId)||null:null;
-   const identity=visibleCard?.querySelector('.pc-identity');tools.hidden=!identity||identity.getBoundingClientRect().bottom>Math.max(bounds.top,bar?.bottom||bounds.top);if(!tools.hidden)tools.querySelector('small').textContent=visibleCard.querySelector('h3').textContent;
+   const identity=visibleCard?.querySelector('.pc-identity');tools.hidden=!identity||identity.getBoundingClientRect().bottom>Math.max(bounds.top,bar?.bottom||bounds.top);if(!tools.hidden){tools.querySelector('small').textContent=visibleCard.querySelector('h3').textContent;const cards=[...list.querySelectorAll('[data-card-player]')],i=cards.indexOf(visibleCard);bottomNav.children[0].disabled=i<=0;bottomNav.children[1].disabled=i<0||i>=cards.length-1;}
   }
   function scheduleTools(){if(!actionFrame)actionFrame=requestAnimationFrame(updateTools);}
   box.addEventListener('scroll',scheduleTools,{passive:true});list.addEventListener('toggle',event=>{const card=event.target.closest('[data-card-player]');if(card?.querySelector('.pc-details').open)visibleCard=card;scheduleTools();},true);
+  const bottomNav=document.createElement('div');bottomNav.className='pc-player-switcher-bottom';bottomNav.innerHTML='<button type="button">← ÖNCEKİ</button><button type="button">SONRAKİ →</button>';tools.append(bottomNav);
+  bottomNav.children[0].onclick=()=>movePlayer(-1);bottomNav.children[1].onclick=()=>movePlayer(1);
   tools.querySelector('[data-card-top]').onclick=()=>visibleCard?.scrollIntoView({block:'start'});
   tools.querySelector('[data-card-tools]').onclick=()=>visibleCard?.querySelector('.pc-actions').click();
   d.addEventListener('close',()=>cancelAnimationFrame(actionFrame),{once:true});

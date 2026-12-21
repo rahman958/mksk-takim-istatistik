@@ -11,7 +11,7 @@ import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import { installPlayerNotifications } from './player-notifications.js?v=20261117-unified-bell-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
-import { initPlayerHub } from './player-hub.js?v=20261130-result-series-1';
+import { initPlayerHub } from './player-hub.js?v=20261130-player-navigation-1';
 import { initQuickEntry } from './quick-entry.js?v=20261126-simplify-1';
 import { matchCards } from './match-cards.js?v=20261130-match-text-1';
 import {initSeasonOverview} from './season-overview.js?v=20261130-result-series-1';
