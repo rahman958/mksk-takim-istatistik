@@ -1452,6 +1452,7 @@ var openClubEmail;
   if(staffCan('analytics'))addMenuButton(quick,'GENEL RAPOR','AYLIK TAKIM VE OYUNCU RAPORLARI','calendar-days',()=>openClubMonthlyReport());
   var players=section(box,'OYUNCU RAPORLARI','folder-user');
   if(!staffCan('roster')&&staffCanEnterPlayerData()){const entry=addMenuButton(box,'OYUNCU İŞLEMLERİ','YETKİLİ OLDUĞUN OYUNCU İSTATİSTİKLERİ','user-round-cog',()=>quickEntryApp?.open());box.insertBefore(entry,box.querySelector('.sectioned-menu-group'));}
+  if(staffCan('roster'))addMenuButton(players,'OYUNCU DETAYLARI','OYUNCU KARTLARI, MAÇLAR VE SEZON İSTATİSTİKLERİ','contact-round',()=>playerHubInstance?.openDirectory('active',null,false));
   addMenuButton(players,'OYUNCU İSTATİSTİK ÖZETİ','KOMPAKT KARTLAR VE SEZON LİDERLERİ','chart-column',function(){ensureSeasonOverview().open();});
   var manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE OKUNMA ONAYLI TEBLİĞ','file-check-2',()=>openTaskAssignment());
