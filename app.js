@@ -1,3 +1,4 @@
+import { initDefenseCenter } from './defense-center.js?v=20261224-defense-1';
 import './player-picker.js?v=20261130-selection-1';
 import {openOfficialLetters,installOfficialLetterDelivery} from './official-letters.js?v=20261130-task-ack-2';
 import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreakText} from './score-summary.js?v=20261130-result-series-1';
@@ -1457,6 +1458,7 @@ var openClubEmail;
   var manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE OKUNMA ONAYLI TEBLİĞ','file-check-2',()=>openTaskAssignment());
   if(staffCan('penalties'))addMenuButton(manage,'DİSİPLİN KURULU','DİSİPLİN SEVKİ, CEZA VE UYARI İŞLEMLERİ','shield-alert',function(){simpleActivate(simplePick('penalties'));});
+  if(staffCan('defense_send')||staffCan('defense_read'))addMenuButton(manage,'GELEN SAVUNMALAR','SAVUNMA TALEPLERİ VE OYUNCU YANITLARI','file-text',()=>void defenseCenter.open('admin'));
   addMenuButton(manage,'KURALLAR VE DİSİPLİN','TAKIM MADDELERİ VE İDARİ KISIM','book-open-check',()=>openClubRules({db:supabase}));
   addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA, TEBLİĞ ET VE OKUNDU BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
   if(staffCan('messages'))addMenuButton(manage,'MESAJLAR','GELEN, GÖNDERİLEN VE TOPLU MESAJLAR','mail',function(){simpleActivate(simplePick('messages'));});
@@ -2086,7 +2088,7 @@ const refreshPlayerNotifications = installPlayerNotifications({
   db: () => supabase,
   active: () => !window.MKSK_PLAYER_PREVIEW && el('player-view')?.classList.contains('hidden') === false,
   openMessage: () => setPlayerPage('manager_messages'),
-  destinations: {official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],lineup:['Kadro görevimi aç',()=>setPlayerPage('my_lineup')],stats:['İstatistiklerimi aç',()=>setPlayerPage('stats')],profile:['Profilimi aç',()=>setPlayerPage('hub_profile')],discipline:['Disiplin bilgilerimi aç',()=>setPlayerPage('penalties')],report:['Raporumu aç',()=>setPlayerPage('reports')],correction:['Talebimi aç',()=>setPlayerPage('corrections')]}
+  destinations: {discipline_defense:['Savunmamı aç',()=>void defenseCenter.open('player')],official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],lineup:['Kadro görevimi aç',()=>setPlayerPage('my_lineup')],stats:['İstatistiklerimi aç',()=>setPlayerPage('stats')],profile:['Profilimi aç',()=>setPlayerPage('hub_profile')],discipline:['Disiplin bilgilerimi aç',()=>setPlayerPage('penalties')],report:['Raporumu aç',()=>setPlayerPage('reports')],correction:['Talebimi aç',()=>setPlayerPage('corrections')]}
 });
 const refreshAdminNotifications = installPlayerNotifications({
   db: () => supabase,
@@ -2107,6 +2109,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     }
   }],
   destinations: {
+    discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
     task: ['Görevleri aç', () => void openStaffPanel()],
@@ -2414,3 +2417,17 @@ async function showOwnPenaltyBanner(id){
  try{const rows=await attachPenaltyService(q.data||[],id);if(host.isConnected)host.innerHTML=penaltyTopHtml(rows);}catch(e){if(host.isConnected)host.textContent='Ceza hesabı yüklenemedi.';}
 }
 const ownPenaltyBannerBase=loadPlayer;loadPlayer=async function(id){const result=await ownPenaltyBannerBase.apply(this,arguments);void showOwnPenaltyBanner(id);return result;};
+
+Object.assign(staffLabels,{defense_send:'SAVUNMA İSTE / GÖNDER',defense_read:'GELEN SAVUNMALARI OKU'});
+Object.assign(staffAreaDescriptions,{defense_send:'Ceza kaydından oyuncuya savunma talebi gönderir.',defense_read:'Oyuncuların gönderdiği savunmaları okur ve incelendi olarak işaretler.'});
+staffAreaGroups.push(['SAVUNMA YÖNETİMİ',['defense_send','defense_read']]);
+const defenseCenter=initDefenseCenter({
+ db:supabase,can:staffCan,owner:()=>!!staffState?.owner,
+ mode:()=>window.MKSK_PLAYER_PREVIEW?'none':activeRole==='admin'&&!el('admin-view')?.classList.contains('hidden')?'admin':activeRole==='player'&&!el('player-view')?.classList.contains('hidden')?'player':'none',
+ openTasks:()=>void openStaffPanel()
+});
+const defenseShowBase=show;show=function(){const result=defenseShowBase.apply(this,arguments);queueMicrotask(()=>{void defenseCenter.refresh();defenseCenter.mount();});return result;};
+const defenseAdminLoad=loadAdmin;loadAdmin=async function(){const result=await defenseAdminLoad.apply(this,arguments);void defenseCenter.refresh();defenseCenter.mount();return result;};
+const defensePlayerLoad=loadPlayer;loadPlayer=async function(){const result=await defensePlayerLoad.apply(this,arguments);void defenseCenter.refresh();return result;};
+const defenseStaffAction=staffAction;staffAction=async function(){const result=await defenseStaffAction.apply(this,arguments);void defenseCenter.refresh();return result;};
+const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defensePlayerShell.apply(this,arguments);const host=el('simple-player-menu');if(!host||host.querySelector('[data-defense-menu]')||window.MKSK_PLAYER_PREVIEW)return;const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.defenseMenu='true';b.innerHTML='<i data-lucide="file-text" aria-hidden="true"></i><span><strong>SAVUNMALARIM</strong><small>TALEPLERİ VE GÖNDERDİĞİN YANITLARI GÖR</small></span><b aria-hidden="true">›</b>';b.onclick=()=>void defenseCenter.open('player');const anchor=host.querySelector('[data-team-rules]');if(anchor)anchor.after(b);else host.append(b);window.lucide?.createIcons({attrs:{width:22,height:22}});};
