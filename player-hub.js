@@ -56,11 +56,27 @@ function arrangeInlineCard(d,box,p){
  if(discipline&&!discipline.hidden){discipline.querySelector(':scope>summary').textContent='DİSİPLİN VE CEZA';info?.after(discipline);}
  if(chart){const graph=document.createElement('details');graph.className='pc-inline-chart';graph.hidden=!permittedStats;graph.innerHTML='<summary>SON 5 MAÇIN PUAN GRAFİĞİ</summary>';graph.append(chart);(discipline&&!discipline.hidden?discipline:info||matches).after(graph);}
  const sheet=d._actionSheet?.querySelector('.hub-sheet-buttons');
+ if(sheet){
+  const shortcuts=document.createElement('section');shortcuts.className='pc-center-actions';
+  shortcuts.innerHTML='<h4>OYUNCU İŞLEMLERİ</h4><div class="pc-center-action-grid"></div>';
+  const grid=shortcuts.querySelector('div');
+  const choices=[['.hub-edit','BİLGİLERİ DÜZENLE'],['[data-hub-action="match"]','İSTATİSTİK / PUAN'],['[data-hub-action="messages"]','MESAJ GÖNDER'],['[data-hub-action="penalties"]','CEZA / UYARI'],['[data-hub-action="discipline"]','DİSİPLİN SEVKİ'],['[data-hub-action="leave"]','İZİN VER']];
+  for(const [selector,label] of choices){const target=sheet.querySelector(selector)||box.querySelector(selector);if(target){target.textContent=label;grid.append(target);}}
+  for(const [original,label] of [['İSİM / DOĞUM / GİRİŞ TARİHİNİ DÜZENLE','İSİM / TARİHLER'],['RAPOR / HEDEF YAZ','RAPOR / HEDEF'],['GÖREV VER','GÖREV VER'],['ANTRENMANI DÜZENLE','ANTRENMAN']]){
+   const target=[...sheet.querySelectorAll('button')].find(b=>b.textContent.trim()===original);if(target){target.textContent=label;grid.append(target);}
+  }
+  if(grid.children.length)box.querySelector('.hub-dossier-identity')?.after(shortcuts);
+ }
  if(sheet){[box.querySelector('.hub-stats-group'),box.querySelector('.hub-invite-group'),box.querySelector('.hub-danger')].filter(Boolean).forEach(node=>{if(!node.hidden)sheet.append(node);});}
  const extras=box.querySelector('.hub-extras');if(extras){[...extras.children].forEach(node=>box.append(node));extras.remove();}
 }
 
 {const style=document.createElement('style');style.textContent=`
+ .pc-center-actions{margin:12px 0;padding:12px;border:1px solid #b4cbd9;border-radius:14px;background:#edf5fa}
+ .pc-center-actions h4{margin:0 0 10px;color:#173c62;font-size:15px}
+ .pc-center-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pc-center-action-grid button{min-width:0;min-height:42px;padding:8px 5px;border:1px solid #367b8b;border-radius:9px;background:#173c62;color:white;font-size:clamp(11px,3vw,14px);font-weight:700;white-space:normal;overflow-wrap:anywhere}
+ .pc-center-action-grid button:disabled{opacity:.5}
  .pc-player-switcher:not([hidden]),.pc-player-switcher-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
  .pc-player-switcher{margin:8px 0 14px}
  .pc-player-switcher button,.pc-player-switcher-bottom button{min-height:42px;flex:1;min-width:0;border:1px solid #39788c;border-radius:10px;background:#173c62;color:#fff;font-size:clamp(11px,3vw,14px);font-weight:700;padding:8px 5px}
@@ -242,7 +258,7 @@ export function initPlayerHub(api){
  async function openDirectory(initial='active',focusId=null){
   if(!allowed('roster'))return;
   const existing=document.querySelector('.hub-player-center[open]');if(existing){if(focusId)void existing._focusPlayer?.(focusId);return existing.focus();}
-  const d=modal('OYUNCULAR'),box=d.querySelector('.hub-content');d.classList.add('hub-player-center');d.setAttribute('aria-label','Oyuncular');const title=d.querySelector('h2');title.outerHTML='<div class="pc-list-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>MKSK 2008</strong><small>OYUNCULAR</small></span></div>';d.querySelector('.hub-close').textContent='×';d.querySelector('.hub-close').setAttribute('aria-label','Oyuncu listesini kapat');
+  const d=modal('OYUNCULAR'),box=d.querySelector('.hub-content');d.classList.add('hub-player-center');d.setAttribute('aria-label','Oyuncular');const title=d.querySelector('h2');title.outerHTML='<div class="pc-list-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>MKSK 2008</strong><small>OYUNCU YÖNETİM MERKEZİ</small></span></div>';d.querySelector('.hub-close').textContent='×';d.querySelector('.hub-close').setAttribute('aria-label','Oyuncu listesini kapat');
   box.innerHTML='<p class="pc-sr-only">Oyuncular alt alta. Kartı açınca maçlar, raporlar ve diğer bilgiler aynı yerde görünür.</p><div class="hub-center-toolbar"><label><span class="pc-sr-only">İsim / forma numarası ara</span><input class="hub-center-search" type="search" placeholder="İsim veya forma numarası ara" autocomplete="off"></label><button type="button" class="hub-center-refresh" aria-label="Oyuncuları yenile">↻</button></div><details class="pc-list-options"><summary>Liste seçenekleri</summary><nav class="hub-center-tabs" aria-label="Oyuncu listesi"><button type="button" data-center="active">OYUNCULAR</button>'+(api.owner()?'<button type="button" data-center="archived">SİLİNEN OYUNCULAR</button>':'')+'</nav></details><p class="hub-center-status" role="status"></p><div class="hub-person-list"></div>';
 
   const nav=document.createElement('nav');nav.className='pc-list-bottom';nav.setAttribute('aria-label','Oyuncu ekranı gezinmesi');
