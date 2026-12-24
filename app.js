@@ -1,3 +1,4 @@
+import {openMonthlyArchive} from './monthly-archive.js?v=20261224-archive-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261224-defense-2';
 import './player-picker.js?v=20261130-selection-1';
@@ -19,7 +20,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261224-roster-window-2';
 import {initSeasonOverview} from './season-overview.js?v=20261224-permissions-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261224-scout-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261224-archive-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
@@ -42,7 +43,7 @@ function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null
     const linkResult=await supabase.rpc('club_goal_links_get',{p_season:season});
     return {goalLinks:linkResult.error?null:linkResult.data,overview:result.data?.overview||null,games:result.data?.games||[],players:prioritizeClubPlayers(result.data?.players||[]).map(p=>({...p,keeper:keeper(p.position)||Number(p.season_stats?.goals_conceded)>0}))};
   }
-  return openMonthlyReport({load,season,canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
+  return openMonthlyReport({load,season,openArchive:()=>openMonthlyArchive(supabase),archiveAccess:async()=>{const r=await supabase.rpc('club_monthly_archive_access');return !r.error&&r.data?.allowed;},canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
 }
 var config=window.MKSK_CONFIG;
 var supabase=null;
@@ -1467,9 +1468,13 @@ var openClubEmail;
   if(staffCan('live_match'))addMenuButton(quick,'CANLI MAÇ TAKİBİ','GOL, ASİST, KADRO VE PAYLAŞILACAK MAÇ ÖZETİ','radio',()=>openLiveMatch({db:supabase,season:selectedSeason}));
   if(staffCan('statistics'))addMenuButton(quick,'GÖRSEL VE ANALİZ PAYLAŞIMLARI','TAKIM LİSTESİ VE İSTATİSTİK GÖRSELLERİ','chart-column',openShareMenu);
   if(staffCan('visual_center'))addMenuButton(quick,'GÖRSEL MERKEZİ','MAÇ SONUCU, OYUNCU KARTI VE PAYLAŞIM GÖRSELLERİ','image',()=>openVisualCenter({db:supabase,season:()=>selectedSeason,can:staffCan}));
-  if(staffCan('analytics'))addMenuButton(quick,'GENEL RAPOR','AYLIK TAKIM VE OYUNCU RAPORLARI','calendar-days',()=>openClubMonthlyReport());
+  
   var players=section(box,'OYUNCU RAPORLARI','folder-user');
-  if(staffCan('analytics'))addMenuButton(players,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ · AY VE SEZON GENELİ','calendar-days',()=>openClubMonthlyReport());
+  if(staffCan('analytics'))addMenuButton(players,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ · AYLIK ARŞİV','calendar-days',()=>openClubMonthlyReport());
+  if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
+    if(!error&&data?.allowed&&players.isConnected&&!staffCan('analytics'))
+      addMenuButton(players,'GENEL RAPOR','YETKİLİ AYLIK ARŞİV','calendar-days',()=>openMonthlyArchive(supabase));
+  });
   if(!staffCan('roster')&&staffCanEnterPlayerData()){const entry=addMenuButton(box,'OYUNCU İŞLEMLERİ','YETKİLİ OLDUĞUN OYUNCU İSTATİSTİKLERİ','user-round-cog',()=>quickEntryApp?.open());box.insertBefore(entry,box.querySelector('.sectioned-menu-group'));}
   if(staffCan('roster'))addMenuButton(players,'OYUNCU DETAYLARI','OYUNCU KARTLARI, MAÇLAR VE SEZON İSTATİSTİKLERİ','contact-round',()=>playerHubInstance?.openDirectory('active',null,false));
   addMenuButton(players,'OYUNCU İSTATİSTİK ÖZETİ','KOMPAKT KARTLAR VE SEZON LİDERLERİ','chart-column',function(){ensureSeasonOverview().open();});
@@ -2128,6 +2133,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     }
   }],
   destinations: {
+    monthly_archive:['Aylık arşivi aç',()=>openMonthlyArchive(supabase)],
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],

@@ -1,5 +1,5 @@
 import {bindScouting} from './scouting-reports.js?v=20261224-scout-1';
-import {mountPlayerSelection} from './player-selection.js?v=20261224-live-select-1';
+import {mountPlayerSelection} from './player-selection.js?v=20261224-compact-1';
 import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261224-scout-1';
 import {installReportSharing} from './report-sharing.js?v=20261126-simplify-1';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
@@ -70,7 +70,7 @@ function playerFocus(old,cur,keeper){
   return cur.rated<2?'Performans eğilimini değerlendirmek için en az iki puanlı maç kaydı gerekiyor.':'İyi giden yönlerini sürdür. Gelecek ay maç başına katkını ve puan ortalamanı yeniden karşılaştır.';
 }
 let monthlyInstance=0;
-export async function openMonthlyReport({load,season,player=false,formatDate,initialPlayer=null,inlineRoot=null,lockedPlayer=false,initialMonth=null,allowSelection=false,canEditGoalLinks=false,saveGoalLinks=null}){
+export async function openMonthlyReport({load,season,player=false,formatDate,initialPlayer=null,inlineRoot=null,lockedPlayer=false,initialMonth=null,allowSelection=false,canEditGoalLinks=false,saveGoalLinks=null,openArchive=null,archiveAccess=null}){
   if(!inlineRoot&&document.querySelector('.monthly-report[open]'))return;
   installAnalyticsStyles();
   const dialog=document.createElement(inlineRoot?'section':'dialog'),titleId='monthly-report-title-'+(++monthlyInstance);
@@ -91,6 +91,9 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     body.innerHTML='<div class="report-period-controls" aria-label="Rapor dönemi"><button type="button" data-season-all aria-pressed="false">SEZON GENELİ</button><button type="button" data-month-mode aria-pressed="false">AY SEÇ</button><label data-month-picker hidden>Rapor ayı <select data-month></select></label></div><p>'+esc(season)+' · Rapor dönemi</p>'+
       (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="group">Oyuncu Raporu</button> <button type="button" data-view="player">TEK OYUNCU</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
       '<div data-report aria-live="polite"></div>';
+    if(!player&&openArchive&&archiveAccess){
+      try{if(await archiveAccess()&&dialog.open){const archiveButton=document.createElement('button');archiveButton.type='button';archiveButton.className='report-archive-link';archiveButton.textContent='AYLIK ARŞİV · AY KARŞILAŞTIRMASI';archiveButton.onclick=openArchive;body.prepend(archiveButton);}}catch{}
+    }
     const month=body.querySelector('[data-month]'),picker=body.querySelector('[data-player]'),out=body.querySelector('[data-report]');
     let allPlayers=players.slice(),selection=null;
     const groupButton=body.querySelector('[data-view=group]');
@@ -102,7 +105,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     if(!player&&!lockedPlayer&&allowSelection){
       const host=document.createElement('div');body.querySelector('[data-player-label]').before(host);
       selection=mountPlayerSelection(host,{players:allPlayers,live:true,onChange:ids=>{syncSelection(ids);view=ids?'group':(view==='group'?'group':'team');render();}});
-      selection.root.open=true;
+      selection.root.open=false;
     }
     if(lockedPlayer&&picker){picker.disabled=true;picker.closest('label').hidden=true;body.querySelector('[data-view]')?.closest('nav')?.setAttribute('hidden','');}
     months.forEach(key=>month.add(new Option(monthLabel(key),key)));if(!months.length){month.add(new Option('Aylık maç kaydı yok',''));month.disabled=true;}
@@ -240,6 +243,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     const sections=document.createElement('nav');sections.className='report-section-tabs';sections.setAttribute('aria-label','Rapor bölümleri');out.before(sections);
     const sectionStyle=document.createElement('style');sectionStyle.textContent='.monthly-report .report-section-tabs{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin:16px 0!important;width:100%;box-sizing:border-box}.monthly-report .report-section-tabs button{display:block!important;width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:13px 16px!important;background:#e8eff8!important;color:#173957!important;-webkit-text-fill-color:#173957!important;border:1px solid #a9bfd5!important;border-radius:10px!important;font-size:16px!important;font-weight:750!important;line-height:1.4!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere}.monthly-report .report-section-tabs button[aria-pressed=true]{background:#245578!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#245578!important;box-shadow:inset 5px 0 #8ed5e6}.monthly-report .report-section-tabs button:focus-visible{outline:3px solid #277eb2;outline-offset:2px}[data-report-section][hidden]{display:none!important}.monthly-report button[data-view=team]{background:#1763a3!important;border:2px solid #1763a3!important}.monthly-report button[data-view=player]{background:#7142a3!important;border:2px solid #7142a3!important}.monthly-report button[data-season-all]{background:#08766f!important;border:2px solid #08766f!important}.monthly-report button[data-view],.monthly-report button[data-season-all]{color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:48px!important;font-weight:800!important;white-space:normal!important}.monthly-report button[data-view][aria-pressed=true],.monthly-report button[data-season-all][aria-pressed=true]{outline:3px solid #193958!important;outline-offset:3px;box-shadow:inset 0 -4px #ffffff77!important}.monthly-report .report-active-scope{padding:12px 14px!important;border:1px solid #91b7cc;border-radius:10px;background:#e3f2f5;color:#153e55!important;-webkit-text-fill-color:#153e55!important;font-weight:800!important}.monthly-report .report-section-scope{font-size:13px!important;line-height:1.5!important;color:#3b546d!important;-webkit-text-fill-color:#3b546d!important;font-weight:700!important;margin:8px 0!important}';dialog.append(sectionStyle);
     sectionStyle.textContent+=' .monthly-report .report-section-tabs{display:block!important}.monthly-report .report-section-tabs[hidden]{display:none!important}.report-section-tabs label{display:block;font-weight:800}.report-section-tabs select{display:block;width:100%;box-sizing:border-box;border:1px solid #9db8cb;border-radius:10px;padding:12px;background:#eef6fa;color:#173957;font:inherit}';
+    sectionStyle.textContent+=' .monthly-report .report-archive-link{font-size:14px!important;min-height:42px!important;padding:10px!important;margin:8px 0!important;background:#08766f!important;color:white!important;border-radius:10px!important}.monthly-report [data-group-player]>summary{font-size:16px!important;line-height:1.35!important;font-weight:750!important;overflow-wrap:anywhere}.monthly-report [data-group-player] h4,.monthly-report [data-report] h4{font-size:16px!important;line-height:1.4!important}.monthly-report .player-multi .pm-list{max-height:150px!important}.monthly-report .player-multi .pm-list label{font-size:13px!important;line-height:1.3!important}.monthly-report .player-multi summary{font-size:15px!important}.monthly-report .ra-scroll td,.monthly-report .ra-scroll th{font-size:12px!important}';
     function render(){
       body.querySelector('[data-month-picker]').hidden=allSeason;body.querySelector('[data-month-mode]').setAttribute('aria-pressed',String(!allSeason));
       renderContent();

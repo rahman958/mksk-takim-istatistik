@@ -6,7 +6,7 @@ export function mountPlayerSelection(host,{players=[],onChange=()=>{},live=false
  const list=root.querySelector('.pm-list'),search=root.querySelector('input'),status=root.querySelector('.pm-status');
  let rows=players.slice(),active=null,draft=new Set();
  function draw(){const top=list.scrollTop;list.replaceChildren();const q=norm(search.value);for(const p of rows){if(!norm(p.full_name+' '+(p.jersey_number??'')).includes(q))continue;const label=document.createElement('label'),box=document.createElement('input'),name=document.createElement('span');box.type='checkbox';box.checked=draft.has(p.id);box.onchange=()=>{box.checked?draft.add(p.id):draft.delete(p.id);if(live)apply(draft,false);else message();};name.textContent=(p.jersey_number==null?'':'#'+p.jersey_number+' · ')+p.full_name;label.append(box,name);list.append(label);}if(!list.children.length)list.textContent='Oyuncu bulunamadı.';list.scrollTop=top;message();}
- function message(){status.textContent=draft.size+' işaretli · '+(active?active.size+' oyuncu gösteriliyor':'Tüm oyuncular gösteriliyor');}
+ function message(){if(live)root.querySelector('summary').textContent=draft.size?'OYUNCU SEÇ · '+draft.size+' SEÇİLİ':'OYUNCULARI SEÇ';status.textContent=draft.size+' işaretli · '+(active?active.size+' oyuncu gösteriliyor':'Tüm oyuncular gösteriliyor');}
  function apply(ids,close=true){active=ids.size?new Set(ids):null;draft=new Set(active||[]);draw();onChange(active?new Set(active):null);if(close)root.open=false;}
  root.querySelector('[data-all]').onclick=()=>{draft=new Set(rows.map(p=>p.id));if(live)apply(draft,false);else draw();};
  root.querySelector('[data-clear]').onclick=()=>{draft.clear();if(live)apply(draft,false);else draw();};
