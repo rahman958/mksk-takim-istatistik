@@ -1,4 +1,4 @@
-import {openMonthlyArchive} from './monthly-archive.js?v=20261224-authorization-1';
+import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261224-defense-2';
 import './player-picker.js?v=20261130-selection-1';
@@ -20,7 +20,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261224-roster-window-2';
 import {initSeasonOverview} from './season-overview.js?v=20261224-permissions-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261224-authorization-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261224-report-navigation-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
@@ -43,7 +43,7 @@ function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null
     const linkResult=await supabase.rpc('club_goal_links_get',{p_season:season});
     return {goalLinks:linkResult.error?null:linkResult.data,overview:result.data?.overview||null,games:result.data?.games||[],players:prioritizeClubPlayers(result.data?.players||[]).map(p=>({...p,keeper:keeper(p.position)||Number(p.season_stats?.goals_conceded)>0}))};
   }
-  return openMonthlyReport({load,season,openArchive:()=>openMonthlyArchive(supabase),archiveAccess:async()=>{const r=await supabase.rpc('club_monthly_archive_access');return !r.error&&r.data?.allowed;},canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
+  return openMonthlyReport({load,season,openArchive:()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()}),archiveAccess:async()=>{const r=await supabase.rpc('club_monthly_archive_access');return !r.error&&r.data?.allowed;},canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
 }
 var config=window.MKSK_CONFIG;
 var supabase=null;
@@ -1481,7 +1481,7 @@ var openClubEmail;
   if(staffCan('analytics'))addMenuButton(players,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ · AYLIK ARŞİV','calendar-days',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
     if(!error&&data?.allowed&&players.isConnected){
-      const archive=addMenuButton(players,'AYLIK ARŞİV','AYLARI VE OYUNCULARI KARŞILAŞTIR','calendar-days',()=>openMonthlyArchive(supabase));
+      const archive=addMenuButton(players,'AYLIK ARŞİV','AYLARI VE OYUNCULARI KARŞILAŞTIR','calendar-days',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()}));
       const general=Array.from(players.children).find(b=>b.querySelector('strong')?.textContent==='GENEL RAPOR');
       if(general)general.after(archive);else players.prepend(archive);
     }
@@ -2145,7 +2145,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     }
   }],
   destinations: {
-    monthly_archive:['Aylık arşivi aç',()=>openMonthlyArchive(supabase)],
+    monthly_archive:['Aylık arşivi aç',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()})],
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
