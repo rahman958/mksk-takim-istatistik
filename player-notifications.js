@@ -36,7 +36,27 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   sourcePicker.add(new Option('Tüm kaynaklar',''));
   sources.forEach((source,i)=>sourcePicker.add(new Option(source.label,String(i))));
   if(sources.length>1)controls.prepend(sourcePicker);
+  // Show every source together in the same inbox.
+  controls.querySelector('label').remove();
+  sourcePicker.remove();
+  const clearAll=document.createElement('button');
+  clearAll.type='button';clearAll.textContent='Tümünü sil';
+  controls.append(clearAll);
   status.before(controls);
+  async function removeNotifications(source,id,all=false){
+    const result=await db().rpc('club_delete_notifications',{
+      p_scope:all?(scope==='admin'?'both':'player'):(source.tableName==='club_admin_notifications'?'admin':'player'),
+      p_id:id||null,p_all:all
+    });
+    if(result.error)throw result.error;
+  }
+  clearAll.onclick=async()=>{
+    if(!active()||!window.confirm('Tüm bildirimlerin silinsin mi? Mesajlar ve asıl kayıtlar silinmez.'))return;
+    clearAll.disabled=true;
+    try{await removeNotifications(null,null,true);await refresh();}
+    catch{status.textContent='Bildirimler silinemedi. Yeniden deneyebilirsin.';}
+    finally{clearAll.disabled=false;}
+  };
   let marking = false;
   const filterChanged = () => {limit=30;void refresh();};
   unreadOnly.onchange = filterChanged;
@@ -124,6 +144,16 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
         };
         row.append(action);
       }
+      const remove=document.createElement('button');
+      remove.type='button';remove.textContent='Sil';
+      remove.setAttribute('aria-label',item.title+' bildirimini sil');
+      remove.onclick=async()=>{
+        if(!window.confirm('Bu bildirim silinsin mi?'))return;
+        remove.disabled=true;
+        try{await removeNotifications(item.source,item.id);await refresh();}
+        catch{status.textContent='Bildirim silinemedi.';remove.disabled=false;}
+      };
+      row.append(remove);
       list.append(row);
     }
     if (items.length > limit) {
