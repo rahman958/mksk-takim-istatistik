@@ -1,3 +1,4 @@
+import {mountPlayerSelection} from './player-selection.js?v=20261224-multi-1';
 import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261123-season-general-1';
 import {installReportSharing} from './report-sharing.js?v=20261126-simplify-1';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
@@ -87,9 +88,20 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     
     status.textContent='';
     body.innerHTML='<div class="report-period-controls" aria-label="Rapor dönemi"><button type="button" data-season-all aria-pressed="false">SEZON GENELİ</button><button type="button" data-month-mode aria-pressed="false">AY SEÇ</button><label data-month-picker hidden>Rapor ayı <select data-month></select></label></div><p>'+esc(season)+' · Rapor dönemi</p>'+
-      (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="player">Oyuncu Raporu</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
+      (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="player">Oyuncu Raporu</button> <button type="button" data-view="group" hidden>SEÇİLİ OYUNCULAR</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
       '<div data-report aria-live="polite"></div>';
     const month=body.querySelector('[data-month]'),picker=body.querySelector('[data-player]'),out=body.querySelector('[data-report]');
+    let allPlayers=players.slice(),selection=null;
+    const groupButton=body.querySelector('[data-view=group]');
+    function syncSelection(ids){
+      players=ids?allPlayers.filter(p=>ids.has(p.id)):allPlayers.slice();
+      if(groupButton)groupButton.hidden=!ids;
+      if(picker){const old=picker.value;picker.replaceChildren(...players.map(p=>new Option(p.full_name,p.id)));if(players.some(p=>p.id===old))picker.value=old;}
+    }
+    if(!player&&!lockedPlayer){
+      const host=document.createElement('div');body.querySelector('[data-player-label]').before(host);
+      selection=mountPlayerSelection(host,{players:allPlayers,onChange:ids=>{syncSelection(ids);view=ids?'group':'team';render();}});
+    }
     if(lockedPlayer&&picker){picker.disabled=true;picker.closest('label').hidden=true;body.querySelector('[data-view]')?.closest('nav')?.setAttribute('hidden','');}
     months.forEach(key=>month.add(new Option(monthLabel(key),key)));if(!months.length){month.add(new Option('Aylık maç kaydı yok',''));month.disabled=true;}
     players.forEach(p=>picker?.add(new Option(p.full_name,p.id)));
@@ -97,11 +109,18 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     let view=player||initialPlayer?'player':'team',shareMetric='goals',allSeason=!(initialMonth&&months.includes(initialMonth));if(!allSeason)month.value=initialMonth;
     const allButton=body.querySelector('[data-season-all]');
     if(!document.getElementById('report-period-style')){const style=document.createElement('style');style.id='report-period-style';style.textContent='.report-period-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.report-period-controls label{flex:1;min-width:130px}.report-period-controls button{min-height:46px!important;padding:12px!important;background:#244d76!important;color:#fff!important}.report-period-controls button[aria-pressed=true]{background:#176478!important;box-shadow:inset 0 -3px #9de0e8}.report-season-note{font-size:14px!important;line-height:1.6}';document.head.append(style);}
-    const sharing=installReportSharing(body,{content:out,title:()=>allSeason?(view==='team'?'SEZON GENEL RAPORU':'OYUNCU SEZON RAPORU'):view==='team'?'GENEL RAPOR':'AYLIK OYUNCU RAPORU',subtitle:()=> (allSeason?'Sezonun tamamı':monthLabel(month.value))+' · '+season+(view==='player'?' · '+(player?players[0]?.full_name:players.find(p=>p.id===picker.value)?.full_name||''):''),status});
+    const sharing=installReportSharing(body,{content:out,title:()=>view==='group'?'SEÇİLİ OYUNCULAR RAPORU':allSeason?(view==='team'?'SEZON GENEL RAPORU':'OYUNCU SEZON RAPORU'):view==='team'?'GENEL RAPOR':'AYLIK OYUNCU RAPORU',subtitle:()=> (allSeason?'Sezonun tamamı':monthLabel(month.value))+' · '+season+(view==='player'?' · '+(player?players[0]?.full_name:players.find(p=>p.id===picker.value)?.full_name||''):''),status});
     dialog.addEventListener('close',sharing.destroy,{once:true});
     const forPlayer=(rows,id)=>player?rows:playerGames(rows,id);
     const refresh=document.createElement('button');refresh.type='button';refresh.textContent='GÜNCEL VERİLERİ YENİLE';refresh.className='report-refresh';body.querySelector('[data-report]').before(refresh);
-    refresh.onclick=async()=>{if(refresh.disabled)return;refresh.disabled=true;status.textContent='Güncel kadro ve maç kayıtları yükleniyor…';try{const next=await load();if(!dialog.open)return;({games,players,teamMonths={},overview=null}=next);const selected=month.value,available=[...new Set(games.map(monthKey))].filter(key=>/^\d{4}-\d{2}$/.test(key)).sort().reverse();months=available;body.querySelector('[data-month-mode]').disabled=!available.length;month.replaceChildren(...available.map(key=>new Option(monthLabel(key),key)));if(available.includes(selected))month.value=selected;if(!available.length){month.add(new Option('Aylık maç kaydı yok',''));allSeason=true;}month.disabled=!available.length;render();status.textContent='Güncel kadro ve kayıtlarla yenilendi.';}catch(error){status.textContent='Yenilenemedi. '+error.message;}finally{refresh.disabled=false;}};
+    refresh.onclick=async()=>{if(refresh.disabled)return;refresh.disabled=true;status.textContent='Güncel kadro ve maç kayıtları yükleniyor…';try{const next=await load();if(!dialog.open)return;({games,players,teamMonths={},overview=null}=next);allPlayers=players.slice();const ids=selection?.update(allPlayers)??null;syncSelection(ids);if(view==='group'&&!ids)view='team';const selected=month.value,available=[...new Set(games.map(monthKey))].filter(key=>/^\d{4}-\d{2}$/.test(key)).sort().reverse();months=available;body.querySelector('[data-month-mode]').disabled=!available.length;month.replaceChildren(...available.map(key=>new Option(monthLabel(key),key)));if(available.includes(selected))month.value=selected;if(!available.length){month.add(new Option('Aylık maç kaydı yok',''));allSeason=true;}month.disabled=!available.length;render();status.textContent='Güncel kadro ve kayıtlarla yenilendi.';}catch(error){status.textContent='Yenilenemedi. '+error.message;}finally{refresh.disabled=false;}};
+    function groupReport(current,previous,isSeason){
+      const rows=players.map(p=>{const cur=playerMonth(forPlayer(current,p.id)),old=playerMonth(forPlayer(previous,p.id));return {p,cur,old};});
+      const headers=['Oyuncu','Maç','Gol','Asist','Ort. puan','Maçın Adamı'];
+      out.innerHTML=reportCard('SEÇİLİ OYUNCULAR · '+rows.length,table(headers,rows.map(({p,cur})=>[p.full_name,cur.played,display(cur.goals),display(cur.assists),display(cur.avg),display(cur.awards)])))+
+       rows.map(({p,cur,old})=>'<details class="ra-card" data-group-player="'+esc(p.id)+'"><summary>'+esc(p.full_name)+'</summary><p>'+esc(isSeason?'Sezonun kayıtlı maçları':playerFocus(old,cur,p.keeper))+'</p><div data-group-detail></div></details>').join('');
+      out.querySelectorAll('[data-group-player]').forEach(node=>node.addEventListener('toggle',()=>{if(!node.open||node.dataset.loaded)return;node.dataset.loaded='1';const id=node.dataset.groupPlayer,p=players.find(x=>x.id===id),now=forPlayer(current,id),prev=forPlayer(previous,id);node.querySelector('[data-group-detail]').innerHTML=personalAnalytics(now,prev,teamTotals(current),p?.keeper,{history:forPlayer(games,id),month:isSeason?null:month.value,players:[p],overview});}));
+    }
     function renderContent(){
       sharing.invalidate();status.textContent='';allButton.setAttribute('aria-pressed',String(allSeason));
       if(allSeason){renderSeason();return;}
@@ -113,6 +132,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
       body.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
       const playerLabel=body.querySelector('[data-player-label]');
       if(playerLabel)playerLabel.hidden=view!=='player';
+      if(view==='group'){groupReport(now,prev,false);return;}
       if(view==='team'){
         const old=teamMonth(prev),cur=teamMonth(now);
         const leaders=players.map(p=>({name:p.full_name,stats:playerMonth(forPlayer(now,p.id))}));
@@ -188,6 +208,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
       const playerLabel=body.querySelector('[data-player-label]');if(playerLabel)playerLabel.hidden=view!=='player';
       const heading='<h3>'+esc(season)+' · SEZONUN GENEL RAPORU</h3>';
       const note='<p class="report-season-note">Sezon toplamları takım listesindeki güncel kayıtlardır. Katkı, istikrar, birlikte oynama ve maç yorumları kayıtlı maç kartlarına dayanır; eksik geçmiş kayıtlar tahmin edilmez.</p>';
+      if(view==='group'){groupReport(games,[],true);return;}
       if(view==='team'){
         const cur=teamMonth(games),total=overview||{};
         const totals=[['Maç',total.matches??cur.matches],['Galibiyet',total.wins??cur.wins],['Beraberlik',total.draws??cur.draws],['Mağlubiyet',total.losses??cur.losses],['Atılan gol',total.goals??cur.goals],['Yenilen gol',total.conceded??cur.against]];
@@ -227,7 +248,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
           /KATKI/.test(title)?'contribution':/İSTİKRAR/.test(title)?'stability':/KALECİ/.test(title)?'keeper':/GALİBİYET/.test(title)?'results':/BİRLİKTE OYNAMA/.test(title)?'partners':/GERİ DÖNÜŞ/.test(title)?'comeback':'overview';
       }
       const scopeText=allSeason?'SEZON GENELİ · '+season:monthLabel(month.value)+' · AYLIK RAPOR';
-      const scopeBanner=document.createElement('p');scopeBanner.className='report-active-scope';scopeBanner.setAttribute('role','status');scopeBanner.textContent=scopeText;out.prepend(scopeBanner);
+      const scopeBanner=document.createElement('p');scopeBanner.className='report-active-scope';scopeBanner.setAttribute('role','status');scopeBanner.textContent=scopeText+(selection?.get()?' · '+selection.get().size+' SEÇİLİ OYUNCU':'');out.prepend(scopeBanner);
       blocks.forEach(node=>{const label=document.createElement('p');label.className='report-section-scope';label.textContent=node.classList.contains('ra-full-roster')?'SEZON TOPLAMLARI · '+season:scopeText;if(node.tagName==='DETAILS'){node.querySelector(':scope > summary')?.after(label);}else node.prepend(label);});
       const available=new Set(blocks.map(node=>node.dataset.reportSection));
       if(section!=='all'&&!available.has(section))section=available.has('overview')?'overview':[...available][0];
