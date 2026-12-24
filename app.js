@@ -19,7 +19,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261224-roster-window-2';
 import {initSeasonOverview} from './season-overview.js?v=20261224-permissions-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261224-performance-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261224-scout-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
@@ -39,9 +39,10 @@ function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null
     }
     const result=await supabase.rpc('club_report_management_data',{p_season:season});
     if(result.error)throw result.error;
-    return {overview:result.data?.overview||null,games:result.data?.games||[],players:prioritizeClubPlayers(result.data?.players||[]).map(p=>({...p,keeper:keeper(p.position)||Number(p.season_stats?.goals_conceded)>0}))};
+    const linkResult=await supabase.rpc('club_goal_links_get',{p_season:season});
+    return {goalLinks:linkResult.error?null:linkResult.data,overview:result.data?.overview||null,games:result.data?.games||[],players:prioritizeClubPlayers(result.data?.players||[]).map(p=>({...p,keeper:keeper(p.position)||Number(p.season_stats?.goals_conceded)>0}))};
   }
-  return openMonthlyReport({load,season,player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
+  return openMonthlyReport({load,season,canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
 }
 var config=window.MKSK_CONFIG;
 var supabase=null;
