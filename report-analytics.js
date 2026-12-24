@@ -1,3 +1,4 @@
+import {performanceCards} from './performance-cards.js?v=20261224-performance-1';
 const n=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
 const e=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=v=>v==null?'—':Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
@@ -57,7 +58,7 @@ function keeperCard(games,previous){const k=keeperStats(games),old=keeperStats(p
 export function personalAnalytics(games,previous,totals,keeper,options={}){
  const shares=contribution(games,totals),stable=consistency(games),complete=totals?.games===games.length;
  const cards=[{ready:complete&&(shares.goalShare!==null||shares.assistShare!==null),html:shareCard(shares,totals,complete)},{ready:stable.count>0,html:stabilityCard(stable)}];cards.sort((a,b)=>Number(b.ready)-Number(a.ready));
- return '<div class="ra-analysis">'+cards.map(c=>c.html).join('')+resultCard(outcomes(games,true),true)+(keeper?keeperCard(games,previous):'')+comebackCard(options.history||games,options.month)+(options.players?seasonRosterSnapshot(options.players,options.overview,true):'')+'</div>';
+ return '<div class="ra-analysis">'+(options.players?.[0]?performanceCards(games,previous,options.players[0],options.month):'')+cards.map(c=>c.html).join('')+resultCard(outcomes(games,true),true)+(keeper?keeperCard(games,previous):'')+comebackCard(options.history||games,options.month)+(options.players?seasonRosterSnapshot(options.players,options.overview,true):'')+'</div>';
 }
 export function managementAnalytics(games,previous,players,metric='goals',options={}){
  const totals=teamTotals(games),scored=players.map(p=>({p,stats:contribution(playerGames(games,p.id),totals),stable:consistency(playerGames(games,p.id))}));
