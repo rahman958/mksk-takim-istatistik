@@ -260,11 +260,11 @@ export function initPlayerHub(api){
   }catch(e){if(d.isConnected)box.textContent='DOSYA AÇILAMADI: '+e.message;}
   return d;
  }
- async function openDirectory(initial='active',focusId=null){
+ async function openDirectory(initial='active',focusId=null,operationsOnly=false){
   if(!allowed('roster'))return;
-  const existing=document.querySelector('.hub-player-center[open]');if(existing){if(focusId)void existing._focusPlayer?.(focusId);return existing.focus();}
-  const d=modal('OYUNCULAR'),box=d.querySelector('.hub-content');d.classList.add('hub-player-center');d.setAttribute('aria-label','Oyuncular');const title=d.querySelector('h2');title.outerHTML='<div class="pc-list-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>MKSK 2008</strong><small>OYUNCU İŞLEMLERİ</small></span></div>';d.querySelector('.hub-close').textContent='×';d.querySelector('.hub-close').setAttribute('aria-label','Oyuncu listesini kapat');
-  box.innerHTML='<p class="pc-sr-only">Oyuncunu seç ve yalnızca oyuncu işlemlerini aç.</p><div class="hub-center-toolbar"><label><span class="pc-sr-only">İsim / forma numarası ara</span><input class="hub-center-search" type="search" placeholder="İsim veya forma numarası ara" autocomplete="off"></label><button type="button" class="hub-center-refresh" aria-label="Oyuncuları yenile">↻</button></div><details class="pc-list-options"><summary>Liste seçenekleri</summary><nav class="hub-center-tabs" aria-label="Oyuncu listesi"><button type="button" data-center="active">OYUNCULAR</button>'+(api.owner()?'<button type="button" data-center="archived">SİLİNEN OYUNCULAR</button>':'')+'</nav></details><p class="hub-center-status" role="status"></p><div class="hub-person-list"></div>';
+  const existing=document.querySelector('.hub-player-center[open]');if(existing){if(existing.dataset.operationsOnly!==String(operationsOnly))existing.close();else{if(focusId)void existing._focusPlayer?.(focusId);return existing.focus();}}
+  const d=modal('OYUNCULAR'),box=d.querySelector('.hub-content');d.classList.add('hub-player-center');d.dataset.operationsOnly=String(operationsOnly);d.setAttribute('aria-label','Oyuncular');const title=d.querySelector('h2');title.outerHTML='<div class="pc-list-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>MKSK 2008</strong><small>'+(operationsOnly?'OYUNCU İŞLEMLERİ':'OYUNCULAR')+'</small></span></div>';d.querySelector('.hub-close').textContent='×';d.querySelector('.hub-close').setAttribute('aria-label','Oyuncu listesini kapat');
+  box.innerHTML='<p class="pc-sr-only">'+(operationsOnly?'Oyuncunu seç ve yalnızca oyuncu işlemlerini aç.':'Oyuncular alt alta. Kartı açınca maçlar, raporlar ve diğer bilgiler görünür.')+'</p><div class="hub-center-toolbar"><label><span class="pc-sr-only">İsim / forma numarası ara</span><input class="hub-center-search" type="search" placeholder="İsim veya forma numarası ara" autocomplete="off"></label><button type="button" class="hub-center-refresh" aria-label="Oyuncuları yenile">↻</button></div><details class="pc-list-options"><summary>Liste seçenekleri</summary><nav class="hub-center-tabs" aria-label="Oyuncu listesi"><button type="button" data-center="active">OYUNCULAR</button>'+(api.owner()?'<button type="button" data-center="archived">SİLİNEN OYUNCULAR</button>':'')+'</nav></details><p class="hub-center-status" role="status"></p><div class="hub-person-list"></div>';
 
   const nav=document.createElement('nav');nav.className='pc-list-bottom';nav.setAttribute('aria-label','Oyuncu ekranı gezinmesi');
   const navIcons={home:'<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',players:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v3"/>',actions:'<path d="M8 4H4v17h16V9M8 2h8v5H8Z"/><path d="m11 16 8-8 3 3-8 8-4 1Z"/>',messages:'<path d="M21 16H8l-5 4V4h18Z"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>'};
@@ -309,11 +309,11 @@ export function initPlayerHub(api){
    try{
     if(!allowed('roster')||mode==='archived'&&!api.owner())throw Error('Bu liste için yetkin yok.');
     const all=[];for(let n=0;;n+=500){
-     let q=db.from('players').select('id,full_name,jersey_number,position,group_name,status,archived_at,access_disabled,team_left_on');
+     let q=db.from('players').select('id,full_name,jersey_number,position,group_name,status,archived_at,access_disabled,team_left_on'+(allowed('statistics')&&!operationsOnly?',player_season_stats(season,matches,goals,assists,man_of_match,goals_conceded)':''));
      q=mode==='archived'?q.not('archived_at','is',null):q.is('archived_at',null).is('team_left_on',null);
      const r=await q.order('id').range(n,n+499);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<500)break;
     }
-    overview=null;
+    if(allowed('statistics')&&!operationsOnly){const totals=await db.rpc('club_dashboard_totals',{p_season:api.season()});overview=totals.error?null:totals.data;}else overview=null;
     if(token!==request||!d.open)return;rows=prioritizeClubPlayers(all);draw();
    }catch(error){if(token===request&&d.open)status.textContent='Liste açılamadı: '+error.message;}
   }
@@ -331,10 +331,10 @@ export function initPlayerHub(api){
    void paintCardShirts(list);scheduleTools();
    list.querySelectorAll('[data-card-player]').forEach(card=>{
     const id=card.dataset.cardPlayer,details=card.querySelector('.pc-details'),host=card.querySelector('.pc-detail-content');let pending=null;
-    card.querySelectorAll('.pc-metrics,.pc-additional,.pc-season-caption').forEach(n=>n.hidden=true);
-    async function ensure(){const current=host.querySelector('.hub-inline-dossier');if(current?.querySelector('.hub-dossier-action-bar'))return current;if(!pending)pending=dossier(id,host,true);await pending;return host.querySelector('.hub-inline-dossier');}
+    if(operationsOnly)card.querySelectorAll('.pc-metrics,.pc-additional,.pc-season-caption').forEach(n=>n.hidden=true);else if(!allowed('statistics')){card.querySelector('.pc-metrics').hidden=true;card.querySelector('.pc-additional').hidden=true;}
+    async function ensure(){const current=host.querySelector('.hub-inline-dossier');if(current?.querySelector('.hub-dossier-action-bar'))return current;if(!pending)pending=dossier(id,host,operationsOnly);await pending;return host.querySelector('.hub-inline-dossier');}
     details.ontoggle=()=>{details.querySelector('summary').textContent=details.open?'DETAYLARI GİZLE':'DETAYLARI GÖSTER';if(details.open){focusCard(id);void ensure();}else{expandedIds.delete(id);host._dispose?.();pending=null;if(focusedId===id)leaveCard();}};
-    card.querySelector('.pc-actions').onclick=async()=>{details.open=true;focusCard(id);await ensure();host.querySelector('.pc-center-actions')?.scrollIntoView({block:'nearest'});};
+    card.querySelector('.pc-actions').onclick=async()=>{details.open=true;focusCard(id);const own=await ensure();if(operationsOnly)host.querySelector('.pc-center-actions')?.scrollIntoView({block:'nearest'});else if(own?.open&&details.open)own.querySelector('.hub-dossier-action-bar button')?.click();};
     if(details.open){if(focusedId&&focusedId!==id)details.open=false;else{focusCard(id);void ensure();}}
    });
    list.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const p=rows.find(x=>x.id===b.dataset.restore);if(!confirm(p.full_name+' geri alınsın mı? Yönetici yetkileri otomatik açılmaz.'))return;b.disabled=true;try{if(!api.owner())throw Error('Ana yönetici yetkisi gerekiyor.');const r=await db.rpc('club_archive_player',{target_player:p.id,restore_player:true});if(r.error)throw r.error;await api.changed?.();await load();}catch(error){status.textContent='Geri alınamadı: '+error.message;b.disabled=false;}});
