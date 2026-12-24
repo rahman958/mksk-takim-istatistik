@@ -69,7 +69,7 @@ function playerFocus(old,cur,keeper){
   return cur.rated<2?'Performans eğilimini değerlendirmek için en az iki puanlı maç kaydı gerekiyor.':'İyi giden yönlerini sürdür. Gelecek ay maç başına katkını ve puan ortalamanı yeniden karşılaştır.';
 }
 let monthlyInstance=0;
-export async function openMonthlyReport({load,season,player=false,formatDate,initialPlayer=null,inlineRoot=null,lockedPlayer=false,initialMonth=null}){
+export async function openMonthlyReport({load,season,player=false,formatDate,initialPlayer=null,inlineRoot=null,lockedPlayer=false,initialMonth=null,allowSelection=false}){
   if(!inlineRoot&&document.querySelector('.monthly-report[open]'))return;
   installAnalyticsStyles();
   const dialog=document.createElement(inlineRoot?'section':'dialog'),titleId='monthly-report-title-'+(++monthlyInstance);
@@ -98,7 +98,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
       if(groupButton)groupButton.hidden=!ids;
       if(picker){const old=picker.value;picker.replaceChildren(...players.map(p=>new Option(p.full_name,p.id)));if(players.some(p=>p.id===old))picker.value=old;}
     }
-    if(!player&&!lockedPlayer){
+    if(!player&&!lockedPlayer&&allowSelection){
       const host=document.createElement('div');body.querySelector('[data-player-label]').before(host);
       selection=mountPlayerSelection(host,{players:allPlayers,onChange:ids=>{syncSelection(ids);view=ids?'group':'team';render();}});
     }

@@ -17,9 +17,9 @@ import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayer
 import { initPlayerHub } from './player-hub.js?v=20261224-roster-window-2';
 import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261224-roster-window-2';
-import {initSeasonOverview} from './season-overview.js?v=20261224-multi-1';
+import {initSeasonOverview} from './season-overview.js?v=20261224-permissions-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261224-multi-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261224-permissions-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
@@ -41,7 +41,7 @@ function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null
     if(result.error)throw result.error;
     return {overview:result.data?.overview||null,games:result.data?.games||[],players:prioritizeClubPlayers(result.data?.players||[]).map(p=>({...p,keeper:keeper(p.position)||Number(p.season_stats?.goals_conceded)>0}))};
   }
-  return openMonthlyReport({load,season,player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth});
+  return openMonthlyReport({load,season,player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')});
 }
 var config=window.MKSK_CONFIG;
 var supabase=null;
@@ -271,7 +271,7 @@ function clubTenure(p){if(p.access_disabled&&!p.team_left_on)return 'Ayrılış 
 function clubActive(p){return !p.access_disabled&&!p.team_left_on;}
 function clubNextBirthday(p,today){if(!p.birth_date)return null;var b=clubUtc(p.birth_date),t=clubUtc(today);function next(y){var month=b.getUTCMonth(),day=b.getUTCDate();if(month===1&&day===29&&new Date(Date.UTC(y,2,0)).getUTCDate()===28)day=28;return new Date(Date.UTC(y,month,day));}var n=next(t.getUTCFullYear());if(n<t)n=next(t.getUTCFullYear()+1);return {player:p,days:Math.round((n-t)/86400000),date:n.toISOString().slice(0,10)};}
 function clubMetadataStyle(){var s=document.createElement('style');s.textContent='#jersey-panel{background:linear-gradient(135deg,#e6f7f1,#effbff);border-top:5px solid #138769}#player-info-panel{background:linear-gradient(135deg,#eeeaff,#f8f5ff);border-top:5px solid #7855b7}.free-jersey-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:10px;margin:18px 0}.free-jersey-grid button{background:#148969;color:#fff;border:0;border-radius:12px;padding:14px 6px;font-size:20px;font-weight:bold}.birthday-notice{border-left:5px solid #547aa8;background:#e6effb;padding:14px;border-radius:12px;margin:18px 0}.club-info-item{background:white;border-left:4px solid #8057b9;border-radius:14px;padding:18px;margin:12px 0}.club-info-fields input,.club-info-fields select,#jersey-panel input,#jersey-panel select{width:100%;padding:12px;border:1px solid #c9bce3;border-radius:10px;box-sizing:border-box;font:inherit}.club-info-fields label{display:block;margin:12px 0}#player-info-panel button{background:#7750ac;color:white;border:0;border-radius:10px;padding:12px 16px}#jersey-panel button{border-radius:12px}.club-info-controls{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}.club-info-controls label{flex:1;min-width:150px}.club-own-info{background:#eee9ff;border-left:5px solid #8057b9;border-radius:14px;padding:18px;margin:18px 0}#dashboard-nav [data-page="jerseys"]{background:#148969;color:white}#dashboard-nav [data-page="player_info"]{background:#7750ac;color:white}';document.head.appendChild(s);}
-function clubDateFields(p){return '<div class="club-info-fields"><label>Doğum tarihi<input name="birth_date" type="date" max="'+clubToday()+'" value="'+safe(p.birth_date||'')+'"></label><label>Takıma giriş tarihi<input name="joined_at" type="date" value="'+safe(p.joined_at||'')+'"></label><label>İlk sayılacak takım maçı (sezon sıra numarası, isteğe bağlı)<input name="join_first_match" type="number" min="1" max="999" placeholder="Tarihten otomatik hesapla"></label><small>Sezon: '+safe(selectedSeason)+'. Örneğin ilk 4 maçtan sonra katıldıysa 5 yaz. Elle girilirse tarih hesabının yerine bu sıra kullanılır. Otomatik hesap için alanı boş bırak.</small><label>Yalnızca giriş yılı biliniyorsa<input name="join_year" type="number" min="1900" max="2100" value="'+safe(p.join_year||'')+'"></label><label>Takımdan ayrılış tarihi (ayrıldıysa)<input name="team_left_on" type="date" value="'+safe(p.team_left_on||'')+'"></label></div>';}
+function clubDateFields(p){return '<div class="club-info-fields"><label>Doğum tarihi<input name="birth_date" type="date" max="'+clubToday()+'" value="'+safe(p.birth_date||'')+'"></label><label>Takıma giriş tarihi<input name="joined_at" type="date" value="'+safe(p.joined_at||'')+'"></label>'+(staffCan('join_window')?'<label>İlk sayılacak takım maçı (sezon sıra numarası, isteğe bağlı)<input name="join_first_match" type="number" min="1" max="999" placeholder="Tarihten otomatik hesapla"></label><small>Sezon: '+safe(selectedSeason)+'. Örneğin ilk 4 maçtan sonra katıldıysa 5 yaz. Elle girilirse tarih hesabının yerine bu sıra kullanılır. Otomatik hesap için alanı boş bırak.</small>':'')+'<label>Yalnızca giriş yılı biliniyorsa<input name="join_year" type="number" min="1900" max="2100" value="'+safe(p.join_year||'')+'"></label><label>Takımdan ayrılış tarihi (ayrıldıysa)<input name="team_left_on" type="date" value="'+safe(p.team_left_on||'')+'"></label></div>';}
 async function loadJoinWindowEditor(d,p){
  var field=d.querySelector('[name=join_first_match]');if(!field)return;
  field.disabled=true;
@@ -852,7 +852,7 @@ var matchPlayerShell=simplePlayerShell;simplePlayerShell=function(){matchPlayerS
 
 
 var seasonOverviewInstance=null;
-function ensureSeasonOverview(){if(!seasonOverviewInstance)seasonOverviewInstance=initSeasonOverview({db:()=>supabase,season:()=>selectedSeason,adminPage:()=>dashboardPage,playerPage:()=>playerDashboardPage});return seasonOverviewInstance;}
+function ensureSeasonOverview(){if(!seasonOverviewInstance)seasonOverviewInstance=initSeasonOverview({db:()=>supabase,season:()=>selectedSeason,adminPage:()=>dashboardPage,playerPage:()=>playerDashboardPage,canSelect:()=>staffCan('report_selection')});return seasonOverviewInstance;}
 var seasonOverviewAdmin=loadAdmin;loadAdmin=async function(){await seasonOverviewAdmin();ensureSeasonOverview().refresh();};
 var seasonOverviewPlayer=loadPlayer;loadPlayer=async function(id){await seasonOverviewPlayer(id);ensureSeasonOverview().refresh();};
 var seasonOverviewAdminPage=setDashboardPage;setDashboardPage=function(p){seasonOverviewAdminPage(p);seasonOverviewInstance?.sync();};
@@ -1479,7 +1479,7 @@ var openClubEmail;
   addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA, TEBLİĞ ET VE OKUNDU BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
   if(staffCan('messages'))addMenuButton(manage,'MESAJLAR','GELEN, GÖNDERİLEN VE TOPLU MESAJLAR','mail',function(){simpleActivate(simplePick('messages'));});
   if(staffCan('notifications'))addMenuButton(manage,'E-POSTA GÖNDER','OYUNCULARA KULÜP DUYURUSU YOLLA','mail',()=>openClubEmail());
-  if(staffState?.owner)addMenuButton(manage,'KALICI SİLME MERKEZİ','SİLİNMİŞ VE İPTAL EDİLMİŞ KAYITLAR','trash-2',()=>openPurgeBin(supabase));
+  if(staffCan('purge_records'))addMenuButton(manage,'KALICI SİLME MERKEZİ','SİLİNMİŞ VE İPTAL EDİLMİŞ KAYITLAR','trash-2',()=>openPurgeBin(supabase));
   if(staffState?.owner)addMenuButton(manage,'YÖNETİCİ YETKİLERİ','YÖNETİCİ, ANA YÖNETİCİ VE GÖREVLER','key-round',openManagerAccess);
   var all=section(box,'DİĞER BÖLÜMLER','layout-grid');
   addMenuButton(all,'TÜM BÖLÜMLER','E-POSTA, GEÇMİŞ, YEDEK, RAPOR VE DİĞERLERİ','menu',function(){simpleCatalog(true,this);});
@@ -2438,6 +2438,10 @@ const ownPenaltyBannerBase=loadPlayer;loadPlayer=async function(id){const result
 Object.assign(staffLabels,{defense_send:'SAVUNMA İSTE / GÖNDER',defense_read:'GELEN SAVUNMALARI OKU'});
 Object.assign(staffAreaDescriptions,{defense_send:'Ceza kaydından oyuncuya savunma talebi gönderir.',defense_read:'Oyuncuların gönderdiği savunmaları okur ve incelendi olarak işaretler.'});
 staffAreaGroups.push(['SAVUNMA YÖNETİMİ',['defense_send','defense_read']]);
+Object.assign(staffLabels,{join_window:'OYUNCU GİRİŞ MAÇI',report_selection:'ÇOKLU OYUNCU RAPOR SEÇİMİ',purge_records:'KALICI SİLME MERKEZİ'});
+Object.assign(staffAreaDescriptions,{join_window:'Oyuncu için sezonun ilk sayılacak maçını elle belirler. Oyuncu dosyası yetkisi de gerekir.',report_selection:'Genel rapor ve oyuncu istatistiklerinde birden fazla oyuncu seçer.',purge_records:'Silinmiş kayıtları kalıcı siler. İşlem geri alınamaz; bağlı kayıtlar korunur.'});
+staffAreaGroups.push(['YENİ İŞLEMLER',['join_window','report_selection','purge_records']]);
+
 const defenseCenter=initDefenseCenter({
  db:supabase,can:staffCan,owner:()=>!!staffState?.owner,
  mode:()=>window.MKSK_PLAYER_PREVIEW?'none':activeRole==='admin'&&!el('admin-view')?.classList.contains('hidden')?'admin':activeRole==='player'&&!el('player-view')?.classList.contains('hidden')?'player':'none',
