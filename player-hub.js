@@ -28,7 +28,7 @@ function installDossierActions(d,name){
 
 function inlineDossier(host,title){
  host._dispose?.();const d=document.createElement('section');d.className='player-hub-dialog hub-inline-dossier';
- d.innerHTML='<header><h2>'+esc(title)+'</h2><button type="button" class="hub-close">DETAYLARI GİZLE</button></header><div class="hub-content"></div>';
+ d.innerHTML='<header><h2>'+esc(title)+'</h2><button type="button" class="hub-close">İŞLEMLERİ KAPAT</button></header><div class="hub-content"></div>';
  d.open=true;d.close=()=>{if(!d.open)return;d.open=false;d.dispatchEvent(new Event('close'));d.remove();if(host._dispose===dispose)delete host._dispose;};
  const dispose=()=>d.close();host._dispose=dispose;
  d.querySelector('.hub-close').onclick=()=>{d.close();host.closest('details').open=false;};host.replaceChildren(d);return d;
@@ -72,6 +72,7 @@ function arrangeInlineCard(d,box,p){
 }
 
 {const style=document.createElement('style');style.textContent=`
+ .hub-player-center [hidden],.hub-inline-dossier [hidden]{display:none!important}
  .pc-center-actions{margin:12px 0;padding:12px;border:1px solid #b4cbd9;border-radius:14px;background:#edf5fa}
  .pc-center-actions h4{margin:0 0 10px;color:#173c62;font-size:15px}
  .pc-center-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -93,7 +94,7 @@ export function initPlayerHub(api){
  const check=()=>!document.getElementById('admin-view')?.classList.contains('hidden');
  const allowed=area=>check()&&api.can(area);
  async function people(){const all=[];for(let n=0;;n+=500){const r=await db.from('players').select('id,full_name,jersey_number,position').is('archived_at',null).order('id').range(n,n+499);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<500)return prioritizeClubPlayers(all);}}
- async function dossier(id,inlineHost=null){
+ async function dossier(id,inlineHost=null,operationsOnly=false){
   if(!allowed('roster'))return;
   const d=inlineHost?inlineDossier(inlineHost,'OYUNCU BİLGİLERİ'):modal('OYUNCU YÖNETİMİ'),box=d.querySelector('.hub-content');box.textContent='YÜKLENİYOR…';
   try{const r=await db.from('players').select('id,full_name,jersey_number,position,group_name,status,management_role,birth_date,joined_at,join_year,performance_label,development_goal,responsible_manager,team_left_on,access_disabled').eq('id',id).is('archived_at',null).single();if(r.error)throw r.error;if(!d.isConnected||!allowed('roster'))return d.close();const p=r.data;
@@ -138,12 +139,12 @@ export function initPlayerHub(api){
    }
    box.querySelector('.hub-edit').onclick=()=>void editAcross();
    if(api.canAssign?.(id)){const task=document.createElement('button');task.type='button';task.textContent='GÖREV VER';task.onclick=()=>void api.assign(id);actions.append(task);}
-   if(api.dates&&allowed('roster')){const dates=document.createElement('button');dates.type='button';dates.textContent='İSİM / DOĞUM / GİRİŞ TARİHİNİ DÜZENLE';dates.onclick=async()=>{try{if(await api.dates(id)){d.close();if(!inlineHost)void dossier(id);}}catch(error){alert('Açılamadı: '+error.message);}};actions.append(dates);}
+   if(api.dates&&allowed('roster')){const dates=document.createElement('button');dates.type='button';dates.textContent='İSİM / DOĞUM / GİRİŞ TARİHİNİ DÜZENLE';dates.onclick=async()=>{try{if(await api.dates(id)){d.close();if(!inlineHost)void dossier(id,null,operationsOnly);}}catch(error){alert('Açılamadı: '+error.message);}};actions.append(dates);}
    const reportDetails=document.createElement('details');reportDetails.className='hub-inline-report';reportDetails.innerHTML='<summary><span class="pc-report-heading">▥ AYLIK RAPORLARI</span><span class="pc-report-month">SEZON GENELİ ›</span></summary><div class="hub-inline-report-content"></div>';reportDetails.hidden=!allowed('analytics');box.querySelector('.hub-season-overview').after(reportDetails);const reportRoot=reportDetails.querySelector('div');reportDetails.ontoggle=()=>{if(reportDetails.open&&!reportRoot.children.length&&allowed('analytics'))void api.monthly?.(id,reportRoot,reportDetails.dataset.month||null);else if(!reportDetails.open)reportRoot.querySelector('.monthly-inline')?.close();};d.addEventListener('close',()=>reportRoot.querySelector('.monthly-inline')?.close(),{once:true});
    const monthly=document.createElement('button');monthly.type='button';monthly.textContent='AYLIK RAPORLARI';monthly.hidden=!allowed('analytics');monthly.onclick=()=>{reportDetails.open=true;reportDetails.scrollIntoView({block:'nearest'});};actions.append(monthly);
    const reports=document.createElement('button');reports.type='button';reports.textContent='RAPOR / HEDEF YAZ';reports.hidden=!allowed('reports');reports.onclick=()=>void editAcross('reports');actions.append(reports);
    const training=document.createElement('button');training.type='button';training.textContent='ANTRENMANI DÜZENLE';training.hidden=!allowed('training');training.onclick=()=>api.action?.('training',id,p.full_name);actions.append(training);
-   const reload=document.createElement('button');reload.type='button';reload.textContent='DOSYAYI YENİLE';reload.onclick=()=>{d.close();void dossier(id,inlineHost);};actions.append(reload);
+   const reload=document.createElement('button');reload.type='button';reload.textContent='DOSYAYI YENİLE';reload.onclick=()=>{d.close();void dossier(id,inlineHost,operationsOnly);};actions.append(reload);
    const note=document.createElement('p');note.className='hub-context-note';note.textContent='Bütün işlemler '+p.full_name+' için açılır. Alt pencereden dönünce bu dosya açık kalır.';actions.before(note);
    const danger=document.createElement('section');danger.className='hub-danger';danger.innerHTML='<h3>Takımdan çıkarma</h3><p>Oyuncu aktif listeden kaldırılır; geçmiş kayıtları korunur.</p><button type="button">TAKIMDAN ÇIKAR</button><p role="status"></p>';danger.hidden=!allowed('roster');box.append(danger);
    danger.querySelector('button').onclick=async event=>{if(!confirm(p.full_name+' takımdan çıkarılsın mı? Aktif listelerde görünmez. Silinen Oyuncular bölümünden geri alınabilir.'))return;const b=event.currentTarget;b.disabled=true;try{if(!allowed('roster'))throw Error('Oyuncu yönetimi yetkin kapalı.');const q=await db.rpc('club_archive_player',{target_player:id,restore_player:false});if(q.error)throw q.error;await api.changed?.();d.close();document.dispatchEvent(new Event('mksk-player-directory-refresh'));}catch(error){danger.querySelector('[role=status]').textContent='Çıkarılamadı: '+error.message;b.disabled=false;}};
@@ -152,7 +153,7 @@ export function initPlayerHub(api){
    const detail=box.querySelector('.hub-season-detail');
    overview.hidden=!allowed('statistics');
    detail.closest('details').hidden=!allowed('statistics')&&!allowed('matches');
-   if(allowed('statistics')){
+   if(allowed('statistics')&&!operationsOnly){
      const season=overview.querySelector('select');
      const totals=overview.querySelector('.hub-season-data');
      const chart=overview.querySelector('.hub-season-chart');
@@ -251,15 +252,19 @@ export function initPlayerHub(api){
    await section('UYARILAR','penalties',async()=>{const q=await db.rpc('club_warnings',{p_action:'list',p_data:{season:api.season(),player_id:id}});if(q.error)throw q.error;return(q.data.items||[]).filter(x=>x.player_id===id);},rows=>rows.map(x=>'<article><strong>'+esc(formatClubDate(x.given_on))+'</strong><p>'+esc(x.reason)+'</p></article>').join(''));
    // The award RPC enforces its own access rules and returns explicit player identities.
    await section('BAŞARILAR / SEZON ÖDÜLLERİ','archives',async()=>{const q=await db.rpc('club_read_season_awards',{p_player:id});if(q.error)throw q.error;return (q.data.awards||[]).filter(a=>a.mine===true);},rows=>rows.map(x=>'<article><strong>'+esc(x.season)+'</strong><p>'+esc(x.category||x.title||x.award_name)+'</p></article>').join(''));
-   if(inlineHost&&d.isConnected)arrangeInlineCard(d,box,p);
+   if(inlineHost&&d.isConnected){arrangeInlineCard(d,box,p);if(operationsOnly){
+    box.querySelectorAll('.pc-inline-matches,.hub-inline-report,.pc-inline-chart,.hub-season-overview').forEach(n=>n.hidden=true);
+    d._actionSheet?.querySelectorAll('.hub-sheet-buttons > button').forEach(b=>{if(b.textContent.trim()==='AYLIK RAPORLARI')b.hidden=true;});
+    const actions=box.querySelector('.pc-center-actions');if(actions){[...actions.querySelectorAll('button')].filter(b=>['RAPOR / HEDEF','ANTRENMAN'].includes(b.textContent.trim())).forEach(b=>b.hidden=true);}
+   }}
   }catch(e){if(d.isConnected)box.textContent='DOSYA AÇILAMADI: '+e.message;}
   return d;
  }
  async function openDirectory(initial='active',focusId=null){
   if(!allowed('roster'))return;
   const existing=document.querySelector('.hub-player-center[open]');if(existing){if(focusId)void existing._focusPlayer?.(focusId);return existing.focus();}
-  const d=modal('OYUNCULAR'),box=d.querySelector('.hub-content');d.classList.add('hub-player-center');d.setAttribute('aria-label','Oyuncular');const title=d.querySelector('h2');title.outerHTML='<div class="pc-list-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>MKSK 2008</strong><small>OYUNCU YÖNETİM MERKEZİ</small></span></div>';d.querySelector('.hub-close').textContent='×';d.querySelector('.hub-close').setAttribute('aria-label','Oyuncu listesini kapat');
-  box.innerHTML='<p class="pc-sr-only">Oyuncular alt alta. Kartı açınca maçlar, raporlar ve diğer bilgiler aynı yerde görünür.</p><div class="hub-center-toolbar"><label><span class="pc-sr-only">İsim / forma numarası ara</span><input class="hub-center-search" type="search" placeholder="İsim veya forma numarası ara" autocomplete="off"></label><button type="button" class="hub-center-refresh" aria-label="Oyuncuları yenile">↻</button></div><details class="pc-list-options"><summary>Liste seçenekleri</summary><nav class="hub-center-tabs" aria-label="Oyuncu listesi"><button type="button" data-center="active">OYUNCULAR</button>'+(api.owner()?'<button type="button" data-center="archived">SİLİNEN OYUNCULAR</button>':'')+'</nav></details><p class="hub-center-status" role="status"></p><div class="hub-person-list"></div>';
+  const d=modal('OYUNCULAR'),box=d.querySelector('.hub-content');d.classList.add('hub-player-center');d.setAttribute('aria-label','Oyuncular');const title=d.querySelector('h2');title.outerHTML='<div class="pc-list-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>MKSK 2008</strong><small>OYUNCU İŞLEMLERİ</small></span></div>';d.querySelector('.hub-close').textContent='×';d.querySelector('.hub-close').setAttribute('aria-label','Oyuncu listesini kapat');
+  box.innerHTML='<p class="pc-sr-only">Oyuncunu seç ve yalnızca oyuncu işlemlerini aç.</p><div class="hub-center-toolbar"><label><span class="pc-sr-only">İsim / forma numarası ara</span><input class="hub-center-search" type="search" placeholder="İsim veya forma numarası ara" autocomplete="off"></label><button type="button" class="hub-center-refresh" aria-label="Oyuncuları yenile">↻</button></div><details class="pc-list-options"><summary>Liste seçenekleri</summary><nav class="hub-center-tabs" aria-label="Oyuncu listesi"><button type="button" data-center="active">OYUNCULAR</button>'+(api.owner()?'<button type="button" data-center="archived">SİLİNEN OYUNCULAR</button>':'')+'</nav></details><p class="hub-center-status" role="status"></p><div class="hub-person-list"></div>';
 
   const nav=document.createElement('nav');nav.className='pc-list-bottom';nav.setAttribute('aria-label','Oyuncu ekranı gezinmesi');
   const navIcons={home:'<path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',players:'<circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M17 13a5 5 0 0 1 4 5v3"/>',actions:'<path d="M8 4H4v17h16V9M8 2h8v5H8Z"/><path d="m11 16 8-8 3 3-8 8-4 1Z"/>',messages:'<path d="M21 16H8l-5 4V4h18Z"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>'};
@@ -304,11 +309,11 @@ export function initPlayerHub(api){
    try{
     if(!allowed('roster')||mode==='archived'&&!api.owner())throw Error('Bu liste için yetkin yok.');
     const all=[];for(let n=0;;n+=500){
-     let q=db.from('players').select('id,full_name,jersey_number,position,group_name,status,archived_at,access_disabled,team_left_on'+(allowed('statistics')?',player_season_stats(season,matches,goals,assists,man_of_match,goals_conceded)':''));
+     let q=db.from('players').select('id,full_name,jersey_number,position,group_name,status,archived_at,access_disabled,team_left_on');
      q=mode==='archived'?q.not('archived_at','is',null):q.is('archived_at',null).is('team_left_on',null);
      const r=await q.order('id').range(n,n+499);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<500)break;
     }
-    if(allowed('statistics')){const totals=await db.rpc('club_dashboard_totals',{p_season:api.season()});overview=totals.error?null:totals.data;}else overview=null;
+    overview=null;
     if(token!==request||!d.open)return;rows=prioritizeClubPlayers(all);draw();
    }catch(error){if(token===request&&d.open)status.textContent='Liste açılamadı: '+error.message;}
   }
@@ -321,15 +326,15 @@ export function initPlayerHub(api){
    list.innerHTML=shown.map(p=>{
     if(mode==='archived')return '<article class="hub-center-person"><strong>'+esc(p.full_name)+'</strong><p>Silinme: '+esc(date(p.archived_at))+'</p><button type="button" data-restore="'+esc(p.id)+'">GERİ AL</button></article>';
     const stats=(p.player_season_stats||[]).find(row=>row.season===api.season())||{season:api.season()};
-    return '<article class="pc-card" data-card-player="'+esc(p.id)+'">'+playerCardHtml(p,stats,overview)+'<details class="pc-details" '+(expandedIds.has(p.id)?'open':'')+'><summary>DETAYLARI GÖSTER</summary><div class="pc-detail-content"></div></details></article>';
+    return '<article class="pc-card" data-card-player="'+esc(p.id)+'">'+playerCardHtml(p,stats,overview)+'<details class="pc-details" '+(expandedIds.has(p.id)?'open':'')+'><summary>İŞLEMLERİ AÇ</summary><div class="pc-detail-content"></div></details></article>';
    }).join('')||'<p>Bu aramaya uygun oyuncu yok.</p>';
    void paintCardShirts(list);scheduleTools();
    list.querySelectorAll('[data-card-player]').forEach(card=>{
     const id=card.dataset.cardPlayer,details=card.querySelector('.pc-details'),host=card.querySelector('.pc-detail-content');let pending=null;
-    if(!allowed('statistics')){card.querySelector('.pc-metrics').hidden=true;card.querySelector('.pc-additional').hidden=true;}
-    async function ensure(){const current=host.querySelector('.hub-inline-dossier');if(current?.querySelector('.hub-dossier-action-bar'))return current;if(!pending)pending=dossier(id,host);await pending;return host.querySelector('.hub-inline-dossier');}
+    card.querySelectorAll('.pc-metrics,.pc-additional,.pc-season-caption').forEach(n=>n.hidden=true);
+    async function ensure(){const current=host.querySelector('.hub-inline-dossier');if(current?.querySelector('.hub-dossier-action-bar'))return current;if(!pending)pending=dossier(id,host,true);await pending;return host.querySelector('.hub-inline-dossier');}
     details.ontoggle=()=>{details.querySelector('summary').textContent=details.open?'DETAYLARI GİZLE':'DETAYLARI GÖSTER';if(details.open){focusCard(id);void ensure();}else{expandedIds.delete(id);host._dispose?.();pending=null;if(focusedId===id)leaveCard();}};
-    card.querySelector('.pc-actions').onclick=async()=>{details.open=true;focusCard(id);const own=await ensure();if(own?.open&&details.open)own.querySelector('.hub-dossier-action-bar button')?.click();};
+    card.querySelector('.pc-actions').onclick=async()=>{details.open=true;focusCard(id);await ensure();host.querySelector('.pc-center-actions')?.scrollIntoView({block:'nearest'});};
     if(details.open){if(focusedId&&focusedId!==id)details.open=false;else{focusCard(id);void ensure();}}
    });
    list.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{const p=rows.find(x=>x.id===b.dataset.restore);if(!confirm(p.full_name+' geri alınsın mı? Yönetici yetkileri otomatik açılmaz.'))return;b.disabled=true;try{if(!api.owner())throw Error('Ana yönetici yetkisi gerekiyor.');const r=await db.rpc('club_archive_player',{target_player:p.id,restore_player:true});if(r.error)throw r.error;await api.changed?.();await load();}catch(error){status.textContent='Geri alınamadı: '+error.message;b.disabled=false;}});
