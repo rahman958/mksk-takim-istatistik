@@ -174,10 +174,11 @@ export function initPlayerHub(api){
        let request=0;
        async function drawSeason(){
          const version=++request,selected=season.value;
-         const row=bySeason.get(selected);
+         let row=bySeason.get(selected);
          let overview=null;try{const o=await db.rpc('club_dashboard_totals',{p_season:selected});if(!o.error)overview=o.data;}catch{}if(version!==request||!d.open)return;
-         const rating=overview?.players?.[id],avg=rating?.average_rating??null;const visibleGrades=box.querySelector('.hub-visible-grades');if(visibleGrades)visibleGrades.innerHTML=gradePairHtml(rating);
-         totals.innerHTML=row?fields([['Maç',row.matches],['Gol',row.goals],['Asist',row.assists],['Yenilen Gol',row.goals_conceded??0],['Genel Başarı',rating?.percent==null?'—':rating.percent+'%'],['Son Maç Puanı',formatHubGrade(rating?.last_match_rating)],['Maç Puanı Ortalaması',formatHubGrade(rating?.average_rating)],['Kaçırdığı maç',overview?Math.max(0,Number(overview.matches||0)-Number(row.matches||0)):'—']]):'<p>Bu sezonda istatistik kaydı yok.</p>';
+         const rating=overview?.players?.[id],avg=rating?.average_rating??null;if(!row&&rating)row={matches:0,goals:0,assists:0};const visibleGrades=box.querySelector('.hub-visible-grades');if(visibleGrades)visibleGrades.innerHTML=gradePairHtml(rating);
+         totals.innerHTML=row?fields([['Maç',row.matches],['Gol',row.goals],['Asist',row.assists],['Yenilen Gol',row.goals_conceded??0],['Genel Başarı',rating?.percent==null?'—':rating.percent+'%'],['Son Maç Puanı',formatHubGrade(rating?.last_match_rating)],['Maç Puanı Ortalaması',formatHubGrade(rating?.average_rating)],['Kaçırdığı maç',rating?.missed_matches??'—']]):'<p>Bu sezonda istatistik kaydı yok.</p>';
+         if(rating?.participation_warning){const warning=document.createElement('p');warning.textContent=rating.participation_warning;totals.append(warning);}
          detail.innerHTML=row?fields([['Yediği gol',row.goals_conceded],['Maçın adamı',row.man_of_match],['Antrenman',row.attendance_matches],['Antrenman golü',row.attendance_goals],['Antrenman puanı',row.attendance_points]]):'';
          chart.textContent='Puan grafiği yükleniyor…';
          history.textContent='Maç geçmişi yükleniyor…';

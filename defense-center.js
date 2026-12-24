@@ -60,6 +60,16 @@ export function initDefenseCenter(api){
  }
  async function requestForm(penaltyId=null){
   if(!canSend())return;const d=createDialog('SAVUNMA İSTE');const content=d.querySelector('.def-content');content.textContent='Yükleniyor…';
+  if(!penaltyId){
+   try{
+    const players=await rpc('players');if(!d.open)return;
+    content.innerHTML='<form><label>OYUNCU ARA<input class="def-search" type="search" placeholder="İsim veya forma numarası"></label><label>OYUNCU SEÇ<select required size="6" class="def-player"><option value="">OYUNCU SEÇ</option></select></label><label>TALEP MESAJI<textarea required maxlength="4000" rows="4">Lütfen konu hakkındaki savunmanı yazıp gönder.</textarea></label><label>SON TARİH<input type="datetime-local" required></label><button type="submit">OYUNCUYA GÖNDER</button></form>';
+    const form=content.querySelector('form'),sel=form.querySelector('.def-player'),search=form.querySelector('.def-search');
+    function draw(){const q=search.value.trim().toLocaleLowerCase('tr-TR'),prev=sel.value;sel.replaceChildren(new Option('OYUNCU SEÇ',''));players.filter(p=>(p.name+' '+(p.number??'')).toLocaleLowerCase('tr-TR').includes(q)).forEach(p=>sel.add(new Option((p.number==null?'':'#'+p.number+' · ')+p.name,p.id)));if([...sel.options].some(o=>o.value===prev))sel.value=prev;}
+    draw();search.oninput=draw;form.querySelector('input[type=datetime-local]').value=localInput(new Date(Date.now()+86400000));
+    form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button'),id=sel.value,body=form.querySelector('textarea').value.trim(),due=new Date(form.querySelector('input[type=datetime-local]').value);if(!id||!body||!Number.isFinite(due.getTime()))return;b.disabled=true;try{await rpc('request_player',{p_id:id,p_body:body,p_due:due.toISOString()});content.replaceChildren();feedback(d,'Savunma talebi oyuncunun ekranına gönderildi.');void refresh();}catch(err){feedback(d,err.message);b.disabled=false;}};
+   }catch(e){content.textContent=e.message;}return;
+  }
   try{const rows=await rpc('eligible');if(!d.open)return;content.innerHTML='<form><label>CEZA KAYDI<select required><option value="">OYUNCU / CEZA SEÇ</option>'+rows.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+' · '+esc(r.given_on)+' · '+esc(r.total_matches)+' maç · '+esc(r.reason)+'</option>').join('')+'</select></label><label>TALEP MESAJI<textarea required maxlength="4000" rows="4">Lütfen bu ceza hakkında savunmanı yazıp gönder.</textarea></label><label>SON TARİH<input type="datetime-local" required></label><button type="submit">OYUNCUYA GÖNDER</button></form>';
    const form=content.querySelector('form');if(penaltyId)form.querySelector('select').value=penaltyId;
    form.querySelector('input').value=localInput(new Date(Date.now()+86400000));
