@@ -24,7 +24,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   async function refreshTeamCount(){
     if(!active()||!db()||teamBusy||Date.now()-teamFetched<60000)return;
     teamBusy=true;
-    try{const r=await db().rpc('club_team_count');if(!r.error&&active()&&Number.isInteger(r.data)){team.querySelector('strong').textContent=r.data;team.setAttribute('aria-label','Takımda '+r.data+' kişi');team.hidden=false;teamFetched=Date.now();}}catch{}finally{teamBusy=false;}
+    try{const r=await db().rpc('club_team_count');if(!r.error&&active()&&Number.isInteger(r.data)){if(team.querySelector('strong').textContent!==String(r.data))team.querySelector('strong').textContent=r.data;team.setAttribute('aria-label','Takımda '+r.data+' kişi');team.hidden=false;teamFetched=Date.now();}}catch{}finally{teamBusy=false;}
   }
   const clock = document.getElementById('club-clock');
   if (clock && clock.parentElement !== toolbar) toolbar.prepend(clock);
@@ -112,7 +112,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
     if (request !== revision || !active()) return;
     const count=unread.reduce((total,result)=>total+(result.count||0),0);
     badge.hidden = !count;
-    badge.textContent = count > 99 ? '99+' : count;
+    const badgeText=count>99?'99+':String(count);if(badge.textContent!==badgeText)badge.textContent=badgeText;
     markAll.disabled=marking||!count;
     button.setAttribute('aria-label', badge.hidden ? 'Bildirimler' : 'Bildirimler, '+count+' okunmamış');
     if (!results || !dialog.open) return;
