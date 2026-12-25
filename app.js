@@ -1523,6 +1523,7 @@ var openClubEmail;
   if(staffCan('roster'))addMenuButton(players,'OYUNCU DETAYLARI','OYUNCU KARTLARI, MAÇLAR VE SEZON İSTATİSTİKLERİ','contact-round',()=>playerHubInstance?.openDirectory('active',null,false));
   addMenuButton(players,'OYUNCU İSTATİSTİK ÖZETİ','KOMPAKT KARTLAR VE SEZON LİDERLERİ','chart-column',function(){ensureSeasonOverview().open();});
   var manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
+  if(staffCan('links'))addMenuButton(manage,'UYGULAMA LİNKLERİ','GİRİŞ LİNKİNİ KOPYALA VE PAYLAŞ','link-2',()=>window.clubToolOpen?.('links'));
   if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ SEÇ · İŞLEM VE AYLIK ARŞİV İZİ VER','key-round',openManagerAccess);
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE OKUNMA ONAYLI TEBLİĞ','file-check-2',()=>openTaskAssignment());
   if(staffCan('penalties'))addMenuButton(manage,'DİSİPLİN KURULU','DİSİPLİN SEVKİ, CEZA VE UYARI İŞLEMLERİ','shield-alert',function(){simpleActivate(simplePick('penalties'));});
