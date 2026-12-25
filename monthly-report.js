@@ -2,7 +2,7 @@ import {specialAnalyses,bindSpecial} from './special-analyses.js?v=20261226-adva
 import {bindScouting} from './scouting-reports.js?v=20261224-scout-1';
 import {mountPlayerSelection} from './player-selection.js?v=20261224-compact-1';
 import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261226-special-1';
-import {installReportSharing} from './report-sharing.js?v=20261126-simplify-1';
+import {installReportSharing} from './report-sharing.js?v=20261226-whatsapp-1';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
 const monthFmt=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'});
 const monthLabel=key=>monthFmt.format(new Date(key+'-01T00:00:00Z'));
@@ -90,7 +90,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     
     status.textContent='';
     body.innerHTML='<div class="report-period-controls" aria-label="Rapor dönemi"><button type="button" data-season-all aria-pressed="false">SEZON GENELİ</button><button type="button" data-month-mode aria-pressed="false">AY SEÇ</button><label data-month-picker hidden>Rapor ayı <select data-month></select></label></div><p>'+esc(season)+' · Rapor dönemi</p>'+
-      (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="group">Oyuncu Raporu</button> <button type="button" data-view="player">TEK OYUNCU</button><button type="button" data-special-shortcut>ÖZEL ANALİZLER</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
+      (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="group">Oyuncu Raporu</button> <button type="button" data-view="player">Tek Oyuncu</button><button type="button" data-special-shortcut>ÖZEL ANALİZLER</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
       '<div data-report aria-live="polite"></div>';
     const month=body.querySelector('[data-month]'),picker=body.querySelector('[data-player]'),out=body.querySelector('[data-report]');
     let allPlayers=players.slice(),selection=null;
@@ -112,6 +112,34 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     let view=player||initialPlayer?'player':'team',shareMetric='goals',allSeason=!(initialMonth&&months.includes(initialMonth));if(!allSeason)month.value=initialMonth;
     const allButton=body.querySelector('[data-season-all]');
     if(!document.getElementById('report-period-style')){const style=document.createElement('style');style.id='report-period-style';style.textContent='.report-period-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.report-period-controls label{flex:1;min-width:130px}.report-period-controls button{min-height:46px!important;padding:12px!important;background:#244d76!important;color:#fff!important}.report-period-controls button[aria-pressed=true]{background:#176478!important;box-shadow:inset 0 -3px #9de0e8}.report-season-note{font-size:14px!important;line-height:1.6}';document.head.append(style);}
+
+    const reportPalette=document.createElement('style');
+    reportPalette.textContent=`
+      .monthly-report nav[aria-label="Rapor türü"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .monthly-report nav[aria-label="Rapor türü"][hidden]{display:none!important}
+      .monthly-report nav[aria-label="Rapor türü"] button{font-size:13px!important;line-height:1.25!important;min-height:38px!important;padding:7px 9px!important;min-width:0!important;width:100%!important;overflow-wrap:anywhere}
+      .monthly-report button[data-view=group]{background:#6b4396!important;color:white!important;-webkit-text-fill-color:white!important}
+      .monthly-report .ra-card[data-report-section] > :is(h3,h4,summary){background:var(--report-color,#285374)!important;color:white!important;-webkit-text-fill-color:white!important;border-radius:8px;padding:7px 10px!important;font-size:15px!important;line-height:1.35!important;overflow-wrap:anywhere}
+      .monthly-report [data-report-section=overview]{--report-color:#245478}
+      .monthly-report [data-report-section=contribution]{--report-color:#147269}
+      .monthly-report [data-report-section=stability]{--report-color:#67458c}
+      .monthly-report [data-report-section=keeper]{--report-color:#285d91}
+      .monthly-report [data-report-section=results]{--report-color:#a04f29}
+      .monthly-report [data-report-section=partners]{--report-color:#316b76}
+      .monthly-report [data-report-section=comeback]{--report-color:#79558b}
+      .monthly-report [data-report-section=players]{--report-color:#365a85}
+      .monthly-report [data-report-section=performance]{--report-color:#78562c}
+      .monthly-report .special-hub-nav button{background:var(--soft,#e4eef4)!important;color:var(--ink,#21435d)!important;-webkit-text-fill-color:var(--ink,#21435d)!important}
+      .monthly-report .special-hub-nav button[aria-pressed=true]{background:var(--ink,#176d78)!important;color:white!important;-webkit-text-fill-color:white!important}
+      .special-hub-nav button:nth-child(8n+1){--soft:#dceef6;--ink:#205579}
+      .special-hub-nav button:nth-child(8n+2){--soft:#e8e1f5;--ink:#60408b}
+      .special-hub-nav button:nth-child(8n+3){--soft:#d8eee7;--ink:#17674f}
+      .special-hub-nav button:nth-child(8n+4){--soft:#f7e7d7;--ink:#884a21}
+      .special-hub-nav button:nth-child(8n+5){--soft:#f4dfeb;--ink:#844068}
+      .special-hub-nav button:nth-child(8n+6){--soft:#dce9fa;--ink:#294e89}
+      .special-hub-nav button:nth-child(8n+7){--soft:#d6eeef;--ink:#226168}
+      .special-hub-nav button:nth-child(8n+8){--soft:#e8e8d7;--ink:#55572c}
+    `;dialog.append(reportPalette);
     const sharing=installReportSharing(body,{content:out,title:()=>view==='group'?'SEÇİLİ OYUNCULAR RAPORU':allSeason?(view==='team'?'SEZON GENEL RAPORU':'OYUNCU SEZON RAPORU'):view==='team'?'GENEL RAPOR':'AYLIK OYUNCU RAPORU',subtitle:()=> (allSeason?'Sezonun tamamı':monthLabel(month.value))+' · '+season+(view==='player'?' · '+(player?players[0]?.full_name:players.find(p=>p.id===picker.value)?.full_name||''):''),status});
     dialog.addEventListener('close',sharing.destroy,{once:true});
     const forPlayer=(rows,id)=>player?rows:playerGames(rows,id);
