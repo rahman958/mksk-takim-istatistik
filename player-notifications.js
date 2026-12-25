@@ -6,8 +6,9 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   button.className = 'mksk-notification-bell';
   button.setAttribute('aria-label', 'Bildirimler');
   button.setAttribute('aria-haspopup', 'dialog');
-  button.textContent = '🔔';
+  button.innerHTML='<svg class="mksk-bell-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   const badge = document.createElement('span');
+  badge.className='notification-count';
   badge.hidden = true;
   button.append(badge);
 
@@ -17,6 +18,14 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   dialog.innerHTML = '<header><h2 id="mksk-notifications-title-'+scope+'">'+(scope==='admin'?'Yönetici Bildirimleri':'Bildirimler')+'</h2><button type="button" class="notification-close">Kapat ×</button></header><p role="status"></p><div class="notification-list"></div>';
   const toolbar = document.querySelector('.mksk-header-tools');
   toolbar.append(button);
+  let team=toolbar.querySelector('.mksk-team-count');
+  if(!team){team=document.createElement('div');team.className='mksk-team-count';team.hidden=true;team.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/></svg><span><small>TAKIM</small><strong>—</strong></span>';toolbar.insertBefore(team,button);}
+  let teamFetched=0,teamBusy=false;
+  async function refreshTeamCount(){
+    if(!active()||!db()||teamBusy||Date.now()-teamFetched<60000)return;
+    teamBusy=true;
+    try{const r=await db().rpc('club_team_count');if(!r.error&&active()&&Number.isInteger(r.data)){team.querySelector('strong').textContent=r.data;team.setAttribute('aria-label','Takımda '+r.data+' kişi');team.hidden=false;teamFetched=Date.now();}}catch{}finally{teamBusy=false;}
+  }
   const clock = document.getElementById('club-clock');
   if (clock && clock.parentElement !== toolbar) toolbar.prepend(clock);
   document.body.append(dialog);
@@ -81,6 +90,8 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   async function refresh() {
     const request = ++revision;
     button.hidden = !active() || !db();
+    if(!button.hidden)void refreshTeamCount();
+    else {teamFetched=0;queueMicrotask(()=>{if(!toolbar.querySelector('.mksk-notification-bell:not([hidden])'))team.hidden=true;});}
     if (button.hidden) {
       badge.hidden = true;
       button.setAttribute('aria-label', 'Bildirimler');

@@ -3,7 +3,7 @@ import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261224-defense-2';
 import './player-picker.js?v=20261130-selection-1';
-import {openOfficialLetters,installOfficialLetterDelivery} from './official-letters.js?v=20261130-task-ack-2';
+import {openOfficialLetters,installOfficialLetterDelivery} from './official-letters.js?v=20261225-batch-1';
 import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreakText} from './score-summary.js?v=20261130-result-series-1';
 import {openClubRules} from './club-rules.js?v=20261128-club-rules-1';
 import {installDialogScrollGuards} from './dialog-scroll.js?v=20261125-mobile-audit-1';
@@ -13,7 +13,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261130-live-summary-2';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261224-task-notify-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261225-modern-bell-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261224-roster-window-2';

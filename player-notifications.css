@@ -2,3 +2,10 @@
 
 .mksk-header-tools{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:0 0 10px}.mksk-header-tools:not(:has(> :not([hidden]))){display:none}
 .mksk-header-tools #club-clock{position:static;margin:0;min-width:0;max-width:100%;white-space:normal}
+
+.mksk-notification-bell{display:grid;place-items:center;background:linear-gradient(145deg,#163858,#086e79);border:1px solid #478c9b;border-radius:16px;color:#fff;box-shadow:0 4px 12px #123b5533}
+.mksk-notification-bell[hidden]{display:none!important}.mksk-bell-icon{width:25px;height:25px;pointer-events:none}
+.mksk-notification-bell .notification-count{top:-5px;right:-5px;background:#e6f5f4;color:#12536a;border:1px solid #5a9eaa;min-width:20px;text-align:center;line-height:16px}
+.mksk-team-count{display:flex;align-items:center;gap:7px;border:1px solid #91bbc7;border-radius:13px;background:#e5f4f5;color:#17485d;padding:6px 10px;min-height:46px;box-sizing:border-box}
+.mksk-team-count[hidden]{display:none!important}.mksk-team-count svg{width:23px;height:23px}.mksk-team-count span{display:grid;line-height:1.1}.mksk-team-count small{font-size:10px;font-weight:750}.mksk-team-count strong{font-size:19px;color:#105e67}
+@media(prefers-reduced-motion:no-preference){.mksk-notification-bell:hover{box-shadow:0 4px 16px #087c8655}}
