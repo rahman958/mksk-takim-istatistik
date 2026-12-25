@@ -1497,46 +1497,50 @@ var openClubEmail;
  function section(parent,title,icon){var d=document.createElement('details');d.className='sectioned-menu-group';d.open=true;d.innerHTML='<summary><i data-lucide="'+icon+'"></i><span>'+title+'</span><b aria-hidden="true">⌄</b></summary><div></div>';parent.appendChild(d);return d.querySelector('div');}
  function logoHeader(label,sub){return '<div class="sectioned-menu-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>'+label+'</strong><small>'+sub+'</small><em>TAKIM KURULUŞ: 11.06.2008</em></span></div>';}
  var sectionedAdminBase=simpleAdminShell;
- simpleAdminShell=function(){sectionedAdminBase();var box=el('simple-admin-menu');if(!box)return;box.classList.add('sectioned-admin-menu');box.replaceChildren();box.insertAdjacentHTML('beforeend',logoHeader('YÖNETİCİ PANELİ','KULÜP YÖNETİM MERKEZİ'));
-  if(staffCan('roster')){var playerOps=addMenuButton(box,'OYUNCU İŞLEMLERİ','OYUNCU SEÇ · BİLGİLERİ VE İŞLEMLERİ DÜZENLE','user-round-cog',()=>playerHubInstance?.openDirectory('active',null,true));playerOps.classList.add('player-operations-entry');playerOps.style.cssText='border:2px solid #168b91;background:#e2f3f2;color:#153b60;margin:10px 0;';}
-  var quick=section(box,'HIZLI İŞLEMLER','zap');
-  if(staffCan('matches'))addMenuButton(quick,'MAÇ İŞLE','YENİ MAÇ, KAYITLI MAÇLAR, SKOR VE PERFORMANS','trophy',function(){void matchCards.open();});
-  addMenuButton(quick,'KURALLAR VE DİSİPLİN','TAKIM MADDELERİ VE İDARİ KISIM','book-open-check',()=>openClubRules({db:supabase}));
-  if(staffCan('lineup'))addMenuButton(quick,'KADRO OLUŞTUR','İLK KADRO VE YEDEKLER','users-round',function(){simpleActivate(simplePick('lineup'));});
-  if(staffCan('tactics'))addMenuButton(quick,'TAKTİK TAHTASI','TEK METİNLE TAKTİK HAZIRLA / VİDEO PAYLAŞ','route',async function(){if(!staffCan('tactics'))return;try{if(!window.MKSK_OPEN_TACTICS)throw Error('Taktik tahtası yükleniyor. Birazdan tekrar dene.');await window.MKSK_OPEN_TACTICS();}catch(e){alert(e.message||'Taktik tahtası açılamadı.');}});
-
+ simpleAdminShell=function(){
+  sectionedAdminBase();
+  const box=el('simple-admin-menu');if(!box)return;
+  box.classList.add('sectioned-admin-menu','mksk-organized-menu');
+  box.replaceChildren();
+  box.insertAdjacentHTML('beforeend',logoHeader('YÖNETİCİ PANELİ','KULÜP YÖNETİM MERKEZİ'));
+  const quick=section(box,'HIZLI İŞLEMLER','zap');
+  if(staffCan('roster'))addMenuButton(quick,'OYUNCU İŞLEMLERİ','OYUNCU SEÇ · BİLGİ, İSTATİSTİK VE CEZA','user-round-cog',()=>playerHubInstance?.openDirectory('active',null,true));
+  else if(staffCanEnterPlayerData())addMenuButton(quick,'OYUNCU İŞLEMLERİ','YETKİLİ OLDUĞUN İSTATİSTİKLER','user-round-cog',()=>quickEntryApp?.open());
+  if(staffCan('matches'))addMenuButton(quick,'MAÇ MERKEZİ','YENİ MAÇ · KAYITLI MAÇLAR · TAKIM DURUMU','trophy',()=>void matchCards.open());
+  if(staffCan('lineup'))addMenuButton(quick,'KADRO OLUŞTUR','İLK KADRO VE YEDEKLER','users-round',()=>simpleActivate(simplePick('lineup')));
+  if(staffCan('tactics'))addMenuButton(quick,'TAKTİK TAHTASI','TAKTİK HAZIRLA VE VİDEO PAYLAŞ','route',async()=>{if(!staffCan('tactics'))return;try{if(!window.MKSK_OPEN_TACTICS)throw Error('Taktik tahtası yükleniyor. Birazdan tekrar dene.');await window.MKSK_OPEN_TACTICS();}catch(e){alert(e.message||'Taktik tahtası açılamadı.');}});
   if(staffCan('roster'))addMenuButton(quick,'TRANSFER GİRİŞİ','YENİ OYUNCU EKLE','user-plus',openTransferEntry);
-  if(staffCan('live_match'))addMenuButton(quick,'CANLI MAÇ TAKİBİ','GOL, ASİST, KADRO VE PAYLAŞILACAK MAÇ ÖZETİ','radio',()=>openLiveMatch({db:supabase,season:selectedSeason}));
-  if(staffCan('statistics'))addMenuButton(quick,'GÖRSEL VE ANALİZ PAYLAŞIMLARI','TAKIM LİSTESİ VE İSTATİSTİK GÖRSELLERİ','chart-column',openShareMenu);
-  if(staffCan('visual_center'))addMenuButton(quick,'GÖRSEL MERKEZİ','MAÇ SONUCU, OYUNCU KARTI VE PAYLAŞIM GÖRSELLERİ','image',()=>openVisualCenter({db:supabase,season:()=>selectedSeason,can:staffCan}));
-  
-  var players=section(box,'OYUNCU RAPORLARI','folder-user');
-  if(staffCan('analytics'))addMenuButton(players,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ · AYLIK ARŞİV','calendar-days',()=>openClubMonthlyReport());
+  if(staffCan('live_match'))addMenuButton(quick,'CANLI MAÇ TAKİBİ','GOL, ASİST VE CANLI MAÇ ÖZETİ','radio',()=>openLiveMatch({db:supabase,season:selectedSeason}));
+  const reports=section(box,'RAPORLAR VE ANALİZLER','chart-column');
+  if(staffCan('analytics'))addMenuButton(reports,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ','chart-column',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
-    if(!error&&data?.allowed&&players.isConnected){
-      const archive=addMenuButton(players,'AYLIK ARŞİV','AYLARI VE OYUNCULARI KARŞILAŞTIR','calendar-days',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()}));
-      const general=Array.from(players.children).find(b=>b.querySelector('strong')?.textContent==='GENEL RAPOR');
-      if(general)general.after(archive);else players.prepend(archive);
+    if(!error&&data?.allowed&&reports.isConnected){
+      const archive=addMenuButton(reports,'AYLIK ARŞİV','AYLARI VE OYUNCULARI KARŞILAŞTIR','calendar-days',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()}));
+      const general=Array.from(reports.children).find(b=>b.querySelector('strong')?.textContent==='GENEL RAPOR');
+      if(general)general.after(archive);else reports.prepend(archive);
     }
-  });
-  if(!staffCan('roster')&&staffCanEnterPlayerData()){const entry=addMenuButton(box,'OYUNCU İŞLEMLERİ','YETKİLİ OLDUĞUN OYUNCU İSTATİSTİKLERİ','user-round-cog',()=>quickEntryApp?.open());box.insertBefore(entry,box.querySelector('.sectioned-menu-group'));}
-  if(staffCan('roster'))addMenuButton(players,'OYUNCU DETAYLARI','OYUNCU KARTLARI, MAÇLAR VE SEZON İSTATİSTİKLERİ','contact-round',()=>playerHubInstance?.openDirectory('active',null,false));
-  addMenuButton(players,'OYUNCU İSTATİSTİK ÖZETİ','KOMPAKT KARTLAR VE SEZON LİDERLERİ','chart-column',function(){ensureSeasonOverview().open();});
-  var manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
-  if(staffCan('links'))addMenuButton(manage,'UYGULAMA LİNKLERİ','GİRİŞ LİNKİNİ KOPYALA VE PAYLAŞ','link-2',()=>window.clubToolOpen?.('links'));
-  if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ SEÇ · İŞLEM VE AYLIK ARŞİV İZİ VER','key-round',openManagerAccess);
-  if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE OKUNMA ONAYLI TEBLİĞ','file-check-2',()=>openTaskAssignment());
-  if(staffCan('penalties'))addMenuButton(manage,'DİSİPLİN KURULU','DİSİPLİN SEVKİ, CEZA VE UYARI İŞLEMLERİ','shield-alert',function(){simpleActivate(simplePick('penalties'));});
-  if(staffCan('defense_send')||staffCan('defense_read'))addMenuButton(manage,'GELEN SAVUNMALAR','SAVUNMA TALEPLERİ VE OYUNCU YANITLARI','file-text',()=>void defenseCenter.open('admin'));
-  addMenuButton(manage,'KURALLAR VE DİSİPLİN','TAKIM MADDELERİ VE İDARİ KISIM','book-open-check',()=>openClubRules({db:supabase}));
-  addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA, TEBLİĞ ET VE OKUNDU BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
-  if(staffCan('messages'))addMenuButton(manage,'MESAJLAR','GELEN, GÖNDERİLEN VE TOPLU MESAJLAR','mail',function(){simpleActivate(simplePick('messages'));});
+  }).catch(()=>{});
+  addMenuButton(reports,'OYUNCU İSTATİSTİK ÖZETİ','SEZON LİDERLERİ VE KISA İSTATİSTİKLER','chart-column',()=>ensureSeasonOverview().open());
+  if(staffCan('statistics')||staffCan('visual_center')){
+    const visuals=section(box,'GÖRSELLER VE PAYLAŞIM','image');
+    if(staffCan('statistics'))addMenuButton(visuals,'GÖRSEL VE ANALİZ PAYLAŞIMLARI','TAKIM LİSTESİ VE İSTATİSTİK GÖRSELLERİ','chart-column',openShareMenu);
+    if(staffCan('visual_center'))addMenuButton(visuals,'GÖRSEL MERKEZİ','MAÇ SONUCU VE OYUNCU KARTLARI','image',()=>openVisualCenter({db:supabase,season:()=>selectedSeason,can:staffCan}));
+  }
+  const manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
+  if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ VE İŞLEM İZİ VER','key-round',openManagerAccess);
+  if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE GÖREV VE OKUNMA ONAYI','file-check-2',()=>openTaskAssignment());
+  addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA VE OKUNMA BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
+  if(staffCan('messages'))addMenuButton(manage,'MESAJLAR','GELEN, GÖNDERİLEN VE TOPLU MESAJLAR','mail',()=>simpleActivate(simplePick('messages')));
   if(staffCan('notifications'))addMenuButton(manage,'E-POSTA GÖNDER','OYUNCULARA KULÜP DUYURUSU YOLLA','mail',()=>openClubEmail());
+  if(staffCan('links'))addMenuButton(manage,'UYGULAMA LİNKLERİ','GİRİŞ LİNKİNİ KOPYALA VE PAYLAŞ','link-2',()=>window.clubToolOpen?.('links'));
+  const discipline=section(box,'DİSİPLİN VE KURALLAR','shield-alert');
+  if(staffCan('penalties'))addMenuButton(discipline,'DİSİPLİN KURULU','SEVK, CEZA VE UYARI İŞLEMLERİ','shield-alert',()=>simpleActivate(simplePick('penalties')));
+  if(staffCan('defense_send')||staffCan('defense_read'))addMenuButton(discipline,'GELEN SAVUNMALAR','TALEPLER VE OYUNCU YANITLARI','file-text',()=>void defenseCenter.open('admin'));
+  addMenuButton(discipline,'KURALLAR VE DİSİPLİN','TAKIM MADDELERİ VE İDARİ KISIM','book-open-check',()=>openClubRules({db:supabase}));
   if(staffCan('purge_records'))addMenuButton(manage,'KALICI SİLME MERKEZİ','SİLİNMİŞ VE İPTAL EDİLMİŞ KAYITLAR','trash-2',()=>openPurgeBin(supabase));
-
-  var all=section(box,'DİĞER BÖLÜMLER','layout-grid');
-  addMenuButton(all,'TÜM BÖLÜMLER','E-POSTA, GEÇMİŞ, YEDEK, RAPOR VE DİĞERLERİ','menu',function(){simpleCatalog(true,this);});
-  if(window.lucide)window.lucide.createIcons({attrs:{width:22,height:22}});
+  const all=section(box,'DİĞER BÖLÜMLER','layout-grid');
+  addMenuButton(all,'TÜM BÖLÜMLER','GEÇMİŞ, YEDEK VE DİĞER İŞLEMLER','menu',function(){simpleCatalog(true,this);});
+  window.lucide?.createIcons({attrs:{width:22,height:22}});
  };
  var sectionedPlayerBase=simplePlayerShell;
  simplePlayerShell=function(){sectionedPlayerBase();var box=el('simple-player-menu');if(!box)return;var task=!!profileStaffData&&(profileStaffData.enabled||(profileStaffData.tasks||[]).length>0);box.classList.add('sectioned-player-menu');box.replaceChildren();box.insertAdjacentHTML('beforeend',logoHeader('OYUNCU PANELİ','BANA AİT BİLGİLER'));
@@ -2507,3 +2511,25 @@ const defensePlayerLoad=loadPlayer;loadPlayer=async function(){const result=awai
 const defenseStaffAction=staffAction;staffAction=async function(){const result=await defenseStaffAction.apply(this,arguments);void defenseCenter.refresh();return result;};
 const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defensePlayerShell.apply(this,arguments);const host=el('simple-player-menu');if(!host||host.querySelector('[data-defense-menu]')||window.MKSK_PLAYER_PREVIEW)return;const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.defenseMenu='true';b.innerHTML='<i data-lucide="file-text" aria-hidden="true"></i><span><strong>SAVUNMALARIM</strong><small>TALEPLERİ VE GÖNDERDİĞİN YANITLARI GÖR</small></span><b aria-hidden="true">›</b>';b.onclick=()=>void defenseCenter.open('player');const anchor=host.querySelector('[data-team-rules]');if(anchor)anchor.after(b);else host.append(b);window.lucide?.createIcons({attrs:{width:22,height:22}});};
 
+
+/* Compact, touch-friendly administrator navigation */
+{
+ const style=document.createElement('style');
+ style.textContent=`
+ #simple-admin-menu.mksk-organized-menu {box-sizing:border-box;min-width:0;gap:10px}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-brand{background:#123353!important;color:#fff!important;border:0!important;border-radius:16px;padding:14px!important;margin:0 0 12px!important}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-brand :is(strong,small,em){color:#fff!important;-webkit-text-fill-color:#fff!important}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-brand img{width:48px;height:48px;object-fit:contain}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-group{margin:10px 0!important;border:1px solid #c0d2df!important;border-radius:14px!important;overflow:hidden;box-shadow:none!important}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-group>summary{padding:12px!important;background:#e0efef!important;color:#123b55!important;min-height:44px;box-sizing:border-box}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-group>summary span{font-size:14px!important;letter-spacing:.02em;white-space:normal}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-item{box-sizing:border-box;min-width:0;gap:10px;padding:10px 12px!important;min-height:54px;border-radius:0!important;margin:0!important}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-item>i,#simple-admin-menu.mksk-organized-menu .sectioned-menu-item>svg{color:#087e86!important;flex:0 0 22px}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-item>span{min-width:0;overflow-wrap:anywhere}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-item strong{font-size:14px!important;line-height:1.3!important;white-space:normal}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-item small{font-size:11px!important;line-height:1.4!important;margin-top:3px;white-space:normal}
+ #simple-admin-menu.mksk-organized-menu .sectioned-menu-item>b{flex:0 0 auto;color:#087e86!important}
+ @media(max-width:480px){#simple-admin-menu.mksk-organized-menu{padding:8px!important}#simple-admin-menu.mksk-organized-menu .sectioned-menu-item{padding:9px!important;gap:8px}#simple-admin-menu.mksk-organized-menu .sectioned-menu-item strong{font-size:13px!important}}
+ `;
+ document.head.appendChild(style);
+}
