@@ -13,7 +13,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261130-live-summary-2';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261224-delete-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261224-task-notify-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261224-roster-window-2';
@@ -2179,7 +2179,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
-    task: ['Görevleri aç', () => void openStaffPanel()],
+    task: ['Görevleri aç', () => openControlList(supabase)],
     message: ['Mesajları aç', () => setDashboardPage('messages')],
     correction: ['Talepleri aç', () => setDashboardPage('corrections')],
     roster_change:['Oyuncuları aç',()=>setDashboardPage('roster')],

@@ -142,6 +142,12 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
           }
           void refresh();
         };
+        if (item.kind === 'task' && item.source.tableName === 'club_admin_notifications' && destination) {
+          row.classList.add('notification-task-link');
+          row.addEventListener('click', event => {
+            if (!event.target.closest('button, a, input, select, textarea')) action.click();
+          });
+        }
         row.append(action);
       }
       const remove=document.createElement('button');
