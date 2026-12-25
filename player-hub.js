@@ -1,5 +1,5 @@
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
-import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261130-season-scores-1';
+import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261225-attendance-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20261026-player-hub-2';

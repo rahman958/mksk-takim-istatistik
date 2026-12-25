@@ -283,3 +283,8 @@ dialog[open]{box-sizing:border-box;max-width:calc(100vw - 16px)}
  .hub-player-center .pc-list-bottom button{min-width:0!important;padding:5px 2px!important;font-size:10px!important;white-space:normal!important}
  .hub-player-center .hub-inline-dossier{padding:8px!important}
 }
+
+/* Keep the missed-match count visible on every authorized player card. */
+.pc-metrics>.pc-attendance{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;border-top:1px solid #cfdfeb;border-right:0!important;padding:6px 8px!important;margin-top:7px;background:#e5f3f3!important;border-radius:0 0 9px 9px}
+.pc-attendance span,.pc-attendance small{font-size:11px;color:#315a70;font-weight:700}.pc-attendance strong{font-size:16px;color:#08766f}.pc-attendance small{font-weight:500}
+.pc-metrics>.pc-attendance dt,.pc-metrics>.pc-attendance small{font-size:11px!important;color:#315a70!important;margin:0!important;font-weight:700}.pc-metrics>.pc-attendance dd{font-size:16px!important;color:#08766f!important;margin:0!important}.pc-metrics>.pc-attendance small{font-weight:500!important}
