@@ -261,6 +261,35 @@ export function initPlayerHub(api){
   }catch(e){if(d.isConnected)box.textContent='DOSYA AÇILAMADI: '+e.message;}
   return d;
  }
+ // Only public status labels are displayed. Private leave reasons are never requested.
+ async function attachDirectoryStatuses(players){
+  if(document.documentElement.dataset.mkskPlayerList!=='compact')return;
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
+  const result=await Promise.allSettled([
+   db.from('club_leave_periods').select('person_name,starts_on,ends_on').eq('enabled',true).lte('starts_on',today).gte('ends_on',today),
+   allowed('penalties')?db.from('player_penalties').select('id,player_id,total_matches,served_matches').eq('cancelled',false):Promise.resolve(null),
+   allowed('penalties')?db.rpc('club_penalty_service',{p_season:null,p_player:null}):Promise.resolve(null)
+  ]);
+  const data=i=>result[i].status==='fulfilled'&&!result[i].value?.error?(result[i].value?.data||[]):[];
+  const leaves=data(0),penalties=data(1),service=data(2),counts=new Map();
+  service.forEach(x=>counts.set(x.penalty_id,(counts.get(x.penalty_id)||0)+1));
+  const remaining=new Map();
+  penalties.forEach(x=>{const n=Math.max(0,Number(x.total_matches||0)-(x.served_matches||[]).length-(counts.get(x.id)||0));if(n)remaining.set(x.player_id,(remaining.get(x.player_id)||0)+n);});
+  players.forEach(p=>{p._directoryLeave=leaves.some(l=>norm(l.person_name).trim()===norm(p.full_name).trim());p._directoryPenalty=remaining.get(p.id)||0;});
+ }
+ function directoryStatusTags(p){
+  if(document.documentElement.dataset.mkskPlayerList!=='compact')return '';
+  const s=norm(p.status),tags=[];
+  if(p._directoryLeave||/izinli/.test(s))tags.push(['leave','İZİNLİ']);
+  if(/sakat|injur/.test(s))tags.push(['injured','SAKAT']);
+  if(p._directoryPenalty||/cezali|ceza/.test(s))tags.push(['banned',p._directoryPenalty?'CEZALI · '+p._directoryPenalty+' MAÇ':'CEZALI']);
+  if(!tags.length&&/aktif|active/.test(s))tags.push(['active','AKTİF']);
+  return tags.length?'<div class="pc-status-tags">'+tags.map(([kind,label])=>'<span class="pc-status-'+kind+'">'+esc(label)+'</span>').join('')+'</div>':'';
+ }
+ function directoryCardHtml(p,stats,overview){
+  const html=playerCardHtml(p,stats,overview),tags=directoryStatusTags(p);
+  return tags?html.replace('</p></div>', '</p>'+tags+'</div>'):html;
+ }
  async function openDirectory(initial='active',focusId=null,operationsOnly=false){
   if(!allowed('roster'))return;
   const existing=document.querySelector('.hub-player-center[open]');if(existing){if(existing.dataset.operationsOnly!==String(operationsOnly))existing.close();else{if(focusId)void existing._focusPlayer?.(focusId);return existing.focus();}}
@@ -315,6 +344,7 @@ export function initPlayerHub(api){
      const r=await q.order('id').range(n,n+499);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<500)break;
     }
     if(allowed('statistics')&&!operationsOnly){const totals=await db.rpc('club_dashboard_totals',{p_season:api.season()});overview=totals.error?null:totals.data;}else overview=null;
+    await attachDirectoryStatuses(all);
     if(token!==request||!d.open)return;rows=prioritizeClubPlayers(all);draw();
    }catch(error){if(token===request&&d.open)status.textContent='Liste açılamadı: '+error.message;}
   }
@@ -327,7 +357,7 @@ export function initPlayerHub(api){
    list.innerHTML=shown.map(p=>{
     if(mode==='archived')return '<article class="hub-center-person"><strong>'+esc(p.full_name)+'</strong><p>Silinme: '+esc(date(p.archived_at))+'</p><button type="button" data-restore="'+esc(p.id)+'">GERİ AL</button></article>';
     const stats=(p.player_season_stats||[]).find(row=>row.season===api.season())||{season:api.season()};
-    return '<article class="pc-card" data-card-player="'+esc(p.id)+'">'+playerCardHtml(p,stats,overview)+'<details class="pc-details" '+(expandedIds.has(p.id)?'open':'')+'><summary>İŞLEMLERİ AÇ</summary><div class="pc-detail-content"></div></details></article>';
+    return '<article class="pc-card" data-card-player="'+esc(p.id)+'">'+directoryCardHtml(p,stats,overview)+'<details class="pc-details" '+(expandedIds.has(p.id)?'open':'')+'><summary>İŞLEMLERİ AÇ</summary><div class="pc-detail-content"></div></details></article>';
    }).join('')||'<p>Bu aramaya uygun oyuncu yok.</p>';
    void paintCardShirts(list);scheduleTools();
    list.querySelectorAll('[data-card-player]').forEach(card=>{
