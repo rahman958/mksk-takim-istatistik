@@ -2593,3 +2593,52 @@ const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defenseP
  }
  `;document.head.appendChild(s);
 }
+
+/* Colour-coded main administrator menu headings */
+{
+ const palette={
+  'HIZLI İŞLEMLER':['#08747b','#0a5868'],
+  'RAPORLAR VE ANALİZLER':['#684392','#50327b'],
+  'GÖRSELLER VE PAYLAŞIM':['#245e9b','#1c477d'],
+  'YÖNETİM VE İLETİŞİM':['#286b59','#20513f'],
+  'DİSİPLİN VE KURALLAR':['#a34c29','#813b26'],
+  'DİĞER BÖLÜMLER':['#52647a','#37485e']
+ };
+ const style=document.createElement('style');
+ style.textContent=`
+ #simple-admin-menu .sectioned-menu-group[data-menu-color]>summary{
+  background:linear-gradient(110deg,var(--menu-start),var(--menu-end))!important;
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:0!important;border-radius:11px!important;min-height:46px;
+  box-shadow:inset 4px 0 0 #ffffff55;
+ }
+ #simple-admin-menu .sectioned-menu-group[data-menu-color]>summary :is(span,b,svg,i){
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+ }
+ #simple-admin-menu .sectioned-menu-group[data-menu-color]>summary span{
+  font-weight:750!important;letter-spacing:.025em;
+ }
+ #simple-admin-menu .sectioned-menu-group[data-menu-color]>summary :is(svg,i){
+  flex-shrink:0;filter:drop-shadow(0 1px 2px #0003);
+ }
+ #simple-admin-menu .sectioned-menu-group[data-menu-color]>summary:focus-visible{
+  outline:3px solid #39b9bb;outline-offset:2px;
+ }
+ `;
+ document.head.appendChild(style);
+ const previousAdminShell=simpleAdminShell;
+ simpleAdminShell=function(){
+  const result=previousAdminShell.apply(this,arguments);
+  const host=el('simple-admin-menu');
+  host?.querySelectorAll('.sectioned-menu-group').forEach(group=>{
+   const summary=group.querySelector(':scope > summary');
+   const title=summary?.querySelector('span')?.textContent.trim();
+   const colors=palette[title];
+   if(!colors)return;
+   group.dataset.menuColor=title;
+   group.style.setProperty('--menu-start',colors[0]);
+   group.style.setProperty('--menu-end',colors[1]);
+  });
+  return result;
+ };
+}
