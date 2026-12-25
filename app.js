@@ -1,4 +1,4 @@
-import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261224-auth-separate-1';
+import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261225-checklist-1';
 import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261224-defense-2';
