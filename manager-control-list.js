@@ -53,7 +53,7 @@ export function openControlList(db,initialTab=null){
  async function refresh(initial=false){try{const next=await rpc(db,'list');if(!d.isConnected)return;data=next;if(initial){tab=initialTab==='assign'&&data.can_manage?'assign':data.can_view_all?'track':'mine';setup();}draw();status.textContent='';}catch(e){status.textContent=e.message||'Liste yüklenemedi.';}}
  function setup(){
  content.innerHTML='<div class="cc-tabs"><button type="button" data-tab="mine">Görevlerim</button>'+(data.can_view_all||data.can_manage?'<button type="button" data-tab="track">Görev takibi</button>':'')+(data.can_manage?'<button type="button" data-tab="assign">＋ Görev ver</button>':'')+'</div><div data-panel="assign" hidden></div><div data-panel="list"><label>Durum<select data-filter><option value="all">Tümü</option><option value="open">Bekleyenler</option><option value="done">Tamamlananlar</option></select></label><div data-tasks></div></div>';
- if(data.owner&&window.MKSK_OPEN_STAFF_PERMISSIONS){const button=document.createElement('button');button.type='button';button.className='cc-permission-link';button.textContent='Yetkilendirme';button.onclick=()=>{d.close();void window.MKSK_OPEN_STAFF_PERMISSIONS();};content.querySelector('.cc-tabs').append(button);}
+ if(data.owner){const button=document.createElement('button');button.type='button';button.className='cc-permission-link';button.textContent='Yetkilendirme';button.onclick=()=>{d.close();openControlPermissions(db);};content.querySelector('.cc-tabs').append(button);}
  if(data.can_manage){
  const panel=content.querySelector('[data-panel=assign]');
  panel.innerHTML='<section class="cc-section cc-compose"><h3>Görev ver</h3><form data-form><label>Hazır madde (isteğe bağlı)<select data-template-select><option value="">Kendi görevimi yazacağım</option>'+templates.map(([name,items])=>'<optgroup label="'+esc(name)+'">'+items.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('')+'</optgroup>').join('')+'</select></label><label>Görev başlığı<input name="title" maxlength="200" required placeholder="Görevini yaz"></label><label>Sorumlu yönetici<select name="assignee" required><option value="">Yönetici seç</option>'+data.admins.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')+'</select></label><div data-extra-people></div><button type="button" data-add-person>＋ Başka yönetici</button><label>Son tarih (isteğe bağlı)<input name="due_on" type="date"></label><details><summary>Açıklama ekle</summary><label>Açıklama<textarea name="description" maxlength="4000" rows="3"></textarea></label></details><button class="cc-send" type="submit">GÖREVİ GÖNDER</button></form></section>';
@@ -81,4 +81,24 @@ export function openControlList(db,initialTab=null){
  }
  const extra=document.createElement('style');extra.textContent='.mksk-control-dialog .cc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.mksk-control-dialog .cc-tabs button[aria-pressed=true]{background:#08766f}.mksk-control-dialog .cc-task-card h4{margin:8px 0;color:#173957;font-size:18px}.mksk-control-dialog .cc-read{font-weight:700;font-size:12px;color:#805600}.mksk-control-dialog .cc-read.is-read{color:#08704d}.mksk-control-dialog [hidden]{display:none!important}';d.append(extra);
  d.addEventListener('close',()=>clearInterval(interval),{once:true});void refresh(true);interval=setInterval(()=>{if(document.visibilityState==='visible'&&!busy&&!d.contains(document.activeElement)&&tab!=='assign')void refresh();},30000);
+}
+
+export function openControlPermissions(db){
+ styles();let dialog=document.getElementById('cc-permissions');if(dialog){if(!dialog.open)dialog.showModal();return;}
+ dialog=document.createElement('dialog');dialog.id='cc-permissions';dialog.className='mksk-control-dialog';
+ dialog.innerHTML='<header><h2>Yetkilendirme</h2><button type="button" data-close>Kapat ×</button></header><div class="cc-body"><p class="cc-status" role="status">Yükleniyor…</p><div data-perm-body></div></div>';
+ document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ const status=dialog.querySelector('.cc-status'),body=dialog.querySelector('[data-perm-body]');let people=[];
+ const call=async(action,params={})=>{const r=await db.rpc('club_control_permissions_manage',{p_action:action,...params});if(r.error)throw r.error;return r.data;};
+ async function load(){try{people=await call('list');if(!dialog.isConnected)return;
+ body.innerHTML='<section class="cc-section cc-compose"><label>Yönetici seç<select data-person><option value="">Kişi seç</option>'+people.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select></label><form data-perm-form hidden><label class="cc-person"><input type="checkbox" name="view"> Tüm görevleri ve okunma durumlarını gör</label><label class="cc-person"><input type="checkbox" name="assign"> Görev ver</label><button type="submit" class="cc-send">YETKİLERİ KAYDET</button></form></section>';
+ status.textContent=people.length?'':'Düzenlenebilir yönetici bulunamadı.';
+ const select=body.querySelector('[data-person]'),form=body.querySelector('form');
+ select.onchange=()=>{const p=people.find(x=>x.id===select.value);form.hidden=!p;if(!p)return;form.elements.view.checked=p.view_all;form.elements.assign.checked=p.can_assign;status.textContent='';};
+ form.onsubmit=async e=>{e.preventDefault();const p=people.find(x=>x.id===select.value);if(!p)return;const b=form.querySelector('button');b.disabled=true;
+ try{await call('save',{p_user:p.id,p_view:form.elements.view.checked,p_assign:form.elements.assign.checked,p_version:p.version});p.view_all=form.elements.view.checked;p.can_assign=form.elements.assign.checked;p.version++;status.textContent='Yetkiler kaydedildi.';}
+ catch(err){status.textContent=err.message||'Yetkiler kaydedilemedi.';}finally{b.disabled=false;}
+ };
+ }catch(e){status.textContent=e.message||'Yetkiler yüklenemedi.';}}
+ void load();
 }
