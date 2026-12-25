@@ -1,3 +1,4 @@
+import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebrations-1';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
 import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261225-checklist-1';
 import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';
@@ -1590,6 +1591,7 @@ var openClubEmail;
   }
   const manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
   if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ VE İŞLEM İZİ VER','key-round',openManagerAccess);
+  if(staffCan('messages'))addMenuButton(manage,'ÖZEL KUTLAMA GÖNDER','OYUNCU SEÇ · BAŞLIK VE YAZI HAZIRLA','gift',()=>openCelebrationComposer({db:supabase}));
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE GÖREV VE OKUNMA ONAYI','file-check-2',()=>openTaskAssignment());
   addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA VE OKUNMA BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
   if(staffCan('messages'))addMenuButton(manage,'MESAJLAR','GELEN, GÖNDERİLEN VE TOPLU MESAJLAR','mail',()=>simpleActivate(simplePick('messages')));
@@ -2224,7 +2226,7 @@ const refreshPlayerNotifications = installPlayerNotifications({
   db: () => supabase,
   active: () => !window.MKSK_PLAYER_PREVIEW && el('player-view')?.classList.contains('hidden') === false,
   openMessage: () => setPlayerPage('manager_messages'),
-  destinations: {discipline_defense:['Savunmamı aç',()=>void defenseCenter.open('player')],official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],lineup:['Kadro görevimi aç',()=>setPlayerPage('my_lineup')],stats:['İstatistiklerimi aç',()=>setPlayerPage('stats')],profile:['Profilimi aç',()=>setPlayerPage('hub_profile')],discipline:['Disiplin bilgilerimi aç',()=>setPlayerPage('penalties')],report:['Raporumu aç',()=>setPlayerPage('reports')],correction:['Talebimi aç',()=>setPlayerPage('corrections')]}
+  destinations: {celebration:['Kutlamalarımı aç',()=>openCelebrationHistory({db:supabase})],discipline_defense:['Savunmamı aç',()=>void defenseCenter.open('player')],official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],lineup:['Kadro görevimi aç',()=>setPlayerPage('my_lineup')],stats:['İstatistiklerimi aç',()=>setPlayerPage('stats')],profile:['Profilimi aç',()=>setPlayerPage('hub_profile')],discipline:['Disiplin bilgilerimi aç',()=>setPlayerPage('penalties')],report:['Raporumu aç',()=>setPlayerPage('reports')],correction:['Talebimi aç',()=>setPlayerPage('corrections')]}
 });
 const refreshAdminNotifications = installPlayerNotifications({
   db: () => supabase,
@@ -2234,6 +2236,7 @@ const refreshAdminNotifications = installPlayerNotifications({
   extraSources: [{
     tableName:'club_player_notifications',label:'Oyuncu Profilim',
     destinations:{
+      celebration:['Kutlamalarımı aç',()=>openCelebrationHistory({db:supabase})],
       official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
       message:['Kişisel mesajlarımı aç',personalNotificationPage('manager_messages')],
       lineup:['Kadro görevimi aç',personalNotificationPage('my_lineup')],
@@ -2245,6 +2248,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     }
   }],
   destinations: {
+    celebration:['Kutlamalarımı aç',()=>openCelebrationHistory({db:supabase})],
     monthly_archive:['Aylık arşivi aç',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()})],
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
@@ -2676,3 +2680,21 @@ const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defenseP
 }
 
 {const s=document.createElement('style');s.textContent='.manager-role-slot form[hidden]{display:none!important}.manager-role-slot form{margin-top:12px}.manager-role-slot form label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}';document.head.appendChild(s);}
+
+{
+ const checkCelebrations=installCelebrationDisplay({db:()=>supabase,active:()=>!window.MKSK_PLAYER_PREVIEW&&['admin','player'].includes(activeRole)&&
+  [el('admin-view'),el('player-view')].some(n=>n&&!n.classList.contains('hidden'))});
+ const previousShow=show;
+ show=function(){const result=previousShow.apply(this,arguments);setTimeout(()=>void checkCelebrations(true),0);return result;};
+ const previousPlayerMenu=simplePlayerShell;
+ simplePlayerShell=function(){
+  const result=previousPlayerMenu.apply(this,arguments),host=el('simple-player-menu');
+  if(host&&!window.MKSK_PLAYER_PREVIEW&&!host.querySelector('[data-celebration-history]')){
+   const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.celebrationHistory='true';
+   b.innerHTML='<i data-lucide="gift" aria-hidden="true"></i><span><strong>KUTLAMALARIM</strong><small>DOĞUM GÜNÜ VE ÖZEL KUTLAMALAR</small></span><b aria-hidden="true">›</b>';
+   b.onclick=()=>openCelebrationHistory({db:supabase});host.append(b);window.lucide?.createIcons({attrs:{width:22,height:22}});
+  }
+  return result;
+ };
+ setTimeout(()=>void checkCelebrations(true),1000);
+}
