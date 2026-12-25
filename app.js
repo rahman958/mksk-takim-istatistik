@@ -2039,7 +2039,7 @@ var openClubEmail;
     var played=n(s.matches), goals=n(s.goals), assists=n(s.assists), motm=n(s.man_of_match), training=n(s.attendance_matches);
     var rating=s.manager_percent??s.success_rate??(s.manager_rating==null?null:Number(s.manager_rating)*10);
     var pct=rating==null||!Number.isFinite(Number(rating))?'—':Math.round(Math.max(0,Math.min(100,Number(rating))))+'%';
-    var missed=missedMatches(played,p.id);
+    var missed=missedMatches(played,player.id);
     host.innerHTML='<section class="mksk-player-stats-compact">'+
       '<header><span>'+esc(selectedSeason)+' · KİŞİSEL İSTATİSTİKLERİM</span><h3>SEZON PERFORMANSIM</h3></header>'+
       '<div class="mksk-ps-core">'+
