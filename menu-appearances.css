@@ -1,0 +1,62 @@
+/* All menu rules are limited to the menu dialog. Player rules require the chosen list style. */
+html body #simple-catalog .ma-settings,html body #simple-catalog .ma-settings *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+html body #simple-catalog .ma-settings{margin:20px 0 4px;padding:12px;border:1px solid #bad1dc;border-radius:14px;background:#f5f9fc!important;color:#183b55!important;-webkit-text-fill-color:#183b55!important}
+html body #simple-catalog .ma-settings summary{cursor:pointer;font-size:14px!important;font-weight:800;line-height:1.4;white-space:normal!important;color:#183b55!important;-webkit-text-fill-color:#183b55!important}
+.ma-settings-body{display:grid;gap:12px;margin-top:12px}
+html body #simple-catalog .ma-settings label{display:grid;gap:5px;font-size:12px!important;font-weight:700;color:#254b63!important;-webkit-text-fill-color:#254b63!important}
+html body #simple-catalog .ma-settings select{width:100%;max-width:100%;padding:8px!important;min-height:42px!important;border:1px solid #aac5d1;border-radius:9px;background:white!important;color:#173953!important;-webkit-text-fill-color:#173953!important;font-size:16px!important}
+html body #simple-catalog .ma-settings p{font-size:12px!important;line-height:1.45;margin:0;color:#426277!important;-webkit-text-fill-color:#426277!important}
+html body #simple-catalog .ma-fav-choices{display:grid;gap:6px;margin-top:9px}
+html body #simple-catalog .ma-fav-choices label{display:flex;align-items:center;gap:8px}
+html body #simple-catalog .ma-fav-choices input{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;flex:none}
+html body #simple-catalog .ma-icon{display:none}
+html body #simple-catalog:not(.ma-original) .ma-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#e0f2f1;color:#126b75}
+html body #simple-catalog .ma-icon svg{width:20px;height:20px}
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button,html body #simple-catalog:not(.ma-original) .simple-catalog-list button{position:relative!important;display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;max-width:100%!important;width:100%!important;min-height:48px!important;height:auto!important;padding:8px 10px!important;border:1px solid #cadce6!important;border-radius:11px!important;background:#fff!important;color:#193b58!important;-webkit-text-fill-color:#193b58!important;text-align:left!important;white-space:normal!important;line-height:1.35!important;overflow-wrap:anywhere!important;font-size:13px!important;box-shadow:none!important}
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button *,html body #simple-catalog:not(.ma-original) .simple-catalog-list button *{white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important}
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button strong,html body #simple-catalog:not(.ma-original) .simple-catalog-list button span{color:#193b58!important;-webkit-text-fill-color:#193b58!important;font-size:13px!important}
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button small{color:#45657a!important;-webkit-text-fill-color:#45657a!important;font-size:11px!important}
+html body #simple-catalog.ma-colors .easy-catalog-groups section h3{padding:9px 11px!important;border:0!important;border-radius:9px;color:#fff!important;-webkit-text-fill-color:#fff!important;background:#175d71!important;font-size:14px!important}
+html body #simple-catalog.ma-colors .easy-catalog-groups section:nth-child(4n+2) h3{background:#305681!important}
+html body #simple-catalog.ma-colors .easy-catalog-groups section:nth-child(4n+3) h3{background:#496180!important}
+html body #simple-catalog.ma-colors .easy-catalog-groups section:nth-child(4n+4) h3{background:#286d70!important}
+html body #simple-catalog.ma-icons .easy-catalog-groups button,html body #simple-catalog.ma-icons .simple-catalog-list button{border-left:4px solid #178a91!important}
+html body #simple-catalog.ma-icons .ma-icon{background:#d6edee;color:#135d69}
+html body #simple-catalog .ma-strip{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:4px 2px 10px;scroll-snap-type:x proximity}
+html body #simple-catalog .ma-strip button{display:flex!important;align-items:center;gap:6px;flex:0 0 auto;max-width:190px;white-space:normal!important;overflow-wrap:anywhere;min-height:40px;padding:8px 11px!important;border:1px solid #90c0c6;border-radius:10px;background:#e1f3f1!important;color:#16495b!important;-webkit-text-fill-color:#16495b!important;font-size:12px!important;line-height:1.3!important;scroll-snap-align:start}
+html body #simple-catalog .ma-strip svg{width:18px;height:18px;flex:none}
+html body #simple-catalog.ma-live .ma-strip button{background:#194e65!important;color:white!important;-webkit-text-fill-color:white!important}
+html body #simple-catalog .ma-strip p{font-size:12px!important}
+html body #simple-catalog .ma-settings [hidden]{display:none!important}
+/* Compact roster is opt-in independently of the menu style. */
+html[data-mksk-player-list=compact] .hub-player-center .pc-card{box-sizing:border-box;min-width:0;max-width:100%;padding:10px!important;border-radius:13px!important}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-metrics,
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-additional,
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-season-caption{display:none!important}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-identity{display:grid!important;grid-template-columns:44px minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;min-height:0!important;padding:0!important}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-identity canvas{width:42px!important;height:52px!important;max-width:100%;min-width:0}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-identity>div{padding:0!important;min-width:0}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card h3{font-size:15px!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere!important;margin:0!important}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-position{font-size:11px!important;line-height:1.35!important;white-space:normal!important;margin:3px 0!important}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-actions{font-size:10px!important;line-height:1.3!important;padding:6px!important;min-height:34px!important;width:auto!important;max-width:84px;white-space:normal!important;overflow-wrap:anywhere}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-details>summary{font-size:11px!important;padding:7px!important;margin-top:6px!important;min-height:0!important;white-space:normal!important}
+html[data-mksk-player-list=compact] .pc-status-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;min-width:0}
+html:not([data-mksk-player-list=compact]) .pc-status-tags{display:none!important}
+html[data-mksk-player-list=compact] .pc-status-tags span{display:inline-block;max-width:100%;box-sizing:border-box;padding:3px 7px;border-radius:20px;font-size:10px!important;font-weight:800;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere!important}
+html[data-mksk-player-list=compact] .pc-status-active{background:#d9f1e6!important;color:#145838!important;-webkit-text-fill-color:#145838!important}
+html[data-mksk-player-list=compact] .pc-status-injured{background:#ffe7d6!important;color:#823808!important;-webkit-text-fill-color:#823808!important}
+html[data-mksk-player-list=compact] .pc-status-banned{background:#f9dce1!important;color:#85203a!important;-webkit-text-fill-color:#85203a!important}
+html[data-mksk-player-list=compact] .pc-status-leave{background:#e1e7ff!important;color:#30478a!important;-webkit-text-fill-color:#30478a!important}
+@media(max-width:360px){html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-identity{grid-template-columns:36px minmax(0,1fr)!important}html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-identity canvas{width:34px!important;height:42px!important}html[data-mksk-player-list=compact] .hub-player-center .pc-card:not(:has(.pc-details[open])) .pc-actions{grid-column:1/-1;max-width:100%}}
+@media(prefers-reduced-motion:reduce){html body #simple-catalog .ma-strip{scroll-behavior:auto}}
+
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button{display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;column-gap:9px!important;row-gap:2px!important}
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button .ma-icon{grid-column:1;grid-row:1/3}
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button strong,
+html body #simple-catalog:not(.ma-original) .easy-catalog-groups button small{grid-column:2}
+html body #simple-catalog:not(.ma-original) .menu-teal-icon{display:none!important}
+html body #simple-catalog:not(.ma-original) .simple-catalog-list button .ma-icon{position:static;flex:0 0 34px}
+html body #simple-catalog .ma-settings summary:focus-visible,html body #simple-catalog .ma-settings select:focus-visible{outline:2px solid #137b88;outline-offset:2px}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-identity>div,
+html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-status-tags{min-width:0;max-width:100%;overflow-wrap:anywhere}
+html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-status-tags span{flex:0 1 auto}
