@@ -1,3 +1,4 @@
+import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
 import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261225-checklist-1';
 import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
@@ -127,6 +128,8 @@ function mountPlayerInvite(host,id){
   }catch(error){result.textContent='Davet oluşturulamadı: '+error.message;}
   finally{button.disabled=false;}
  };
+ mountApplicationLink(host);
+ if(accountRoles[id]){button.hidden=true;note.textContent='Bu oyuncunun hesabı bağlı. Yukarıdaki uygulama bağlantısını tekrar paylaşabilirsin.';}
  host.append(button,result);
 }
 async function accountTools(){document.querySelectorAll('.player-edit').forEach(f=>{
