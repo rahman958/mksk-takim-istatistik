@@ -21,7 +21,7 @@ import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayer
 import { initPlayerHub } from './player-hub.js?v=20261224-roster-window-2';
 import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261225-full-audit-1';
-import {initSeasonOverview} from './season-overview.js?v=20261224-permissions-1';
+import {initSeasonOverview} from './season-overview.js?v=20261226-compact-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261224-report-navigation-1';
 
@@ -1591,11 +1591,11 @@ var openClubEmail;
   }
   const manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
   if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ VE İŞLEM İZİ VER','key-round',openManagerAccess);
-  if(staffCan('messages'))addMenuButton(manage,'ÖZEL KUTLAMA GÖNDER','OYUNCU SEÇ · BAŞLIK VE YAZI HAZIRLA','gift',()=>openCelebrationComposer({db:supabase}));
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE GÖREV VE OKUNMA ONAYI','file-check-2',()=>openTaskAssignment());
   addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA VE OKUNMA BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
   if(staffCan('messages'))addMenuButton(manage,'MESAJLAR','GELEN, GÖNDERİLEN VE TOPLU MESAJLAR','mail',()=>simpleActivate(simplePick('messages')));
   if(staffCan('notifications'))addMenuButton(manage,'E-POSTA GÖNDER','OYUNCULARA KULÜP DUYURUSU YOLLA','mail',()=>openClubEmail());
+  if(staffCan('messages'))addMenuButton(manage,'ÖZEL KUTLAMA GÖNDER','OYUNCU SEÇ · BAŞLIK VE YAZI HAZIRLA','gift',()=>openCelebrationComposer({db:supabase}));
   if(staffCan('links'))addMenuButton(manage,'UYGULAMA LİNKLERİ','GİRİŞ LİNKİNİ KOPYALA VE PAYLAŞ','link-2',()=>window.clubToolOpen?.('links'));
   const discipline=section(box,'DİSİPLİN VE KURALLAR','shield-alert');
   if(staffCan('penalties'))addMenuButton(discipline,'DİSİPLİN KURULU','SEVK, CEZA VE UYARI İŞLEMLERİ','shield-alert',()=>simpleActivate(simplePick('penalties')));
@@ -1918,6 +1918,8 @@ var openClubEmail;
       '<div class="season-center-leaders season-center-live-leaders"><strong>SEZONUN LİDERLERİ</strong><div data-live-season-leaders><p class="season-center-leader-note">Liderler yükleniyor…</p></div></div>'+
       '</section>';
     brand.insertAdjacentHTML('afterend',html);
+    var center=box.querySelector('.mksk-season-center');
+    center?.querySelector('.season-center-grid')?.after(center.querySelector('.season-center-leaders'));
     box.querySelectorAll('[data-season-page]').forEach(function(b){b.onclick=function(){
       var page=b.dataset.seasonPage;
       if(page==='monthly_report'){openClubMonthlyReport(true);return;}
@@ -2698,3 +2700,30 @@ const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defenseP
  };
  setTimeout(()=>void checkCelebrations(true),1000);
 }
+
+
+/* Compact birthday and season leader lists */
+(function(){
+ var s=document.createElement('style');s.id='mksk-compact-season-20261226';
+ s.textContent=`
+ #birthday-notice{padding:9px 12px!important;margin:10px 0!important}
+ #birthday-notice h3{font-size:14px!important;margin:0 0 3px!important}
+ #birthday-notice .birthday-period{font-size:10px!important;margin:3px 0!important}
+ #birthday-notice ul{list-style:none;padding:0!important;margin:5px 0!important;display:grid;gap:3px}
+ #birthday-notice li{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:4px 7px!important;margin:0!important;font-size:12px!important;border-radius:6px;background:#ffffff90}
+ #birthday-notice li span{font-size:10px!important}
+ #birthday-notice button{font-size:11px!important;padding:6px 9px!important;min-height:0!important}
+ .so-leaders{padding:9px 11px!important;margin:8px 0!important}
+ .so-leaders h3{font-size:15px!important;margin:0 0 3px!important}
+ .so-leaders .so-leader-list{gap:4px!important}
+ .so-leaders .so-leader-list button{padding:5px 8px!important;min-height:0!important}
+ .so-leaders .so-leader-list strong{font-size:12px!important}
+ .so-leaders .so-leader-list small{font-size:10px!important}
+ .season-center-live-leaders{padding:8px!important}
+ .season-center-live-leaders .season-center-leader{padding:4px 2px!important;min-height:0!important}
+ .season-center-live-leaders .season-center-leader small{font-size:9px!important}
+ @media(max-width:480px){.so-leaders .so-leader-list{grid-template-columns:1fr!important}}
+ `;document.head.appendChild(s);
+})();
+
+(function(){var s=document.createElement('style');s.textContent='#admin-quick-overview[hidden],.so-leaders[hidden],#birthday-notice[hidden]{display:none!important}';document.head.appendChild(s);})();
