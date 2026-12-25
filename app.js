@@ -1,4 +1,4 @@
-import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebrations-1';
+import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
 import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261225-checklist-1';
 import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';

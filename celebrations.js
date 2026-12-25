@@ -21,6 +21,7 @@ function style(){
  '.celebration-dialog .celebration-preview{border:1px solid #b5cbd9;border-radius:12px;padding:12px;margin:12px 0}'+
  '.celebration-dialog [hidden]{display:none!important}'+
  '@media(max-width:480px){dialog.celebration-dialog{padding:15px}.celebration-dialog .celebration-actions button{flex:1}}';
+ s.textContent+=' .celebration-dialog .celebration-card h2{font-size:28px!important;font-weight:800;line-height:1.2}.celebration-dialog .celebration-body{font-size:19px!important;font-weight:600;line-height:1.45!important;margin:12px 0}.celebration-dialog .celebration-date{font-size:18px!important;font-weight:800;color:#fff!important;background:#08777e;padding:10px;border-radius:10px;overflow-wrap:anywhere}.celebration-dialog .celebration-logo{width:82px;height:82px}.celebration-dialog .celebration-ack{width:100%;font-size:16px!important}';
  document.head.appendChild(s);
 }
 function dialog(){
@@ -28,9 +29,13 @@ function dialog(){
 }
 function card(host,row){
  host.replaceChildren();const img=document.createElement('img');img.className='celebration-logo';img.src=logo;img.alt='MKSK logosu';
- const h=document.createElement('h2');safeText(h,row.title);
- const p=document.createElement('p');p.className='celebration-body';safeText(p,row.body);
- host.append(img,h,p);
+ const h=document.createElement('h2');safeText(h,row.title);host.append(img,h);
+ const parts=String(row.body||'').split('\n\n');
+ for(const part of parts){
+  const p=document.createElement('p');
+  p.className=/^(Doğum tarihi|Takıma giriş tarihi):/i.test(part)?'celebration-date':'celebration-body';
+  safeText(p,part);host.append(p);
+ }
 }
 export function installCelebrationDisplay({db,active}){
  let busy=false,stamp=0,waiting=false;
