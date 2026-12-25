@@ -119,7 +119,9 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
     const items=results.flatMap(result=>(result.data||[]).map(item=>({...item,source:result.source})));
     items.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||String(b.id).localeCompare(String(a.id)));
     status.textContent=results.some(result=>result.error)?'Bazı bildirimler yüklenemedi.':items.length?'':unreadOnly.checked?'Okunmamış bildirimin yok.':'Henüz bildirimin yok.';
-    list.replaceChildren();
+    const signature=JSON.stringify([items,limit,unreadOnly.checked,sourcePicker.value]);
+    if(list.dataset.renderSignature===signature)return;
+    list.dataset.renderSignature=signature;list.replaceChildren();
     for (const item of items.slice(0,limit)) {
       const row = document.createElement('article');
       row.classList.toggle('unread', !item.read_at);
@@ -152,11 +154,11 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
           if (!active()) return;
           if (destination) {
             dialog.close();
-            try{await destination[1]();}catch(error){dialog.showModal();await refresh();status.textContent=error.message||'İlgili ekran açılamadı.';return;}
+            try{await destination[1](item);}catch(error){dialog.showModal();await refresh();status.textContent=error.message||'İlgili ekran açılamadı.';return;}
           }
           void refresh();
         };
-        if (item.kind === 'task' && item.source.tableName === 'club_admin_notifications' && destination) {
+        if (['task','roster_change'].includes(item.kind) && item.source.tableName === 'club_admin_notifications' && destination) {
           row.classList.add('notification-task-link');
           row.addEventListener('click', event => {
             if (!event.target.closest('button, a, input, select, textarea')) action.click();
@@ -189,7 +191,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
     if (!active() || dialog.open) return;
     limit = 30;
     sourcePicker.value='';unreadOnly.checked=false;markAll.disabled=true;
-    list.replaceChildren();
+    delete list.dataset.renderSignature;list.replaceChildren();
     status.textContent = 'Bildirimler yükleniyor…';
     dialog.showModal();
     void refresh();
