@@ -103,7 +103,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
     const selected = sourcePicker.value==='' ? sources : [sources[Number(sourcePicker.value)]];
     const counts = Promise.all(sources.map(source=>table(source).select('id',{count:'exact',head:true}).is('read_at',null)));
     const pages = dialog.open ? Promise.all(selected.map(async source=>{
-      let query=table(source).select('id,kind,title,detail,created_at,read_at');
+      let query=table(source).select(source.tableName==='club_admin_notifications'?'id,kind,title,detail,created_at,read_at,source_key':'id,kind,title,detail,created_at,read_at');
       if(unreadOnly.checked)query=query.is('read_at',null);
       const result=await query.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(limit+1);
       return {source,...result};
@@ -130,6 +130,9 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
       detail.textContent = formatClubDatesInText(item.detail);
       time.textContent = date.format(new Date(item.created_at));
       if(sources.length>1){const label=document.createElement('small');label.className='notification-source';label.textContent=item.source.label;row.append(label);}
+      if(item.source.tableName==='club_admin_notifications' && item.kind==='celebration_admin' && /^(birthday|birthday_reminder|birthday_reminder_day_before|anniversary):/.test(item.source_key||'')){
+        const sender=document.createElement('small');sender.className='notification-source';sender.textContent='SİSTEM GÖNDERİMİ';row.append(sender);
+      }
       row.append(title,detail,time);
       const destination = item.source.destinations[item.kind] || (item.kind === 'message' && item.source.openMessage ? ['Mesajları aç', item.source.openMessage] : null);
       if (!item.read_at || destination) {
