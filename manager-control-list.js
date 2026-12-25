@@ -5,29 +5,61 @@ const date=v=>v?String(v).split('-').reverse().join('.'):'';
 const css=`
 .mksk-control-dialog{width:min(740px,calc(100% - 20px));max-height:90dvh;box-sizing:border-box;border:1px solid #9ab9ce;border-radius:18px;padding:0;color:#163652;background:#f2f7fb;overflow:auto;overscroll-behavior:contain}
 .mksk-control-dialog::backdrop{background:#14263c99}.mksk-control-dialog *{box-sizing:border-box}.mksk-control-dialog header{background:#123456;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}.mksk-control-dialog h2,.mksk-control-dialog h3,.mksk-control-dialog h4{margin:0;overflow-wrap:anywhere}.mksk-control-dialog .cc-body{padding:14px}.mksk-control-dialog button,.cc-banner button{border:1px solid #8eafc7;background:#174c70;color:white;border-radius:9px;padding:9px 12px;min-height:40px;font:inherit;font-weight:700;cursor:pointer;white-space:normal}.mksk-control-dialog button:disabled{opacity:.55}.mksk-control-dialog label{display:block;font-weight:650;font-size:14px}.mksk-control-dialog input:not([type=checkbox]),.mksk-control-dialog textarea,.mksk-control-dialog select{display:block;width:100%;min-width:0;padding:10px;margin:5px 0 12px;border:1px solid #a0b8ca;border-radius:8px;font:inherit;background:white;color:#163652}.mksk-control-dialog .cc-section{margin:14px 0;border:1px solid #c1d3df;background:white;border-radius:12px;padding:12px}.mksk-control-dialog .cc-section h3{background:#08766f;color:white;padding:8px 10px;border-radius:7px;font-size:15px;margin-bottom:8px}.mksk-control-dialog .cc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #dce6ed;overflow-wrap:anywhere}.mksk-control-dialog .cc-row:last-child{border:0}.mksk-control-dialog .cc-row button{font-size:12px;padding:6px 9px;min-height:34px}.mksk-control-dialog .cc-person{display:flex;align-items:center;gap:8px;padding:5px 0}.mksk-control-dialog .cc-person input{width:18px;height:18px}.mksk-control-dialog .cc-badge{display:inline-block;border-radius:20px;padding:4px 9px;background:#fff0cf;color:#704900;font-size:12px;font-weight:700}.mksk-control-dialog .cc-done{background:#d6f1e4;color:#185d3d}.mksk-control-dialog .cc-status{overflow-wrap:anywhere;font-size:13px}.cc-banner{background:#e0f4f4;border:1px solid #80bfc2;border-left:5px solid #08766f;border-radius:12px;padding:12px;margin:10px 0;color:#153d52}.cc-banner p{margin:4px 0}.cc-banner button{margin-top:6px;font-size:13px}
+.cc-banner{border:1px solid #79bfc3!important;border-left:5px solid #087f83!important;background:#edf8fa!important;padding:12px!important;margin:10px 0 16px!important;border-radius:14px!important}
+.cc-banner-heading{display:flex;align-items:center;justify-content:space-between;color:#123456;font-weight:850;gap:8px}
+.cc-banner-heading b{background:#123456;color:white;border-radius:20px;padding:3px 9px}
+.cc-pin{margin:9px 0;background:#fff;border:1px solid #7ebec4;border-radius:12px;padding:12px;color:#153753;overflow-wrap:anywhere}
+.cc-pin-tag{display:inline-block;border-radius:20px;background:#087f83;color:white;font-size:11px;font-weight:800;padding:4px 9px}
+.cc-pin h3{font-size:17px!important;line-height:1.35;margin:6px 0!important;color:#123456!important}
+.cc-pin p{font-size:13px;line-height:1.45;margin:4px 0!important}
+.cc-pin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cc-banner button,.mksk-control-dialog .cc-send{background:#087f83!important;color:#fff!important;border:1px solid #087f83!important;border-radius:9px;padding:9px 12px;min-height:40px;font:inherit;font-weight:750;cursor:pointer}
+.cc-banner .cc-pin-actions button[data-pin=read]{background:#fff!important;color:#174c70!important;border-color:#8eafc7!important}
+.cc-banner .cc-pin-status:empty{display:none}
+.mksk-control-dialog .cc-compose{max-width:560px;margin:10px auto}
+.mksk-control-dialog .cc-compose details{margin:10px 0}
+.mksk-control-dialog .cc-compose summary{cursor:pointer;color:#174c70;font-weight:700}
+.mksk-control-dialog .cc-compose .cc-send{display:block;width:100%;margin-top:14px}
+.mksk-control-dialog .cc-extra-person{display:flex;align-items:center;gap:8px}
+.mksk-control-dialog .cc-extra-person label{flex:1;min-width:0}
+.mksk-control-dialog .cc-tabs button.cc-permission-link{background:#fff!important;color:#174c70!important}
+
 `;
 function styles(){if(document.getElementById('cc-styles'))return;const s=document.createElement('style');s.id='cc-styles';s.textContent=css;document.head.append(s);}
+let bannerRequest=0;
 export async function syncControlBanner(db,allowed){
- const host=document.getElementById('admin-quick-actions');let banner=document.getElementById('cc-banner');
- if(!allowed){banner?.remove();return;}if(!host)return;
- try{const data=await rpc(db,'list');const pending=data.tasks.filter(t=>t.assignee===data.user_id&&['pending','working','returned'].includes(t.status));
- if(!pending.length){banner?.remove();return;}styles();if(!banner){banner=document.createElement('section');banner.id='cc-banner';banner.className='cc-banner';host.after(banner);}
- banner.innerHTML='<strong>📋 GÖREVLERİM · '+pending.length+'</strong>'+pending.slice(0,3).map(t=>'<p>'+esc(t.title)+(t.due_on?' · '+date(t.due_on):'')+'</p>').join('')+'<button type="button">GÖREVLERİ AÇ</button>';banner.querySelector('button').onclick=()=>openControlList(db);
- }catch(e){banner?.remove();}
+ const request=++bannerRequest;let banner=document.getElementById('cc-banner');
+ if(!allowed){banner?.remove();return;}
+ const host=document.querySelector('#admin-view .admin-heading');if(!host)return;
+ try{const data=await rpc(db,'list');if(request!==bannerRequest)return;
+ const pending=data.tasks.filter(t=>t.assignee===data.user_id&&['pending','working','returned'].includes(t.status));
+ if(!pending.length){banner?.remove();return;}styles();
+ if(!banner){banner=document.createElement('section');banner.id='cc-banner';banner.className='cc-banner';host.after(banner);}
+ banner.innerHTML='<div class="cc-banner-heading"><span>📌 GÖREVLERİM</span><b>'+pending.length+'</b></div>'+pending.map(t=>'<article class="cc-pin" data-id="'+esc(t.id)+'"><span class="cc-pin-tag">'+(t.control_read_at?'OKUNDU':'YENİ GÖREV')+'</span><h3>'+esc(t.title)+'</h3>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+(t.due_on?'<p>📅 Son tarih: '+date(t.due_on)+'</p>':'')+'<div class="cc-pin-actions">'+(!t.control_read_at?'<button type="button" data-pin="read">OKUDUM</button>':'')+'<button type="button" data-pin="complete">✓ TAMAMLADIM</button></div><p class="cc-pin-status" role="status"></p></article>').join('')+'<button type="button" data-open-list>GÖREV TAKİBİNİ AÇ</button>';
+ banner.querySelector('[data-open-list]').onclick=()=>openControlList(db);
+ banner.querySelectorAll('[data-pin]').forEach(b=>b.onclick=async()=>{const card=b.closest('[data-id]'),task=pending.find(t=>t.id===card.dataset.id);if(!task)return;
+ if(b.dataset.pin==='complete'&&!confirm('Bu görevi tamamladın mı?'))return;
+ card.querySelectorAll('button').forEach(x=>x.disabled=true);
+ try{await rpc(db,b.dataset.pin,{id:task.id,version:task.version});await syncControlBanner(db,true);}
+ catch(e){card.querySelector('.cc-pin-status').textContent=e.message||'İşlem yapılamadı.';card.querySelectorAll('button').forEach(x=>x.disabled=false);}
+ });
+ }catch(e){if(request===bannerRequest&&banner)banner.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
-export function openControlList(db){
+export function openControlList(db,initialTab=null){
  styles();let d=document.getElementById('cc-dialog');if(d){if(!d.open)d.showModal();return;}
  d=document.createElement('dialog');d.id='cc-dialog';d.className='mksk-control-dialog';d.innerHTML='<header><h2>📋 Yönetici Kontrol Listesi</h2><button type="button" data-close>Kapat ×</button></header><div class="cc-body"><p class="cc-status" role="status">Yükleniyor…</p><div data-content></div></div>';document.body.append(d);
  d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
  const status=d.querySelector('.cc-status'),content=d.querySelector('[data-content]');let data=null,tab='mine',busy=false,interval;
- async function refresh(initial=false){try{const next=await rpc(db,'list');if(!d.isConnected)return;data=next;if(initial){tab=data.can_view_all?'track':'mine';setup();}draw();status.textContent='';}catch(e){status.textContent=e.message||'Liste yüklenemedi.';}}
+ async function refresh(initial=false){try{const next=await rpc(db,'list');if(!d.isConnected)return;data=next;if(initial){tab=initialTab==='assign'&&data.can_manage?'assign':data.can_view_all?'track':'mine';setup();}draw();status.textContent='';}catch(e){status.textContent=e.message||'Liste yüklenemedi.';}}
  function setup(){
  content.innerHTML='<div class="cc-tabs"><button type="button" data-tab="mine">Görevlerim</button>'+(data.can_view_all||data.can_manage?'<button type="button" data-tab="track">Görev takibi</button>':'')+(data.can_manage?'<button type="button" data-tab="assign">＋ Görev ver</button>':'')+'</div><div data-panel="assign" hidden></div><div data-panel="list"><label>Durum<select data-filter><option value="all">Tümü</option><option value="open">Bekleyenler</option><option value="done">Tamamlananlar</option></select></label><div data-tasks></div></div>';
+ if(data.owner&&window.MKSK_OPEN_STAFF_PERMISSIONS){const button=document.createElement('button');button.type='button';button.className='cc-permission-link';button.textContent='Yetkilendirme';button.onclick=()=>{d.close();void window.MKSK_OPEN_STAFF_PERMISSIONS();};content.querySelector('.cc-tabs').append(button);}
  if(data.can_manage){
  const panel=content.querySelector('[data-panel=assign]');
- panel.innerHTML='<section class="cc-section"><h3>Görev oluştur</h3><form data-form><label>Görev başlığı<input name="title" maxlength="200" required placeholder="Görevini yaz"></label><label>Açıklama<textarea name="description" maxlength="4000" rows="3"></textarea></label><label>Son tarih (isteğe bağlı)<input name="due_on" type="date"></label><strong>Sorumlu yöneticiler</strong><p>Eklediğin aktif yöneticiler burada otomatik görünür. Her seçili kişiye ayrı görev gider.</p><div data-admins></div><button type="submit">GÖREVİ GÖNDER</button></form></section><section class="cc-section"><h3>Hazır maç maddeleri</h3>'+templates.map(([name,items])=>'<h4>'+name+'</h4>'+items.map(t=>'<div class="cc-row"><span>'+esc(t)+'</span><button type="button" data-template="'+esc(t)+'">Seç</button></div>').join('')).join('')+'</section>';
- panel.querySelector('[data-admins]').innerHTML=data.admins.length?data.admins.map(a=>'<label class="cc-person"><input type="checkbox" name="assignee" value="'+esc(a.id)+'"> '+esc(a.name)+'</label>').join(''):'<p>Aktif yönetici bulunamadı.</p>';
- const form=panel.querySelector('form');form.onsubmit=async e=>{e.preventDefault();if(busy)return;const f=new FormData(form),assignees=f.getAll('assignee');if(!assignees.length){status.textContent='En az bir yönetici seç.';return;}busy=true;const b=form.querySelector('[type=submit]');b.disabled=true;try{await rpc(db,'create',{title:f.get('title'),description:f.get('description'),due_on:f.get('due_on'),assignees});form.reset();await refresh();tab='track';draw();status.textContent='Görevler ayrı ayrı gönderildi.';void syncControlBanner(db,true);}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}};
+ panel.innerHTML='<section class="cc-section cc-compose"><h3>Görev ver</h3><form data-form><label>Hazır madde (isteğe bağlı)<select data-template-select><option value="">Kendi görevimi yazacağım</option>'+templates.map(([name,items])=>'<optgroup label="'+esc(name)+'">'+items.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('')+'</optgroup>').join('')+'</select></label><label>Görev başlığı<input name="title" maxlength="200" required placeholder="Görevini yaz"></label><label>Sorumlu yönetici<select name="assignee" required><option value="">Yönetici seç</option>'+data.admins.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')+'</select></label><div data-extra-people></div><button type="button" data-add-person>＋ Başka yönetici</button><label>Son tarih (isteğe bağlı)<input name="due_on" type="date"></label><details><summary>Açıklama ekle</summary><label>Açıklama<textarea name="description" maxlength="4000" rows="3"></textarea></label></details><button class="cc-send" type="submit">GÖREVİ GÖNDER</button></form></section>';
+ panel.querySelector('[data-template-select]').onchange=e=>{if(e.target.value)panel.querySelector('[name=title]').value=e.target.value;};
+ panel.querySelector('[data-add-person]').onclick=()=>{const row=document.createElement('div');row.className='cc-extra-person';row.innerHTML='<label>Ek sorumlu<select name="assignee" required><option value="">Yönetici seç</option>'+data.admins.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('')+'</select></label><button type="button">Kaldır</button>';panel.querySelector('[data-extra-people]').append(row);row.querySelector('button').onclick=()=>row.remove();};
+ const form=panel.querySelector('form');form.onsubmit=async e=>{e.preventDefault();if(busy)return;const f=new FormData(form),assignees=[...new Set(f.getAll('assignee').filter(Boolean))];if(!assignees.length){status.textContent='En az bir yönetici seç.';return;}busy=true;const b=form.querySelector('[type=submit]');b.disabled=true;try{await rpc(db,'create',{title:f.get('title'),description:f.get('description'),due_on:f.get('due_on'),assignees});form.reset();panel.querySelector('[data-extra-people]').replaceChildren();await refresh();tab='track';draw();status.textContent='Görevler ayrı ayrı gönderildi.';void syncControlBanner(db,true);}catch(e){status.textContent=e.message;}finally{busy=false;b.disabled=false;}};
  panel.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{form.elements.title.value=b.dataset.template;form.scrollIntoView({block:'start'});form.elements.title.focus({preventScroll:true});});
  }
  content.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw();});
