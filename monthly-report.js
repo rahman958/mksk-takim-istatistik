@@ -366,6 +366,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     month.onchange=()=>{allSeason=false;render();};allButton.onclick=()=>{allSeason=true;render();};
     if(picker)picker.onchange=()=>{picker.dataset.userChosen='1';render();};
     body.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{view=button.dataset.view;section=view==='team'?'overview':'all';render();});
+    dialog.append(reportPalette);
     render();
   }catch(error){status.textContent='Rapor açılamadı. '+error.message;}
 }
