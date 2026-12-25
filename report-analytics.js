@@ -1,4 +1,4 @@
-import {scoutingReports} from './scouting-reports.js?v=20261224-scout-1';
+import {scoutingReports} from './scouting-reports.js?v=20261226-special-1';
 import {performanceCards} from './performance-cards.js?v=20261224-performance-1';
 const n=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
 const e=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

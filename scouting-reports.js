@@ -37,7 +37,7 @@ export function scoutingReports(games,players,opts={}){
  const opp=card('opponents','MAÇ ÖNCESİ RAKİP DOSYASI','<p>Kaydedilen rakip adına göre geçmiş sonuçlar ve oyuncu katkıları.</p>'+
  (oppRows.length?tab(['Rakip','Maç','G','B','M','Toplam skor'],oppRows):'<p>Rakip kaydı yok.</p>')+
  [...opponents].map(([name,rs])=>{const stats=players.map(p=>{const es=rs.map(g=>entry(g,p.id)).filter(Boolean);const sum=k=>es.length&&es.every(v=>num(v[k])!==null)?es.reduce((s,v)=>s+num(v[k]),0):null;return [p.full_name,es.length,sum('goals'),sum('assists'),mean(es.map(v=>num(v.points)).filter(v=>v!==null&&v>=0&&v<=10))];}).filter(r=>r[1]>0);return '<details><summary>'+esc(name)+' · oyuncu katkıları</summary>'+tab(['Oyuncu','Maç','Gol','Asist','Ort. puan'],stats.map(r=>[r[0],r[1],fmt(r[2]),fmt(r[3]),fmt(r[4])]))+'</details>';}).join(''));
- return chemistry+lineup+dep+goal+opp;
+ return chemistry+lineup+dep+(opts.specialGoalLinks?'':goal)+opp;
 }
 function updateSelection(root,games,players,all){
  const lineup=root.querySelector('[data-scout-player=lineup]'),dep=root.querySelector('[data-scout-player=dependency]');
@@ -49,7 +49,7 @@ function updateSelection(root,games,players,all){
  root.querySelector('[data-scout-output=dependency]').innerHTML=tab(['Durum','Skorlu maç','G','B','M','Galibiyet'],[['Oynadı',...result(withP)],['Doğrulanmış yok',...result(without)]])+'<p>'+Math.max(0,games.length-withP.length-without.length)+' maçta katılım belirsiz.</p>';
  }
 }
-function openLinks(games,players,links,save){
+export function openLinks(games,players,links,save){
  const dialog=document.createElement('dialog');dialog.className='scout-editor';dialog.innerHTML='<header><h2>GOL / ASİST EŞLEŞTİR</h2><button type="button" data-close>Kapat ×</button></header><p>Maçı seçip golcü ve asistçiyi eşleştir. Aynı ikilinin kaç gol ürettiğini yaz.</p><label>Maç<select data-match></select></label><div data-rows></div><button type="button" data-add>+ Eşleşme ekle</button><button type="button" data-save>Kaydet</button><p role="status"></p>';
  const select=dialog.querySelector('[data-match]'),rows=dialog.querySelector('[data-rows]'),status=dialog.querySelector('[role=status]');
  const sorted=games.slice().sort((a,b)=>String(b.match_date).localeCompare(String(a.match_date)));
