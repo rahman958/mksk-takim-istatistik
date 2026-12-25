@@ -289,7 +289,34 @@ async function saveJoinWindowField(form,id){
  var r=await supabase.rpc('club_join_window',{p_action:'set',p_player:id,p_season:selectedSeason,p_first:field.value?Number(field.value):null});
  if(r.error)return r.error;field.dataset.initial=field.value;return null;
 }
-function setupNewPlayerDates(){var f=el('add-player-form');if(f.querySelector('[name=birth_date]'))return;var fields=document.createElement('div');fields.innerHTML=clubDateFields({});fields.querySelector('[name=team_left_on]').closest('label').remove();f.querySelector('button').before(fields);}
+var transferJoinPreviewRequest=0;
+async function updateTransferJoinPreview(){
+ const form=el('add-player-form'),field=form?.querySelector('[name=joined_at]'),note=form?.querySelector('[data-transfer-join-preview]');
+ if(!field||!note)return;
+ const request=++transferJoinPreviewRequest,date=field.value,season=selectedSeason;
+ const year=form.querySelector('[name=join_year]')?.closest('label');if(year)year.hidden=!!date;
+ if(!date){note.textContent='Otomatik maç hesabı için takıma giriş tarihini seç.';return;}
+ note.textContent='İlk sayılacak maç hesaplanıyor…';
+ try{
+  const r=await supabase.rpc('club_transfer_join_preview',{p_date:date,p_season:season});if(r.error)throw r.error;
+  if(request!==transferJoinPreviewRequest||!note.isConnected)return;
+  const v=r.data||{};
+  note.textContent=v.ready?(v.first_match==null?'Bu tarih seçili sezonun dışında.':'Otomatik · İlk sayılacak maç: '+v.first_match+'. maç · Girişten sonraki takım maçı: '+v.eligible):'Otomatik hesap için sezonun tarihli maç kayıtları tamamlanmalı. Giriş tarihi kaydedilebilir.';
+ }catch(e){if(request===transferJoinPreviewRequest)note.textContent='Maç hesabı şu an yüklenemedi. Giriş tarihi kaydedildiğinde sistem yeniden hesaplar.';}
+}
+function setupNewPlayerDates(){
+ const f=el('add-player-form');if(!f||f.querySelector('[data-transfer-join-preview]'))return;
+ let fields=f.querySelector('[name=birth_date]')?.closest('.club-info-fields');
+ if(!fields){fields=document.createElement('div');fields.innerHTML=clubDateFields({});f.querySelector('button').before(fields);}
+ fields.querySelector('[name=team_left_on]')?.closest('label')?.remove();
+ const manual=fields.querySelector('[name=join_first_match]');if(manual){const label=manual.closest('label'),help=label.nextElementSibling;label.remove();if(help?.tagName==='SMALL')help.remove();}
+ const joined=fields.querySelector('[name=joined_at]');if(!joined)return;
+ joined.value=joined.value||clubToday();joined.defaultValue=joined.value;
+ const note=document.createElement('p');note.dataset.transferJoinPreview='1';note.setAttribute('role','status');note.style.cssText='padding:10px 12px;border-left:4px solid #087f83;border-radius:8px;background:#e3f5f5;color:#174c63;font-size:14px;line-height:1.45';
+ joined.closest('label').after(note);joined.addEventListener('change',()=>void updateTransferJoinPreview());
+ f.addEventListener('reset',()=>setTimeout(()=>void updateTransferJoinPreview(),0));
+ void updateTransferJoinPreview();
+}
 function freeJerseyNumbers(players){
  const used=new Set(players.filter(clubActive).map(player=>Number(player.jersey_number)));
  return Array.from({length:99},(_,index)=>index+1).filter(number=>!used.has(number));
@@ -992,6 +1019,7 @@ function openTransferEntry(){
  if(!staffCan('roster'))return;
  const area=el('add-player-area');
  if(!area){if(el('admin-message'))el('admin-message').textContent='Transfer formu hazırlanıyor. Birkaç saniye sonra tekrar aç.';return;}
+ setupNewPlayerDates();void updateTransferJoinPreview();
  sectionScrollCleanup();installCenteredStyle();
  return openCenteredSection({id:'transfer-center',title:'TRANSFER GİRİŞİ',nodes:[area],root:el('admin-view')||document.body,isAllowed:()=>staffCan('roster')});
 }
