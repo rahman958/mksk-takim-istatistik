@@ -1,5 +1,5 @@
 import {mountMatchText} from './match-text.js?v=20261130-match-text-1';
-import {auditMatchData} from './match-data-audit.js?v=20261126-simplify-1';
+import {auditMatchData} from './match-data-audit.js?v=20261225-full-audit-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 /* Match-card centre: one clear place to add, inspect and remove match cards. */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,7 +39,7 @@ style.textContent+=`.mcc-text-import{margin:0 0 16px;padding:12px;border:1px sol
 }
 async function loadData(){
   const [players,cards,record]=await Promise.all([
-    db().from('players').select('id,full_name,jersey_number,position,player_season_stats(season,matches,goals,assists,man_of_match)').is('archived_at',null).eq('access_disabled',false).is('team_left_on',null).order('full_name'),
+    db().from('players').select('id,full_name,jersey_number,position,joined_at,team_left_on,player_season_stats(season,matches,goals,assists,man_of_match,goals_conceded)').is('archived_at',null).eq('access_disabled',false).is('team_left_on',null).order('full_name'),
     db().from('club_match_entries').select('id,match_date,match_time,opponent,our_score,opponent_score,player_entries,count_team_match,created_at').eq('season',season()).is('cancelled_at',null).order('match_date',{ascending:false}).order('created_at',{ascending:false}),
     db().rpc('club_dashboard_totals',{p_season:season()})
   ]);
@@ -208,9 +208,11 @@ function showDetail(card,notice){
 
 function renderAudit(cards){
  let root=cardDialog.querySelector('.mcc-audit');if(!root){root=document.createElement('details');root.className='mcc-audit';cardDialog.querySelector('.mcc-tabs').after(root);}
- const report=auditMatchData(cards,people,season()),count=report.scores.length+report.players.length;
- root.innerHTML='<summary>VERİ KONTROLÜ · '+(count?report.players.length+' oyuncu · '+report.scores.length+' maç incelenmeli':'Kayıtlar eşleşiyor')+'</summary><p>Maç kartı eksik girilmiş veya sezon toplamı geçmişten elle girilmiş olabilir. Farklar kendiliğinden silinmez.</p>'+
+ const report=auditMatchData(cards,people,season()),count=report.scores.length+report.players.length+report.unrated.length+report.outside.length;
+ root.innerHTML='<summary>VERİ KONTROLÜ · '+(count?report.players.length+' oyuncu · '+(report.scores.length+report.unrated.length+report.outside.length)+' maç uyarısı':'Kayıtlar eşleşiyor')+'</summary><p>Maç kartı eksik girilmiş veya sezon toplamı geçmişten elle girilmiş olabilir. Farklar kendiliğinden silinmez.</p>'+
  report.scores.map(({card,goals,gap})=>'<article><strong>'+esc(fmtDate(card.match_date))+' · '+esc(card.opponent)+'</strong><p>Skor '+card.our_score+' · Oyunculara yazılan gol '+goals+' · '+Math.abs(gap)+(gap>0?' gol eksik':' gol fazla')+'</p><button type="button" data-audit-match="'+esc(card.id)+'">BU MAÇI DÜZENLE</button></article>').join('')+
+ report.unrated.map(({card,names})=>'<article><strong>'+esc(fmtDate(card.match_date))+' · '+esc(card.opponent)+'</strong><p>Puanı eksik: '+esc(names.join(', '))+'</p><button type="button" data-audit-match="'+esc(card.id)+'">BU MAÇI DÜZENLE</button></article>').join('')+
+ report.outside.map(({card,player})=>'<article><strong>'+esc(player.full_name)+' · '+esc(fmtDate(card.match_date))+'</strong><p>Maç tarihi takım üyeliği dışında. Giriş/çıkış tarihini ve maç kaydını kontrol et.</p><button type="button" data-audit-match="'+esc(card.id)+'">BU MAÇI DÜZENLE</button></article>').join('')+
  report.players.map(({player,fields,played})=>'<article><strong>'+esc(player.full_name)+'</strong><p>'+fields.map(f=>esc(f.label)+': sezon <b>'+f.season+'</b> / maç kartları <b>'+f.cards+'</b>').join(' · ')+'</p><button type="button" data-audit-player="'+esc(player.id)+'">OYUNCU KARTINI AÇ</button><details><summary>İLGİLİ MAÇLAR · '+played.length+'</summary>'+played.map(card=>'<button type="button" data-audit-match="'+esc(card.id)+'">'+esc(fmtDate(card.match_date))+' · '+esc(card.opponent)+'</button>').join('')+'</details></article>').join('');
  root.querySelectorAll('[data-audit-match]').forEach(b=>b.onclick=()=>{const card=cards.find(c=>c.id===b.dataset.auditMatch);if(card)showDetail(card);});
  root.querySelectorAll('[data-audit-player]').forEach(b=>b.onclick=()=>entryConfig.openPlayer?.(b.dataset.auditPlayer));
