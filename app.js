@@ -773,7 +773,37 @@ function updatePlayerMailBadge(count){
 }
 function openImportantDelivery(list){if(window.MKSK_PLAYER_PREVIEW||el('player-view')?.classList.contains('hidden'))return;var d=el('important-delivery-dialog'),m=(list||[])[0];if(!m){if(d?.open)d.close();return;}if(d?.open&&d.dataset.message===m.id)return;if(!d){d=document.createElement('dialog');d.id='important-delivery-dialog';d.className='important-delivery-dialog';d.setAttribute('aria-labelledby','important-delivery-title');d.setAttribute('aria-describedby','important-delivery-body');document.body.appendChild(d);}if(d.open)d.close();d.dataset.message=m.id;d.innerHTML='<p class="important-kicker">MKSK YÖNETİMİNDEN</p><h2 id="important-delivery-title" tabindex="-1">ÖNEMLİ MESAJ</h2><p id="important-delivery-body"></p><p class="important-date"></p><p class="important-feedback" role="status"></p><div class="important-actions"><button type="button" class="important-ack">OKUDUM</button></div><small>Bu mesaj OKUDUM diyene kadar ekranda kalır.</small>';d.querySelector('#important-delivery-body').textContent=m.body;d.querySelector('.important-date').textContent=new Date(m.created_at).toLocaleString('tr-TR');d.oncancel=e=>e.preventDefault();d.querySelector('.important-ack').onclick=async()=>{d.querySelectorAll('button').forEach(b=>b.disabled=true);try{var r=await supabase.rpc('club_message_delivery',{p_action:'ack',p_message:m.id});if(r.error)throw r.error;d.close();await playerNoticeRefresh(true);}catch(e){d.querySelector('.important-feedback').textContent='Okundu bilgisi kaydedilemedi: '+e.message;d.querySelectorAll('button').forEach(b=>b.disabled=false);}};d.showModal();d.querySelector('h2').focus({preventScroll:true});}
 function unifiedPlayerMessages(){var nav=el('player-nav'),inbox=el('player-manager-messages'),send=el('player-message-box');if(!nav||!send)return;nav.querySelector('[data-player-page=message]')?.setAttribute('hidden','');var native=nav.querySelector('[data-player-page=manager_messages]');if(native)native.textContent='MESAJLARIM';var center=el('unified-player-message-center');if(!center){center=document.createElement('section');center.id='unified-player-message-center';center.className='card unified-message-center';center.innerHTML='<h3>MESAJLARIM</h3><nav class="message-center-tabs" aria-label="Mesaj kutusu"><button type="button" data-player-mail-tab="in">GELEN KUTUSU</button><button type="button" data-player-mail-tab="out">YÖNETİME YAZ</button><button type="button" data-player-mail-tab="sent">GÖNDERDİKLERİM</button></nav>';el('player-view').appendChild(center);center.querySelectorAll('[data-player-mail-tab]').forEach(b=>b.onclick=()=>{unifiedPlayerTab=b.dataset.playerMailTab;unifiedPlayerMessages();if(unifiedPlayerTab==='sent'){if(window.MKSK_PLAYER_PREVIEW)send.querySelector('.sent-messages').textContent='Özel mesajlar oyuncu önizlemesinde gösterilmez.';else void send.refreshHistory?.();}});}if(inbox){inbox.classList.add('unified-mail-pane');center.appendChild(inbox);}send.classList.add('unified-mail-pane');center.appendChild(send);var active=playerDashboardPage==='manager_messages';center.hidden=!active;nav.classList.toggle('unified-message-nav',active);if(inbox)inbox.hidden=!active||unifiedPlayerTab!=='in';send.hidden=!active||unifiedPlayerTab==='in';send.querySelector('h3').hidden=unifiedPlayerTab!=='out';send.querySelector('h3 + p').hidden=unifiedPlayerTab!=='out';send.querySelector('form').hidden=unifiedPlayerTab!=='out';send.querySelector('.sent-messages-panel').hidden=unifiedPlayerTab!=='sent';center.querySelectorAll('[data-player-mail-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.playerMailTab===unifiedPlayerTab)));}
-function unifiedAdminMessages(){var host=el('admin-inbox'),area=host?.querySelector('.cm-message-body'),single=area?.querySelector('.cm-compose'),bulk=host?.querySelector('.broadcast-box');if(!area||!single||area.querySelector('.admin-message-center-tabs'))return;var tabs=document.createElement('nav');tabs.className='message-center-tabs admin-message-center-tabs';tabs.setAttribute('aria-label','Yönetici mesaj merkezi');tabs.innerHTML='<button type="button" data-admin-mail-tab="list">GELEN / GÖNDERİLEN</button><button type="button" data-admin-mail-tab="single">OYUNCUYA MESAJ</button><button type="button" data-admin-mail-tab="bulk">TOPLU MESAJ</button>';area.prepend(tabs);var list=document.createElement('div');list.className='unified-mail-pane';area.appendChild(list);[area.querySelector('.awards-filters'),area.querySelector('.cm-mail-refresh')?.closest('.awards-actions'),area.querySelector('.cm-mail-count'),area.querySelector('.cm-mail-list')].filter(Boolean).forEach(n=>list.appendChild(n));single.classList.add('unified-mail-pane');if(bulk){bulk.classList.add('unified-mail-pane');bulk.open=true;bulk.querySelector('summary').hidden=true;}function choose(key){list.hidden=key!=='list';single.hidden=key!=='single';if(bulk)bulk.hidden=key!=='bulk';tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.adminMailTab===key)));}tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.adminMailTab));area.addEventListener('click',e=>{if(e.target.closest('[data-mail-action=reply]'))choose('single');},true);choose(single.elements.player.value?'single':'list');var h=area.querySelector('h3');if(h)h.textContent='MESAJ MERKEZİ';}
+function unifiedAdminMessages(){
+  const host=el('admin-inbox'),area=host?.querySelector('.cm-message-body'),single=area?.querySelector('.cm-compose'),bulk=host?.querySelector('.broadcast-box');
+  if(!area||!single||area.querySelector('.admin-message-center-tabs'))return;
+  const mailbox=area.querySelector('.cm-mailbox'),filters=area.querySelector('.awards-filters');
+  if(!mailbox||!filters)return;
+  const tabs=document.createElement('nav');tabs.className='message-center-tabs admin-message-center-tabs';tabs.setAttribute('aria-label','Mesaj merkezi');
+  const defs=[['in','GELEN'],['out','GÖNDERİLEN'],['single','YENİ MESAJ']];
+  if(bulk)defs.push(['bulk','TOPLU MESAJ']);
+  tabs.innerHTML=defs.map(([key,label])=>'<button type="button" data-admin-mail-tab="'+key+'">'+label+'</button>').join('');
+  const heading=area.querySelector('h3');if(heading)heading.after(tabs);else area.prepend(tabs);
+  const list=document.createElement('div');list.className='unified-mail-pane cm-admin-list-pane';area.appendChild(list);
+  const search=filters.querySelector('.cm-mail-search')?.closest('label');
+  if(search){search.classList.add('cm-primary-search');list.appendChild(search);}
+  const advanced=document.createElement('details');advanced.className='cm-advanced-filters';
+  const summary=document.createElement('summary');summary.textContent='FİLTRELER';advanced.appendChild(summary);
+  mailbox.closest('label').hidden=true;
+  advanced.appendChild(filters);list.appendChild(advanced);
+  [area.querySelector('.cm-mail-refresh')?.closest('.awards-actions'),area.querySelector('.cm-mail-count'),area.querySelector('.cm-mail-list')].filter(Boolean).forEach(n=>list.appendChild(n));
+  single.classList.add('unified-mail-pane');
+  if(bulk){bulk.classList.add('unified-mail-pane');bulk.open=true;const summary=bulk.querySelector('summary');if(summary)summary.hidden=true;}
+  const choose=key=>{
+    const isList=key==='in'||key==='out';
+    if(isList&&mailbox.value!==key){mailbox.value=key;mailbox.dispatchEvent(new Event('change',{bubbles:true}));}
+    list.hidden=!isList;single.hidden=key!=='single';if(bulk)bulk.hidden=key!=='bulk';
+    tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.adminMailTab===key)));
+  };
+  tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>choose(b.dataset.adminMailTab));
+  area.addEventListener('click',e=>{if(e.target.closest('[data-mail-action=reply]'))choose('single');},true);
+  choose(single.elements.player.value?'single':'in');
+  const h=area.querySelector('h3');if(h)h.textContent='MESAJ MERKEZİ';
+}
 var unifiedPageBase=setPlayerPage;setPlayerPage=function(page){if(page==='message'){page='manager_messages';unifiedPlayerTab='out';}else if(page==='manager_messages')unifiedPlayerTab='in';unifiedPageBase(page);unifiedPlayerMessages();};
 var unifiedShellBase=simplePlayerShell;simplePlayerShell=function(){unifiedShellBase();unifiedPlayerMessages();};
 var unifiedNativeBase=simpleNative;simpleNative=function(admin){return unifiedNativeBase(admin).filter(b=>admin||b.dataset.playerPage!=='message');};
@@ -2532,4 +2562,34 @@ const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defenseP
  @media(max-width:480px){#simple-admin-menu.mksk-organized-menu{padding:8px!important}#simple-admin-menu.mksk-organized-menu .sectioned-menu-item{padding:9px!important;gap:8px}#simple-admin-menu.mksk-organized-menu .sectioned-menu-item strong{font-size:13px!important}}
  `;
  document.head.appendChild(style);
+}
+
+/* Message centre layout */
+{
+ const s=document.createElement('style');
+ s.textContent=`
+ #admin-inbox .cm-message-body,#unified-player-message-center{min-width:0;box-sizing:border-box}
+ #admin-inbox .message-center-tabs,#unified-player-message-center .message-center-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0 16px}
+ #unified-player-message-center .message-center-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #admin-inbox .message-center-tabs button,#unified-player-message-center .message-center-tabs button{min-width:0!important;padding:9px 5px!important;font-size:12px!important;line-height:1.35!important;border-radius:10px;overflow-wrap:normal}
+ #admin-inbox .cm-admin-list-pane{display:grid;gap:10px;min-width:0}
+ #admin-inbox .cm-advanced-filters{border:1px solid #a9bdcf;border-radius:12px;padding:10px 12px;margin:0;background:#eef4fa;color:#173a57}
+ #admin-inbox .cm-advanced-filters>summary{font-size:13px;font-weight:700;cursor:pointer;min-height:26px}
+ #admin-inbox .cm-advanced-filters .awards-filters{margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px}
+ #admin-inbox .cm-primary-search,#admin-inbox .cm-advanced-filters label{min-width:0;margin:0}
+ #admin-inbox .cm-primary-search input,#admin-inbox .cm-advanced-filters select{width:100%;min-width:0;box-sizing:border-box}
+ #admin-inbox .cm-mail-card{margin:0;padding:14px!important;border-radius:13px;border-left:4px solid #288791;min-width:0;overflow-wrap:anywhere}
+ #admin-inbox .cm-mail-list{display:grid;gap:10px;min-width:0}
+ #admin-inbox .cm-mail-card h4{margin:0 0 4px;font-size:16px!important}
+ #admin-inbox .cm-mail-card small{font-size:11px!important}
+ #admin-inbox .cm-message-text{font-size:15px!important;line-height:1.55!important;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+ #admin-inbox .cm-compose,#unified-player-message-center .cm-compose{padding:14px!important;margin:8px 0!important;border-radius:14px}
+ #admin-inbox .unified-mail-pane[hidden],#admin-inbox .cm-advanced-filters label[hidden]{display:none!important}
+ html[data-theme=dark] #admin-inbox .cm-advanced-filters{background:#24314c;color:#f2f5ff;border-color:#8490b3}
+ @media(max-width:520px){
+ #admin-inbox .message-center-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #admin-inbox .cm-mail-card .awards-actions{display:flex;flex-wrap:wrap;gap:6px}
+ #admin-inbox .cm-mail-card .awards-actions button{width:auto!important;flex:1 1 auto}
+ }
+ `;document.head.appendChild(s);
 }
