@@ -90,7 +90,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     
     status.textContent='';
     body.innerHTML='<div class="report-period-controls" aria-label="Rapor dönemi"><button type="button" data-season-all aria-pressed="false">SEZON GENELİ</button><button type="button" data-month-mode aria-pressed="false">AY SEÇ</button><label data-month-picker hidden>Rapor ayı <select data-month></select></label></div><p>'+esc(season)+' · Rapor dönemi</p>'+
-      (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="group">Oyuncu Raporu</button> <button type="button" data-view="player">TEK OYUNCU</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
+      (player?'':'<nav aria-label="Rapor türü"><button type="button" data-view="team">Takım Özeti</button> <button type="button" data-view="group">Oyuncu Raporu</button> <button type="button" data-view="player">TEK OYUNCU</button><button type="button" data-special-shortcut>ÖZEL ANALİZLER</button></nav><label data-player-label>Oyuncu <select data-player></select></label>')+
       '<div data-report aria-live="polite"></div>';
     const month=body.querySelector('[data-month]'),picker=body.querySelector('[data-player]'),out=body.querySelector('[data-report]');
     let allPlayers=players.slice(),selection=null;
@@ -250,7 +250,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
        reportCard('Sezonun Bütün Oyuncu Maçları',played.length?table(['Tarih','Rakip','Gol','Asist','Puan','Maçın adamı',...(chosen.keeper?['Yediği gol']:[])],played.map(g=>[formatDate(g.match_date),g.opponent,display(number(g.goals)),display(number(g.assists)),display(number(g.points)),award(g.man_of_match)>0?'Evet':'—',...(chosen.keeper?[display(number(g.goals_conceded))]:[])])):'<p>Kayıtlı oyuncu maç kartı yok.</p>');
     }
 
-    let section='all';
+    let section='overview',specialChoice=0;
     const sectionNames={special:'ÖZEL ANALİZLER',overview:'GENEL ÖZET',contribution:'KATKI DAĞILIMI',stability:'İSTİKRAR',keeper:'KALECİLER',results:'GALİBİYET / MAĞLUBİYET',partners:'BİRLİKTE OYNAMA',comeback:'GERİ DÖNÜŞ',players:'OYUNCULAR',performance:'PERFORMANS KARNESİ',chemistry:'UYUM HARİTASI',alternatives:'ALTERNATİF KADRO',dependency:'KADROYA BAĞIMLILIK',goal_links:'GOL / ASİST ORTAKLIĞI',opponents:'RAKİP DOSYASI',all:'TÜMÜNÜ GÖSTER'};
     const sections=document.createElement('nav');sections.className='report-section-tabs';sections.setAttribute('aria-label','Rapor bölümleri');out.before(sections);
     const sectionStyle=document.createElement('style');sectionStyle.textContent='.monthly-report .report-section-tabs{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin:16px 0!important;width:100%;box-sizing:border-box}.monthly-report .report-section-tabs button{display:block!important;width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:13px 16px!important;background:#e8eff8!important;color:#173957!important;-webkit-text-fill-color:#173957!important;border:1px solid #a9bfd5!important;border-radius:10px!important;font-size:16px!important;font-weight:750!important;line-height:1.4!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere}.monthly-report .report-section-tabs button[aria-pressed=true]{background:#245578!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#245578!important;box-shadow:inset 5px 0 #8ed5e6}.monthly-report .report-section-tabs button:focus-visible{outline:3px solid #277eb2;outline-offset:2px}[data-report-section][hidden]{display:none!important}.monthly-report button[data-view=team]{background:#1763a3!important;border:2px solid #1763a3!important}.monthly-report button[data-view=player]{background:#7142a3!important;border:2px solid #7142a3!important}.monthly-report button[data-season-all]{background:#08766f!important;border:2px solid #08766f!important}.monthly-report button[data-view],.monthly-report button[data-season-all]{color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:48px!important;font-weight:800!important;white-space:normal!important}.monthly-report button[data-view][aria-pressed=true],.monthly-report button[data-season-all][aria-pressed=true]{outline:3px solid #193958!important;outline-offset:3px;box-shadow:inset 0 -4px #ffffff77!important}.monthly-report .report-active-scope{padding:12px 14px!important;border:1px solid #91b7cc;border-radius:10px;background:#e3f2f5;color:#153e55!important;-webkit-text-fill-color:#153e55!important;font-weight:800!important}.monthly-report .report-section-scope{font-size:13px!important;line-height:1.5!important;color:#3b546d!important;-webkit-text-fill-color:#3b546d!important;font-weight:700!important;margin:8px 0!important}';dialog.append(sectionStyle);
@@ -259,12 +259,59 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     sectionStyle.textContent+=' .monthly-report [data-group-player]{padding:8px 10px!important;margin:5px 0!important;border-radius:9px!important}.monthly-report [data-group-player]>summary,.monthly-report .monthly-card h4,.monthly-report [data-group-player] h4{font-size:14px!important;line-height:1.35!important;font-weight:650!important;overflow-wrap:anywhere}.monthly-report .ra-scroll td,.monthly-report .ra-scroll th{font-size:12px!important;padding:6px 5px!important}.monthly-report .player-multi:not([open]){padding:9px 12px!important;margin:7px 0!important}.monthly-report .player-multi .pm-list{max-height:135px!important}';
     sectionStyle.textContent+=' .monthly-report .group-player-caption{font-size:13px!important;font-weight:750!important;margin:8px 0!important}.monthly-report [data-group-player]>summary{display:flex!important;align-items:center;gap:6px;list-style:none;cursor:pointer}.monthly-report [data-group-player]>summary::-webkit-details-marker{display:none}.monthly-report [data-group-player]>summary span{flex:1;min-width:0}.monthly-report [data-group-player]>summary small{font-size:11px!important;font-weight:600;white-space:normal;text-align:right;color:#365975}.monthly-report [data-group-player]>summary::after{content:"›";font-size:19px;line-height:1}.monthly-report [data-group-player][open]>summary::after{transform:rotate(90deg)}';
     sectionStyle.textContent+=` .monthly-report .ra-card > h3,.monthly-report .ra-card > h4,.monthly-report .ra-card > summary,.monthly-report .report-player-heading,.monthly-report .report-player-browser > h3{background:#17476b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-radius:8px!important;padding:10px 12px!important;line-height:1.35!important;font-size:15px!important;overflow-wrap:anywhere}.monthly-report .ra-analysis .ra-card:nth-of-type(3n+2) > h3,.monthly-report .ra-analysis .ra-card:nth-of-type(3n+2) > summary{background:#08766f!important}.monthly-report .ra-analysis .ra-card:nth-of-type(3n) > h3,.monthly-report .ra-analysis .ra-card:nth-of-type(3n) > summary{background:#36547c!important}.monthly-report .report-player-list{display:grid;gap:6px}.monthly-report .report-player-list button{display:flex!important;justify-content:space-between;align-items:center;gap:8px;width:100%;min-width:0;padding:9px 10px!important;font-size:14px!important;text-align:left;background:#e7f1f7!important;color:#173957!important;-webkit-text-fill-color:#173957!important;border:1px solid #a9bfd5!important;border-radius:8px!important;white-space:normal!important}.monthly-report .report-player-list button span{min-width:0;overflow-wrap:anywhere}.monthly-report .report-player-list small{font-size:11px!important;text-align:right}.monthly-report .report-player-nav{display:grid;gap:8px;padding:8px 0}.monthly-report .report-player-nav label,.monthly-report .report-player-nav select{display:block;width:100%;box-sizing:border-box}.monthly-report .report-player-nav button{font-size:13px!important;padding:8px 10px!important;min-height:36px!important}.monthly-report .report-player-browser{scroll-margin-top:12px} `;
+    function organizeSpecial(){
+      const cards=[...out.children].filter(node=>node.dataset.scoutSection==='special');
+      if(!cards.length)return;
+      const hub=document.createElement('section');hub.className='report-special-hub';hub.dataset.scoutSection='special';
+      hub.innerHTML='<header><h3>Özel Analizler</h3><p>İncelemek istediğin başlığı seç.</p></header><div class="special-hub-nav" aria-label="Özel analiz başlıkları"></div><div class="special-hub-panels"></div>';
+      cards[0].before(hub);
+      const nav=hub.querySelector('.special-hub-nav'),panels=hub.querySelector('.special-hub-panels');
+      const buttons=[];
+      const select=index=>{
+        specialChoice=index;
+        cards.forEach((card,i)=>{card.hidden=i!==index;card.open=i===index;});
+        buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      };
+      cards.forEach((card,i)=>{
+        const summary=card.querySelector(':scope > summary'),label=summary?.textContent.trim()||'Analiz '+(i+1);
+        const button=document.createElement('button');button.type='button';button.textContent=label;
+        const id=titleId+'-special-'+i;card.id=id;button.setAttribute('aria-controls',id);
+        const title=document.createElement('h4');title.className='special-hub-title';title.textContent=label;summary?.after(title);
+        button.onclick=()=>select(i);buttons.push(button);nav.append(button);panels.append(card);
+      });
+      select(Math.min(specialChoice,cards.length-1));
+    }
+    if(!player){
+      const shortcut=body.querySelector('[data-special-shortcut]');
+      shortcut.onclick=()=>{
+        view='team';allSeason=true;section='special';render();
+        const hub=out.querySelector('.report-special-hub');
+        if(hub&&!hub.hidden)hub.scrollIntoView({block:'start',behavior:'smooth'});
+      };
+      const style=document.createElement('style');style.textContent=`
+        .monthly-report [data-special-shortcut]{background:#08766f!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #075f60!important;font-size:13px!important;padding:9px 12px!important;min-height:40px!important}
+        .monthly-report .report-special-hub{min-width:0;max-width:100%;box-sizing:border-box;background:#f0f6f9;border:1px solid #a9c4d1;border-radius:12px;padding:10px;scroll-margin-top:10px}
+        .report-special-hub header h3{font-size:16px!important;line-height:1.3;margin:0!important;color:#183c59!important}
+        .report-special-hub header p{font-size:12px!important;margin:4px 0 8px!important}
+        .special-hub-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 12px}
+        .monthly-report .special-hub-nav button{width:100%!important;min-width:0!important;min-height:36px!important;margin:0!important;padding:6px 8px!important;border:1px solid #adc6d3!important;border-radius:8px!important;background:#e4eef4!important;color:#21435d!important;-webkit-text-fill-color:#21435d!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important;white-space:normal!important;overflow-wrap:anywhere;text-align:left}
+        .monthly-report .special-hub-nav button[aria-pressed=true]{background:#176d78!important;color:white!important;-webkit-text-fill-color:white!important;border-color:#176d78!important}
+        .special-hub-panels>details{margin:0!important;padding:8px!important;min-width:0;max-width:100%;box-sizing:border-box}
+        .special-hub-panels>details[hidden]{display:none!important}
+        .special-hub-panels>details>summary{display:none!important}
+        .special-hub-title{font-size:14px!important;line-height:1.35!important;margin:3px 0 8px!important;overflow-wrap:anywhere}
+        .monthly-report .report-special-hub[hidden]{display:none!important}
+        @media(min-width:600px){.special-hub-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      `;document.head.append(style);
+    }
     function render(){
       body.querySelector('[data-month-picker]').hidden=allSeason;body.querySelector('[data-month-mode]').setAttribute('aria-pressed',String(!allSeason));
       renderContent();
+      if(view==='team'&&allSeason&&!player)organizeSpecial();
       if(view==='team'&&allSeason&&!player)bindSpecial(out,{players:allPlayers,games,goalLinks,special,canEdit:canEditGoalLinks,save:canEditGoalLinks?async(id,links)=>{await saveGoalLinks(id,links);await refresh.onclick();}:null});
       if(view==='team')bindScouting(out,{games:allSeason?games:games.filter(g=>monthKey(g)===month.value),players,allPlayers,goalLinks,save:canEditGoalLinks?async(id,links)=>{await saveGoalLinks(id,links);await refresh.onclick();}:null});
       body.querySelectorAll('[data-view]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.view===view)));
+      body.querySelector('[data-special-shortcut]')?.setAttribute('aria-pressed',String(section==='special'&&view==='team'&&allSeason));
       const blocks=[...out.children].flatMap(node=>node.classList.contains('ra-analysis')?[...node.children]:[node]).filter(node=>!/^H[1-6]$/.test(node.tagName));
       for(const node of blocks){
         const title=(node.querySelector('h3,summary,h4')?.textContent||'').toLocaleUpperCase('tr-TR');
@@ -290,7 +337,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     const monthMode=body.querySelector('[data-month-mode]'),monthPicker=body.querySelector('[data-month-picker]');monthMode.disabled=!months.length;monthMode.onclick=()=>{if(!months.length)return;allSeason=false;monthPicker.hidden=false;render();};
     month.onchange=()=>{allSeason=false;render();};allButton.onclick=()=>{allSeason=true;render();};
     if(picker)picker.onchange=()=>{picker.dataset.userChosen='1';render();};
-    body.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{view=button.dataset.view;section='all';render();});
+    body.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{view=button.dataset.view;section=view==='team'?'overview':'all';render();});
     render();
   }catch(error){status.textContent='Rapor açılamadı. '+error.message;}
 }
