@@ -60,3 +60,26 @@ html body #simple-catalog .ma-settings summary:focus-visible,html body #simple-c
 html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-identity>div,
 html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-status-tags{min-width:0;max-width:100%;overflow-wrap:anywhere}
 html[data-mksk-player-list=compact] .hub-player-center .pc-card .pc-status-tags span{flex:0 1 auto}
+
+/* Readable, compact typography across app screens. Artwork and exported images stay unchanged. */
+html:root body :is(h1,h2,h3,h4){overflow-wrap:anywhere!important;white-space:normal!important;line-height:1.3!important}
+html:root body :is(h1,h2,h3,h4),
+html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) :is(h1,h2,h3,h4){letter-spacing:normal!important}
+html:root body h1,
+html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h1{font-size:clamp(20px,4.5vw,26px)!important}
+html:root body h2,
+html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h2{font-size:clamp(17px,3.8vw,21px)!important}
+html:root body h3,
+html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h3{font-size:clamp(15px,3.5vw,18px)!important}
+html:root body h4,
+html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h4{font-size:clamp(14px,3.2vw,16px)!important}
+html:root body :is(#admin-view,#player-view,dialog,.card) :is(.personal-summary strong,.season-summary strong,.pc-metrics dd,.hub-fields strong){font-size:clamp(16px,3.8vw,21px)!important;line-height:1.25!important;overflow-wrap:anywhere}
+html:root body :is(#admin-view,#player-view,dialog,.card) :is(.pc-identity h3,.pc-position,.pc-season-caption,.pc-additional dt,.pc-additional dd,.pc-metrics dt){white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important}
+html:root body :is(#admin-view,#player-view,dialog,.card) :is(.simple-catalog-list button,.easy-catalog-groups button,.pc-actions,.hub-actions button,.simple-fast-grid button){white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.35!important;min-width:0!important;max-width:100%!important}
+@media(max-width:600px){
+ html:root body h1,html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h1{font-size:20px!important}
+ html:root body h2,html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h2{font-size:17px!important}
+ html:root body h3,html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h3{font-size:15px!important}
+ html:root body h4,html:root body :is(#admin-view,#player-view,dialog,.card,.simple-menu-shell) h4{font-size:14px!important}
+ html:root body :is(#admin-view,#player-view,dialog,.card) :is(.personal-summary strong,.season-summary strong,.pc-metrics dd,.hub-fields strong){font-size:17px!important}
+}
