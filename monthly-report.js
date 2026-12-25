@@ -1,4 +1,4 @@
-import {specialAnalyses,bindSpecial} from './special-analyses.js?v=20261226-special-1';
+import {specialAnalyses,bindSpecial} from './special-analyses.js?v=20261226-advanced-1';
 import {bindScouting} from './scouting-reports.js?v=20261224-scout-1';
 import {mountPlayerSelection} from './player-selection.js?v=20261224-compact-1';
 import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261226-special-1';
@@ -231,7 +231,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
         const totals=[['Maç',total.matches??cur.matches],['Galibiyet',total.wins??cur.wins],['Beraberlik',total.draws??cur.draws],['Mağlubiyet',total.losses??cur.losses],['Atılan gol',total.goals??cur.goals],['Yenilen gol',total.conceded??cur.against]];
         const monthRows=months.map(key=>{const m=teamMonth(games.filter(g=>monthKey(g)===key));return[monthLabel(key),m.matches,m.wins,m.draws,m.losses,display(m.goals),display(m.against)];});
         out.innerHTML=heading+'<dl class="monthly-totals">'+totals.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+display(value)+'</dd></div>').join('')+'</dl>'+note+
-          specialAnalyses({season,players:allPlayers,games,goalLinks,special})+managementAnalytics(games,[],players,shareMetric,{history:games,month:null,overview,allPlayers,goalLinks,canEdit:canEditGoalLinks,specialGoalLinks:true})+
+          specialAnalyses({season,players:allPlayers,games,goalLinks,special,overview})+managementAnalytics(games,[],players,shareMetric,{history:games,month:null,overview,allPlayers,goalLinks,canEdit:canEditGoalLinks,specialGoalLinks:true})+
           reportCard('Ay Ay Takım Durumu',monthRows.length?table(['Ay','Kayıtlı maç','G','B','M','Gol','Yenilen'],monthRows):'<p>Aylık maç kartı yok.</p>')+
           reportCard('Sezonun Bütün Maçları',games.length?table(['Tarih','Rakip','Skor'],games.map(g=>[formatDate(g.match_date),g.opponent,number(g.our_score)===null||number(g.opponent_score)===null?'—':display(number(g.our_score))+'–'+display(number(g.opponent_score))])):'<p>Maç kartı yok.</p>');
         out.querySelectorAll('[data-share-metric]').forEach(b=>b.onclick=()=>{shareMetric=b.dataset.shareMetric;render();});return;
