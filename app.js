@@ -1,3 +1,4 @@
+import {openDataControl} from './data-control.js?v=20261227-data-control-1';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
@@ -1603,6 +1604,27 @@ var openClubEmail;
   if(staffCan('roster'))addMenuButton(quick,'TRANSFER GİRİŞİ','YENİ OYUNCU EKLE','user-plus',openTransferEntry);
   if(staffCan('live_match'))addMenuButton(quick,'CANLI MAÇ TAKİBİ','GOL, ASİST VE CANLI MAÇ ÖZETİ','radio',()=>openLiveMatch({db:supabase,season:selectedSeason}));
   if(staffCan('matches')||staffCan('statistics'))addMenuButton(quick,'OYUNCU MAÇ GEÇMİŞİ','İSİM SEÇ · MAÇ, GOL, ASİST VE YENİLEN GOL','calendar-days',()=>openPlayerMatchHistory(supabase,selectedSeason));
+  if(staffState?.owner)addMenuButton(quick,'VERİ KONTROL MERKEZİ','KAYITLARI TARA · LİSTEYLE KARŞILAŞTIR','scan-search',()=>openDataControl({
+    db:supabase,season:()=>selectedSeason,can:staffCan,owner:()=>!!staffState?.owner,
+    openCorrection:(domain,row)=>{
+      if(!staffState?.owner)return;
+      const pid=row?.player_id||row?.id;
+      if(domain==='oyuncular'){if(row?.archived_at)void playerHubInstance?.openDirectory('archived');else void playerHubInstance?.dossier(pid);return;}
+      if(domain==='istatistik'){void quickEntryApp?.open(pid);return;}
+      if(domain==='maclar'){void matchCards.open('saved');return;}
+      if(domain==='mac_oyunculari'){void openPlayerMatchHistory(supabase,selectedSeason);return;}
+      if(domain==='takim'){void quickEntryApp?.open(null,'team');return;}
+      if(domain==='kadrolar'){simpleActivate(simplePick('lineup'));return;}
+      if(domain==='cezalar'||domain==='uyarilar'){simpleActivate(simplePick('penalties'));return;}
+      if(domain==='izinler'){simpleActivate(simplePick('leaves'));return;}
+      if(domain==='savunmalar'){void defenseCenter.open('admin');return;}
+      if(domain==='gorevler'){openControlList(supabase,'assign');return;}
+      if(domain==='yetkiler'){openManagerAccess();return;}
+      if(domain==='giris'||domain==='katilim'){void playerHubInstance?.dossier(pid);return;}
+      if(domain==='arsiv'){openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()});return;}
+      if(domain==='rekorlar'||domain==='raporlar'){openClubMonthlyReport();return;}
+    }
+  }));
   const reports=section(box,'RAPORLAR VE ANALİZLER','chart-column');
   if(staffCan('analytics'))addMenuButton(reports,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ','chart-column',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
