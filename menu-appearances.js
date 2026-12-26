@@ -7,18 +7,29 @@
  const choice=()=>options.some(x=>x[0]===read(key))?read(key):'original';
  const normalize=s=>String(s||'').trim().replace(/\s+/g,' ').toLocaleUpperCase('tr-TR');
  function labelOf(b){return (b.querySelector('strong')?.textContent||b.querySelector('span')?.textContent||b.textContent||'').trim().replace(/\s+/g,' ')}
- function favorites(){try{let a=JSON.parse(read(favKey)||'["OYUNCULAR","MAÇ İŞLE","GENEL RAPOR"]');return Array.isArray(a)?a:[]}catch{return []}}
+ function favorites(){try{let a=JSON.parse(read(favKey)||'["OYUNCU İŞLEMLERİ","MAÇ İŞLE","GENEL RAPOR"]');return Array.isArray(a)?a:[]}catch{return []}}
  const paths={
   people:'<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 4a4 4 0 0 1 0 8m1 2a5 5 0 0 1 4 5v1"/>',
   match:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM8 11h8m-8 4h6"/>',
   chart:'<path d="M3 3v18h18M7 16l5-6 4 3 5-8"/>',
   shield:'<path d="m12 3 9 4v6c0 4-9 9-9 9s-9-5-9-9V7z"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>',
-  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 4-5 4 5"/>'
+  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 4-5 4 5"/>',
+  transfer:'<path d="M3 8h17l-4-4m4 4-4 4M21 16H4l4-4m-4 4 4 4"/>',
+  shirt:'<path d="m8 3-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4a4 4 0 0 1-8 0z"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  compare:'<path d="M4 7h16l-4-4m4 4-4 4M20 17H4l4-4m-4 4 4 4"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18m-14 4h3m4 0h3m-10 4h3"/>',
+  edit:'<path d="m4 20 5-1L21 7l-4-4L5 15zM14 6l4 4"/>',
+  search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+  archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8m-10 4h6"/>',
+  settings:'<path d="m10 3-1 3-3 1-2-1-2 4 3 2v3l-1 2 4 3 3-2 3 1 2 2 4-3-1-3 2-3 1-2-3-4-3 1-2-3z"/><circle cx="12" cy="12" r="3"/>'
  };
- function icon(label){let k=/RAPOR|ANALİZ|İSTATİSTİK/.test(label)?'chart':/MAÇ|KADRO|TAKTİK/.test(label)?'match':/MESAJ|POSTA|İLETİŞİM/.test(label)?'mail':/GÖRSEL|PAYLAŞ/.test(label)?'image':/YÖNET|YETKİ|DİSİPLİN|CEZA/.test(label)?'shield':'people';return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[k]+'</svg>';}
-
- const colorFor=s=>/DİSİPLİN|CEZA|SAVUNMA|KURAL/.test(s)?'#a94d65':/RAPOR|ANALİZ|İSTATİSTİK|LİDER/.test(s)?'#6652ad':/MAÇ|KADRO|TAKTİK/.test(s)?'#078b89':/MESAJ|POSTA|YÖNET|YETKİ/.test(s)?'#276d9a':/GÖRSEL|PAYLAŞ/.test(s)?'#b16c26':'#167b87';
+ function icon(label){
+  let k=/ÖNİZLE|GÖRÜNÜM/.test(label)?'eye':/KARŞILAŞTIR/.test(label)?'compare':/TRANSFER/.test(label)?'transfer':/FORMA/.test(label)?'shirt':/DOĞUM|TARİH|TAKVİM/.test(label)?'calendar':/ARA|FİLTRE/.test(label)?'search':/DÜZENLE|DÜZELTME/.test(label)?'edit':/ARŞİV|YEDEK|GEÇMİŞ/.test(label)?'archive':/AYAR|YETKİ/.test(label)?'settings':/RAPOR|ANALİZ|İSTATİSTİK|LİDER/.test(label)?'chart':/MAÇ|KADRO|TAKTİK/.test(label)?'match':/MESAJ|POSTA|İLETİŞİM/.test(label)?'mail':/GÖRSEL|PAYLAŞ/.test(label)?'image':/YÖNET|DİSİPLİN|CEZA|SAVUNMA/.test(label)?'shield':'people';
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[k]+'</svg>';
+ }
+ const colorFor=s=>/TRANSFER|FORMA/.test(s)?'#087e84':/ÖNİZLE|GÖRÜNÜM|ARA|FİLTRE/.test(s)?'#2874a1':/DÜZELTME|DÜZENLE/.test(s)?'#a86b28':/DOĞUM|TARİH|TAKVİM/.test(s)?'#267b60':/KARŞILAŞTIR|RAPOR|ANALİZ|İSTATİSTİK|LİDER/.test(s)?'#6652ad':/DİSİPLİN|CEZA|SAVUNMA|KURAL/.test(s)?'#a94d65':/MAÇ|KADRO|TAKTİK/.test(s)?'#078b89':/MESAJ|POSTA|YÖNET|YETKİ/.test(s)?'#276d9a':/GÖRSEL|PAYLAŞ/.test(s)?'#b16c26':'#167b87';
  function apply(){
   document.documentElement.dataset.mkskPlayerList=read(listKey)==='original'?'original':'compact';
   const m=document.getElementById('simple-catalog');if(!m)return;
