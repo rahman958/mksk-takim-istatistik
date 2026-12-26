@@ -726,17 +726,9 @@ var filter=box.querySelector('select').value,rows=(state.payload.checklists||[])
 function checkEditor(row){var v=row||{},d=dialog(row?'MAÇ KONTROLÜNÜ DÜZENLE':'MAÇ SONRASI KONTROL EKLE','<form><label>MAÇ / KONTROL BAŞLIĞI<input name="title" maxlength="120" required value="'+safe(v.title||'')+'" placeholder="Örn. 4. hafta maçı"></label><label>MAÇ TARİHİ<input type="date" name="date" value="'+safe(v.date||today())+'" required></label><p>'+safe(v.season||selectedSeason)+' · İşaretler yalnız kişisel takip içindir.</p><button type="submit">KAYDET</button></form>');if(!d)return;d.querySelector('form').onsubmit=async e=>{e.preventDefault();var f=e.target,title=f.elements.title.value.trim();if(!title)return;var b=f.querySelector('button');b.disabled=true;try{var next=payload(),all=next.checklists||[];if(!row&&all.length>=300)throw Error('En fazla 300 kontrol listesi saklanabilir.');var x={...v,id:v.id||crypto.randomUUID(),title,date:f.elements.date.value,season:v.season||selectedSeason,items:v.items||[false,false,false],deleted:false,updated_at:new Date().toISOString()};next.checklists=row?all.map(r=>r.id===v.id?x:r):all.concat(x);await save(next);d.close();renderChecklists();}catch(e){d.querySelector('.personal-feedback').textContent=e.message;b.disabled=false;}};}
 async function checkChange(id,action,index){var box=el('personal-home')?.querySelector('.match-checklists'),next=payload(),r=(next.checklists||[]).find(x=>x.id===id);if(!r)return;if(action==='edit'){checkEditor(r);return;}if(saving){box.querySelector('.check-status').textContent='Önceki kaydın tamamlanmasını bekle.';renderChecklists();return;}if(action==='toggle')r.items[index]=!r.items[index];if(action==='remove')r.deleted=true;if(action==='restore')r.deleted=false;r.updated_at=new Date().toISOString();box.querySelectorAll('button,input').forEach(x=>x.disabled=true);try{await save(next);renderChecklists();el('personal-home').querySelector('.check-status').textContent='✓ Kaydedildi';}catch(e){renderChecklists();el('personal-home').querySelector('.check-status').textContent=e.message;}finally{renderChecklists();}}
 
-function addContextButtons(){document.querySelectorAll('.player-edit').forEach(f=>{if(f.querySelector('.personal-player-reminder'))return;var b=document.createElement('button');b.type='button';b.className='personal-player-reminder';b.textContent='⏰ BU OYUNCUYA KİŞİSEL HATIRLATMA';b.onclick=()=>reminderDialog(null,{player_id:f.dataset.id,page:'roster'});f.appendChild(b);});var shell=el('simple-admin-menu');if(shell&&!shell.querySelector('.personal-context-add')){var b=document.createElement('button');b.type='button';b.className='personal-context-add';b.textContent='⏰ BU BÖLÜME HATIRLATMA EKLE';b.onclick=()=>reminderDialog(null,{page:dashboardPage,record:el('admin-view')?.querySelector('h2')?.textContent||''});shell.appendChild(b);}}
-window.MKSK_OPEN_PERSONAL_WORKSPACE=async function(){
- if(activeRole!=='admin'||window.MKSK_PLAYER_PREVIEW)return;
- let d=el('personal-workspace-dialog');if(d){if(!d.open)d.showModal();return;}
- d=document.createElement('dialog');d.id='personal-workspace-dialog';d.className='personal-dialog';
- d.innerHTML='<header><h2>KİŞİSEL HATIRLATMALAR</h2><button type="button" data-close>KAPAT ×</button></header><div data-workspace></div><p role="status" class="personal-feedback">Yükleniyor…</p>';
- document.body.appendChild(d);d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
- try{await load(true);if(!d.isConnected)return;renderHome();d.querySelector('.personal-feedback').textContent='';}
- catch(e){if(d.isConnected)d.querySelector('.personal-feedback').textContent=e.message||'Hatırlatmalar yüklenemedi.';}
-};
-async function setup(){if(activeRole!=='admin'||window.MKSK_PLAYER_PREVIEW)return;renderHome();try{await load();if(activeRole!=='admin')return;renderPins();renderHome();addContextButtons();}catch(e){status('Kişisel alan yüklenemedi. Sayfayı yenileyip tekrar dene.');}}
+// Kişisel hatırlatmalar bildirim zilinde gösterilir.
+function addContextButtons(){}
+async function setup(){}
 var shellBase=simpleAdminShell;simpleAdminShell=function(){shellBase();if(state){renderPins();renderHome();addContextButtons();}};
 var base=loadAdmin;loadAdmin=async function(){await base();await setup();};
 var showBase=show;show=function(id){if(id==='login-view'){generation++;state=null;uid=null;summaryData=null;summaryStamp=0;el('personal-dialog')?.close();el('personal-workspace-dialog')?.close();el('personal-home')?.remove();}return showBase(id);};
@@ -1667,7 +1659,6 @@ var openClubEmail;
     if(staffCan('visual_center'))addMenuButton(visuals,'GÖRSEL MERKEZİ','MAÇ SONUCU VE OYUNCU KARTLARI','image',()=>openVisualCenter({db:supabase,season:()=>selectedSeason,can:staffCan}));
   }
   const manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
-  addMenuButton(manage,'KİŞİSEL HATIRLATMALAR','SADECE HESABINA ÖZEL','bell',()=>window.MKSK_OPEN_PERSONAL_WORKSPACE?.());
   if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ VE İŞLEM İZİ VER','key-round',openManagerAccess);
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE GÖREV VE OKUNMA ONAYI','file-check-2',()=>openTaskAssignment());
   addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA VE OKUNMA BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
@@ -2333,7 +2324,6 @@ const refreshAdminNotifications = installPlayerNotifications({
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
-    personal_reminder:['Hatırlatmalarımı aç',()=>window.MKSK_OPEN_PERSONAL_WORKSPACE?.()],
     task: ['Görevleri aç', () => openControlList(supabase)],
     message: ['Mesajları aç', () => setDashboardPage('messages')],
     correction: ['Talepleri aç', () => setDashboardPage('corrections')],
