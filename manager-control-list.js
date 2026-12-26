@@ -36,36 +36,9 @@ const checksHtml=(task,editable=false)=>{
  const items=Array.isArray(task.check_items)?task.check_items:[];
  return items.length?'<div class="cc-checks"><p>'+items.filter(i=>i.done).length+' / '+items.length+' madde tamamlandı</p>'+items.map((item,i)=>'<label><input type="checkbox" data-check="'+i+'" '+(item.done?'checked ':'')+(editable?'':'disabled ')+'> <span>'+esc(item.label)+'</span></label>').join('')+'</div>':'';
 };
-let bannerRequest=0,liveDb=null,liveAllowed=false;
-const refreshLiveBanner=()=>{if(liveAllowed&&liveDb&&document.visibilityState==='visible'&&!document.querySelector('#admin-view')?.classList.contains('hidden')&&!document.activeElement?.closest('#cc-banner'))void syncControlBanner(liveDb,true);};
-setInterval(refreshLiveBanner,30000);
-document.addEventListener('visibilitychange',refreshLiveBanner);
-window.addEventListener('focus',refreshLiveBanner);
+// Tasks remain available in the control list and the notification inbox.
 export async function syncControlBanner(db,allowed){
- liveDb=db;liveAllowed=allowed;
- const request=++bannerRequest;let banner=document.getElementById('cc-banner');
- if(!allowed){banner?.remove();return;}
- const host=document.querySelector('#admin-view .admin-heading');if(!host)return;
- try{const data=await rpc(db,'list');if(request!==bannerRequest)return;
- const pending=data.tasks.filter(t=>t.assignee===data.user_id&&['pending','working','returned'].includes(t.status));
- if(!pending.length){banner?.remove();return;}styles();
- if(!banner){banner=document.createElement('section');banner.id='cc-banner';banner.className='cc-banner';host.after(banner);}
- const signature=JSON.stringify(pending);if(banner.dataset.renderSignature===signature)return;banner.dataset.renderSignature=signature;
- banner.innerHTML='<div class="cc-banner-heading"><span>📌 GÖREVLERİM</span><b>'+pending.length+'</b></div>'+pending.map(t=>'<article class="cc-pin" data-id="'+esc(t.id)+'"><span class="cc-pin-tag">'+(t.control_read_at?'OKUNDU':'YENİ GÖREV')+'</span><h3>'+esc(t.title)+'</h3>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+(t.due_on?'<p>📅 Son tarih: '+date(t.due_on)+'</p>':'')+checksHtml(t,true)+'<div class="cc-pin-actions">'+(!t.control_read_at?'<button type="button" data-pin="read">OKUDUM</button>':'')+'<button type="button" data-pin="complete">✓ TAMAMLADIM</button></div><p class="cc-pin-status" role="status"></p></article>').join('')+'<button type="button" data-open-list>GÖREV TAKİBİNİ AÇ</button>';
- banner.querySelector('[data-open-list]').onclick=()=>openControlList(db);
- banner.querySelectorAll('[data-check]').forEach(input=>input.onchange=async()=>{
- const card=input.closest('[data-id]'),task=pending.find(t=>t.id===card.dataset.id);if(!task)return;
- card.querySelectorAll('input,button').forEach(x=>x.disabled=true);
- try{await rpc(db,'check',{id:task.id,version:task.version,index:Number(input.dataset.check),done:input.checked});await syncControlBanner(db,true);}
- catch(e){input.checked=!input.checked;card.querySelector('.cc-pin-status').textContent=e.message||'Madde kaydedilemedi.';card.querySelectorAll('input,button').forEach(x=>x.disabled=false);}
- });
- banner.querySelectorAll('[data-pin]').forEach(b=>b.onclick=async()=>{const card=b.closest('[data-id]'),task=pending.find(t=>t.id===card.dataset.id);if(!task)return;
- if(b.dataset.pin==='complete'&&!confirm('Bu görevi tamamladın mı?'))return;
- card.querySelectorAll('button').forEach(x=>x.disabled=true);
- try{await rpc(db,b.dataset.pin,{id:task.id,version:task.version});await syncControlBanner(db,true);}
- catch(e){card.querySelector('.cc-pin-status').textContent=e.message||'İşlem yapılamadı.';card.querySelectorAll('button').forEach(x=>x.disabled=false);}
- });
- }catch(e){if(request===bannerRequest&&banner)banner.querySelectorAll('button').forEach(b=>b.disabled=false);}
+ document.getElementById('cc-banner')?.remove();
 }
 export function openControlList(db,initialTab=null){
  styles();let d=document.getElementById('cc-dialog');if(d){if(!d.open)d.showModal();return;}
