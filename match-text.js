@@ -19,6 +19,13 @@ export function parseMatchText(text,players,choices={}){
   const time=line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*[-–]\s*(?:[01]?\d|2[0-3])[:.][0-5]\d)?\b/);if(time){result.meta.time=time[1].padStart(2,'0')+':'+time[2];line=line.replace(time[0],'').trim();}
   if(!line)continue;
   const both=line.match(/^MKSK\s*:?\s*(\d{1,3})\s*[-–:]\s*(\d{1,3})(?:\s+(.+))?$/i);if(both){result.meta.our=Number(both[1]);result.meta.against=Number(both[2]);if(both[3])result.meta.opponent=both[3].trim();continue;}
+  // Accept a named opponent on its own line or both team scores on one line.
+  const namedBoth=line.match(/^MKSK\s*:?\s*(\d{1,3})\s+([^\d:]+?)\s*:?\s*(\d{1,3})\s*$/i);
+  if(namedBoth&&!section){result.meta.our=Number(namedBoth[1]);result.meta.opponent=namedBoth[2].trim();result.meta.against=Number(namedBoth[3]);continue;}
+  if(!section&&result.meta.our!=null&&result.meta.against==null){
+   const named=line.match(/^([^\d:]+?)\s*:\s*(\d{1,3})\s*$/)||line.match(/^([^\d:]+?)\s+(\d{1,3})\s*$/);
+   if(named){result.meta.against=Number(named[2]);if(!/^RAK[İI]P$/i.test(named[1].trim()))result.meta.opponent=named[1].trim();continue;}
+  }
   const score=line.match(/^(MKSK|RAK[İI]P)\s*:\s*(\d{1,3})\s*$/i);if(score){result.meta[norm(score[1])==='mksk'?'our':'against']=Number(score[2]);continue;}
   const opponent=line.match(/^RAK[İI]P(?:\s+ADI)?\s*:\s*(.+)$/i);if(opponent){result.meta.opponent=opponent[1].trim();continue;}
   const header=norm(line).match(/^(gollerimiz|goller|gol|asistlerimiz|asistler|asist|puanlar|puan|yenilen goller|yenilen gol|kaleci|macin adami|oynayanlar|kadro)(?:\s+(.*))?$/);
