@@ -9,7 +9,8 @@ export function auditMatchData(cards,players,season){
   const missing=[];
   for(const e of entries){
    const player=byId.get(e.player_id);
-   if(e.points==null||e.points==='')missing.push(player?.full_name||'Oyuncu');
+   // Puan uyarıları yalnızca mevcut takım oyuncuları için geçerlidir.
+   if(player&&(e.points==null||e.points===''))missing.push(player.full_name||'Oyuncu');
    if(player&&((player.joined_at&&card.match_date<player.joined_at)||(player.team_left_on&&card.match_date>player.team_left_on)))outside.push({card,player});
   }
   if(missing.length)unrated.push({card,names:missing});
