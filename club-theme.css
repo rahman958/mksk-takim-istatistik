@@ -1,0 +1,92 @@
+/* Shared club appearance, applied only after the signed-in user's club setting loads. */
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]){
+ --club-ink:#173954;--club-navy:#12324e;--club-teal:#087a80;--club-line:#c7dce5;--club-surface:#f1f7fa;
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) body .topbar{
+ background:linear-gradient(110deg,#102b47,#174b65 78%,#08777e)!important;
+ border-color:#2d6178!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) body .topbar :is(h1,h2,p,span,strong,small){
+ color:#fff!important;-webkit-text-fill-color:#fff!important
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom{
+ background:#122f4b!important;border-color:#31546c!important
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom button{
+ color:#dcecf3!important;-webkit-text-fill-color:#dcecf3!important
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom button:is(.active,[aria-current=page]){
+ background:#21566b!important;color:#8de3da!important;-webkit-text-fill-color:#8de3da!important
+}
+.club-home-icon{display:none!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-brand{
+ background:radial-gradient(ellipse at 95% 100%,#087e83 0%,transparent 45%),linear-gradient(110deg,#102b47,#174763)!important;
+ border:0!important;border-radius:14px!important;padding:13px!important;min-width:0
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-brand :is(strong,small,em){
+ color:white!important;-webkit-text-fill-color:white!important;text-transform:none!important;letter-spacing:normal!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group{
+ background:#f0f6f9!important;border:1px solid #c5d9e4!important;border-radius:13px!important;
+ overflow:hidden!important;padding:0!important;margin:10px 0!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>summary{
+ background:linear-gradient(110deg,#153b57,#1b6070)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ padding:10px 12px!important;min-height:38px!important;display:flex!important;align-items:center!important;gap:8px!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>summary span{
+ color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:15px!important;font-weight:700!important;text-transform:none!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>summary span{font-size:0!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>summary span::after{
+ content:attr(data-theme-title);font-size:15px!important;color:white!important;-webkit-text-fill-color:white!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>div{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:8px!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item{
+ display:grid!important;grid-template-columns:34px minmax(0,1fr) 12px!important;align-items:center!important;
+ gap:8px!important;min-width:0!important;width:100%!important;min-height:52px!important;height:auto!important;
+ padding:7px 9px!important;border:1px solid #c6dbe5!important;border-left:4px solid #087d85!important;
+ background:#f9fcfd!important;border-radius:10px!important;text-align:left!important;color:#193b52!important;
+ -webkit-text-fill-color:#193b52!important;box-shadow:0 1px 2px #12334c0c!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item>i{display:none!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .club-home-icon{
+ display:grid!important;place-items:center;width:32px;height:32px;border-radius:8px;background:#e1eff2;color:#08747c
+}
+html[data-mksk-club-theme=icons] .club-home-icon svg{width:21px;height:21px}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item[data-theme-kind=chart]{border-left-color:#6652a5!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item[data-theme-kind=image]{border-left-color:#287eae!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item[data-theme-kind=shield]{border-left-color:#a66828!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item span:not(.club-home-icon){min-width:0!important;overflow-wrap:anywhere!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item strong,
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item small{font-size:0!important;text-transform:none!important}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item strong::after{
+ content:attr(data-theme-title);font-size:14px!important;font-weight:720!important;line-height:1.25;color:#193b52!important;-webkit-text-fill-color:#193b52!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item small::after{
+ content:attr(data-theme-sub);font-size:10.5px!important;font-weight:450!important;line-height:1.3;color:#466477!important;-webkit-text-fill-color:#466477!important
+}
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item strong::after,
+html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-item small::after{display:block;overflow-wrap:anywhere}
+html[data-mksk-club-theme=icons] #admin-view .admin-quick-overview,
+html[data-mksk-club-theme=icons] #player-view .welcome{
+ background:linear-gradient(125deg,#e6f3f6,#f8fbfd)!important;border:1px solid #bdd6e0!important;border-radius:15px!important
+}
+html[data-mksk-club-theme=icons] #admin-view .admin-quick-overview button{
+ background:#f9fcfd!important;border:1px solid #bed5df!important;border-radius:10px!important;color:#173954!important;-webkit-text-fill-color:#173954!important
+}
+html[data-mksk-club-theme=colors] #simple-admin-menu .sectioned-menu-group>summary{
+ background:#155779!important;color:white!important;-webkit-text-fill-color:white!important;border-radius:9px!important
+}
+html[data-mksk-club-theme=colors] #simple-admin-menu .sectioned-menu-group:nth-of-type(2)>summary{background:#087d7b!important}
+html[data-mksk-club-theme=colors] #simple-admin-menu .sectioned-menu-group:nth-of-type(3)>summary{background:#4c609d!important}
+html[data-mksk-club-theme=colors] #simple-admin-menu .sectioned-menu-group:nth-of-type(4)>summary{background:#207760!important}
+html[data-mksk-club-theme=colors] #simple-admin-menu .sectioned-menu-group>summary *{color:white!important;-webkit-text-fill-color:white!important}
+.club-theme-home-shortcuts{border:1px solid #bad3df;border-radius:12px;padding:10px;margin:9px 0;background:#e4f2f4}
+.club-theme-home-shortcuts>div{display:flex;flex-wrap:wrap;gap:6px}
+.club-theme-home-shortcuts button{background:#fff!important;color:#18465b!important;-webkit-text-fill-color:#18465b!important;border:1px solid #bad3df!important;border-radius:8px!important;padding:8px!important;font-size:13px!important}
+@media(max-width:650px){
+ html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>div{grid-template-columns:minmax(0,1fr)!important}
+}
