@@ -90,3 +90,15 @@ html[data-mksk-club-theme=colors] #simple-admin-menu .sectioned-menu-group>summa
 @media(max-width:650px){
  html[data-mksk-club-theme=icons] #simple-admin-menu .sectioned-menu-group>div{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* Keep the sign-out control and selected navigation legible on light surfaces. */
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) body .topbar #logout{
+ background:#f5fbff!important;color:#173953!important;-webkit-text-fill-color:#173953!important;
+ border:1px solid #b9d5e2!important;font-weight:700!important;
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom button[aria-current="true"]{
+ background:#a6e4dc!important;color:#12394b!important;-webkit-text-fill-color:#12394b!important;
+}
+html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom button[aria-current="true"] :is(span,svg){
+ color:#12394b!important;-webkit-text-fill-color:#12394b!important;
+}
