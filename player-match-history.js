@@ -43,7 +43,7 @@ export function openPlayerMatchHistory(db, currentSeason) {
     for (const c of cards) {
       if (scope && c.season!==scope) continue;
       const e=(c.player_entries || []).find(x=>x.player_id===p.id && x.played!==false);
-      if (e) rows.push({date:c.match_date,opponent:c.opponent,season:c.season,goals:e.goals,assists:e.assists,points:e.points,conceded:e.goals_conceded,score:c.our_score==null||c.opponent_score==null?'':c.our_score+'–'+c.opponent_score,source:'Maç kartı'});
+      if (e) rows.push({date:c.match_date,opponent:c.opponent,season:c.season,goals:e.goals,assists:e.assists,points:e.points,conceded:e.goals_conceded,award:e.man_of_match,score:c.our_score==null||c.opponent_score==null?'':c.our_score+'–'+c.opponent_score,source:'Maç kartı'});
     }
     return rows;
   }
@@ -81,6 +81,7 @@ export function openPlayerMatchHistory(db, currentSeason) {
         const item=node('article',null,'pmh-match');
         item.append(node('strong',dateText(r.date)+' · '+(r.opponent||'Rakip belirtilmedi')));
         item.append(node('small','Gol '+valueText(r.goals)+' · Asist '+valueText(r.assists)+' · Puan '+valueText(r.points)));
+        item.append(node('small','Maçın adamı '+(r.award==null?'—':Number(r.award)>0?'✅ Evet':'Hayır')));
         const isKeeper=/^(gk|kl|k|kaleci)$/i.test(String(p.position||'').trim());
         item.append(node('small','Yediği gol '+(isKeeper||Number(r.conceded)>0?valueText(r.conceded):'—')+(r.score?' · Skor '+r.score:'')+' · '+r.source));
         box.append(item);
