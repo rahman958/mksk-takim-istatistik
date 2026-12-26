@@ -2,8 +2,8 @@
 (() => {
  const key='mksk-menu-appearance-v1',listKey='mksk-player-list-appearance-v1',favKey='mksk-menu-favorites-v1';
  const options=[['original','Mevcut görünüm'],['favorites','Favorilerim'],['live','Canlı şerit'],['colors','Renkli başlıklar'],['icons','İkonlu liste']];
- const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
- const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+ const read=k=>window.MKSK_CLUB_THEME?.read(k)??null;
+ const save=(k,v)=>window.MKSK_CLUB_THEME?window.MKSK_CLUB_THEME.save(k,v):Promise.reject(Error('Tema bağlantısı hazır değil.'));
  const choice=()=>options.some(x=>x[0]===read(key))?read(key):'original';
  const normalize=s=>String(s||'').trim().replace(/\s+/g,' ').toLocaleUpperCase('tr-TR');
  function labelOf(b){return (b.querySelector('strong')?.textContent||b.querySelector('span')?.textContent||b.textContent||'').trim().replace(/\s+/g,' ')}
@@ -43,16 +43,19 @@
  function setup(m){
   if(m.querySelector('.ma-settings'))return;
   const panel=document.createElement('details');panel.className='ma-settings';
-  panel.innerHTML='<summary>◈ Tema Seçimleri</summary><div class="ma-settings-body"><label>Ana Tema<select class="ma-theme-select"></select></label><div class="ma-theme-preview" aria-live="polite"></div><button type="button" class="ma-apply">Temayı Uygula</button><p class="ma-applied" role="status"></p><details class="ma-fav-settings"><summary>Favorileri seç</summary><div class="ma-fav-choices"></div></details><label>Oyuncu listesi<select class="ma-list-select"><option value="original">Mevcut liste</option><option value="compact">Durum etiketli liste</option></select></label><p>Tema bu cihazda saklanır. Oyuncu kayıtları ve yetkiler korunur.</p></div>';
+  panel.innerHTML='<summary>◈ Tema Seçimleri</summary><div class="ma-settings-body"><label>Ana Tema<select class="ma-theme-select"></select></label><div class="ma-theme-preview" aria-live="polite"></div><button type="button" class="ma-apply">Temayı Uygula</button><p class="ma-applied" role="status"></p><details class="ma-fav-settings"><summary>Favorileri seç</summary><div class="ma-fav-choices"></div></details><label>Oyuncu listesi<select class="ma-list-select"><option value="original">Mevcut liste</option><option value="compact">Durum etiketli liste</option></select></label><p>Ana tema tüm kulüp hesaplarına uygulanır. Yalnız kulüp sahibi değiştirebilir.</p></div>';
   options.forEach(([v,n])=>panel.querySelector('.ma-theme-select').add(new Option(n,v)));
   const sel=panel.querySelector('.ma-theme-select'),ls=panel.querySelector('.ma-list-select'),f=panel.querySelector('.ma-fav-settings'),preview=panel.querySelector('.ma-theme-preview'),status=panel.querySelector('.ma-applied');
   const descriptions={original:'Mevcut bölüm düzeni ve düğmeler korunur.',favorites:'Seçtiğin bölümler en üstte yıldızlı olarak görünür.',live:'Sık kullanılan işlemler üstte kısa erişim kartlarıyla görünür.',colors:'Bölüm başlıkları ayrı renklerle belirginleşir.',icons:'Kulüp başlığı, renkli simgeli bölüm kartları ve alt menüyle açılır.'};
   const diagrams={original:'<i></i><i></i><i></i>',favorites:'<i>★</i><i>★</i><i>★</i>',live:'<i></i><div><b></b><b></b><b></b></div><i></i>',colors:'<i></i><i></i><i></i>',icons:'<i>◉</i><i>▥</i><i>✉</i>'};
   function previewChoice(){preview.dataset.theme=sel.value;preview.innerHTML='<div class="ma-diagram" aria-hidden="true">'+diagrams[sel.value]+'</div>';const p=document.createElement('p');p.textContent=descriptions[sel.value];preview.append(p);f.hidden=sel.value!=='favorites';status.textContent=sel.value===choice()?'Bu tema etkin.':'Uygulamak için Temayı Uygula düğmesine dokun.'}
   sel.value=choice();ls.value=read(listKey)==='original'?'original':'compact';previewChoice();
+  const editable=!!window.MKSK_CLUB_THEME?.canEdit();panel.dataset.editable=String(editable);
+  sel.disabled=!editable;ls.disabled=!editable;panel.querySelector('.ma-apply').disabled=!editable;
+  if(!editable){status.textContent='Ana temayı yalnız kulüp sahibi değiştirebilir.';f.hidden=true;}
   sel.onchange=previewChoice;
-  panel.querySelector('.ma-apply').onclick=()=>{save(key,sel.value);m._maSig='';m._maModule=null;apply();render(m);previewChoice();status.textContent=options.find(x=>x[0]===sel.value)[1]+' uygulandı.';panel.open=false;m.scrollTop=0};
-  ls.onchange=()=>{save(listKey,ls.value);apply();document.dispatchEvent(new Event('mksk-player-list-style-changed'))};
+  panel.querySelector('.ma-apply').onclick=async()=>{const btn=panel.querySelector('.ma-apply');btn.disabled=true;try{await save(key,sel.value);m._maSig='';m._maModule=null;apply();render(m);previewChoice();status.textContent=options.find(x=>x[0]===sel.value)[1]+' tüm kulüp için uygulandı.';panel.open=false;m.scrollTop=0;}catch(e){status.textContent=e.message;}finally{btn.disabled=!window.MKSK_CLUB_THEME?.canEdit()}};
+  ls.onchange=async()=>{try{await save(listKey,ls.value);apply();document.dispatchEvent(new Event('mksk-player-list-style-changed'))}catch(e){ls.value=read(listKey)||'compact';status.textContent=e.message}};
   m.append(panel);
   const head=m.querySelector('.simple-catalog-head');if(head){
    const banner=document.createElement('div');banner.className='ma-brand';
@@ -165,7 +168,7 @@
    if(host.dataset.sig!==fsig){
     host.dataset.sig=fsig;host.replaceChildren();
     buttons.forEach(b=>{let n=b.dataset.maName,l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=favorites().includes(n);l.append(c,document.createTextNode(labelOf(b)));host.append(l);
-     c.onchange=()=>{let f=favorites().filter(v=>v!==n);if(c.checked)f.push(n);save(favKey,JSON.stringify(f));m._maSig='';render(m)};
+     c.disabled=!window.MKSK_CLUB_THEME?.canEdit();c.onchange=async()=>{let f=favorites().filter(v=>v!==n);if(c.checked)f.push(n);try{await save(favKey,JSON.stringify(f));m._maSig='';render(m)}catch(e){c.checked=favorites().includes(n);const s=m.querySelector('.ma-applied');if(s)s.textContent=e.message}};
     });
    }
   }
@@ -191,5 +194,5 @@
  let frame=0;
  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;const m=document.getElementById('simple-catalog');if(m?.open)render(m)})}
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
- window.addEventListener('storage',()=>{apply();const m=document.getElementById('simple-catalog');if(m){m._maSig='';schedule()}});apply();schedule();
+ window.addEventListener('mksk-club-theme-changed',()=>{apply();const m=document.getElementById('simple-catalog');if(m){const p=m.querySelector('.ma-settings');if(p&&p.dataset.editable!==String(!!window.MKSK_CLUB_THEME?.canEdit())){p.remove();m.querySelector('.ma-brand')?.remove()}m._maSig='';schedule()}});apply();schedule();
 })();
