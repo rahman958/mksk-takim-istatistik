@@ -15,14 +15,18 @@ export function auditMatchData(cards,players,season){
   }
   if(missing.length)unrated.push({card,names:missing});
  }
+ const seasonOnlyConceded=[];
  const playersWithDifferences=players.flatMap(player=>{
   const stat=(player.player_season_stats||[]).find(s=>s.season===season)||{};
   const played=cards.filter(c=>(c.player_entries||[]).some(e=>e.player_id===player.id&&e.played!==false));
   const entries=played.flatMap(c=>c.player_entries.filter(e=>e.player_id===player.id&&e.played!==false));
   const totals={matches:played.length,goals:0,assists:0,man_of_match:0,goals_conceded:0};
   for(const e of entries)for(const key of ['goals','assists','man_of_match','goals_conceded'])totals[key]+=e[key]===true?1:Number(e[key]||0);
-  const fields=Object.keys(labels).filter(key=>Number(stat[key]||0)!==totals[key]).map(key=>({key,label:labels[key],season:Number(stat[key]||0),cards:totals[key]}));
+  // Older season totals may include matches without individual cards.
+  const seasonConceded=Number(stat.goals_conceded||0);
+  if(seasonConceded>totals.goals_conceded)seasonOnlyConceded.push({player,season:seasonConceded,cards:totals.goals_conceded});
+  const fields=Object.keys(labels).filter(key=>Number(stat[key]||0)!==totals[key]&&!(key==='goals_conceded'&&seasonConceded>totals.goals_conceded)).map(key=>({key,label:labels[key],season:Number(stat[key]||0),cards:totals[key]}));
   return fields.length?[{player,fields,played}]:[];
  });
- return {scores,players:playersWithDifferences,unrated,outside};
+ return {scores,players:playersWithDifferences,unrated,outside,seasonOnlyConceded};
 }
