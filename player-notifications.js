@@ -129,7 +129,15 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
       const detail = document.createElement('div');
       const time = document.createElement('small');
       title.textContent = item.title;
-      detail.textContent = formatClubDatesInText(item.detail);
+      if(item.source.tableName==='club_admin_notifications'){
+        let parts=String(item.detail||'').split(' · ').filter(Boolean);
+        // Older leave notices stored the actor, person and field name separately.
+        if(item.kind==='leave_change' && /^İzin kaydı /.test(item.title||'') && parts.length>=2){
+          const actor=parts[0],person=parts[1],verb=/silindi/.test(item.title)?' izni kaldırdı':/eklendi/.test(item.title)?' izin oluşturdu':' izin bilgilerini güncelledi';
+          parts=[actor+verb,'İzin sahibi: '+person,...parts.slice(2).filter(x=>x!=='Etkinlik'&&x!=='Aktiflik durumu').map(x=>'Değişen alanlar: '+x)];
+        }
+        parts.forEach(part=>{const line=document.createElement('span');line.style.display='block';line.textContent=formatClubDatesInText(part);detail.append(line);});
+      }else detail.textContent = formatClubDatesInText(item.detail);
       time.textContent = date.format(new Date(item.created_at));
       if(sources.length>1){const label=document.createElement('small');label.className='notification-source';label.textContent=item.source.label;row.append(label);}
       if(item.source.tableName==='club_admin_notifications' && item.kind==='celebration_admin' && /^(birthday|birthday_reminder|birthday_reminder_day_before|anniversary):/.test(item.source_key||'')){
