@@ -115,3 +115,70 @@ html body #simple-catalog.ma-favorites .ma-shortcut::after{content:'★';grid-co
  html body #simple-catalog .ma-brand img{width:36px;height:36px}
  html body #simple-catalog .ma-brand button{padding:5px 7px!important}
 }
+
+/* Compact theme preview and explicit application. */
+html body #simple-catalog .ma-theme-preview{display:grid;gap:7px;padding:9px;background:#e7f1f5;border:1px solid #bfd4df;border-radius:10px}
+html body #simple-catalog .ma-diagram{display:grid;gap:4px;padding:7px;background:#f8fbfc;border:1px solid #c7dbe4;border-radius:7px}
+html body #simple-catalog .ma-diagram i{display:block;height:10px;border-radius:3px;background:#d8e7ef;color:#176a72!important;-webkit-text-fill-color:#176a72!important;font-size:9px;font-style:normal;line-height:10px;padding-left:5px}
+html body #simple-catalog .ma-theme-preview[data-theme=colors] i:nth-child(1){background:#155779}
+html body #simple-catalog .ma-theme-preview[data-theme=colors] i:nth-child(2){background:#087d7b}
+html body #simple-catalog .ma-theme-preview[data-theme=colors] i:nth-child(3){background:#6652a5}
+html body #simple-catalog .ma-theme-preview[data-theme=icons] i{height:18px;line-height:18px;border-left:4px solid #078a91;background:#fff}
+html body #simple-catalog .ma-theme-preview[data-theme=icons] i:nth-child(2){border-color:#6652a5}
+html body #simple-catalog .ma-theme-preview[data-theme=icons] i:nth-child(3){border-color:#a74e72}
+html body #simple-catalog .ma-theme-preview[data-theme=live] .ma-diagram>div{display:flex;gap:4px}
+html body #simple-catalog .ma-diagram b{height:16px;flex:1;background:#a6dadd;border-radius:3px}
+html body #simple-catalog .ma-apply{background:#08777a!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #07676b!important;border-radius:9px!important;min-height:40px!important;font-size:13px!important;font-weight:700!important}
+html body #simple-catalog .ma-applied{font-size:11px!important}
+html body #simple-catalog:not(.ma-icons) .ma-close{display:none!important}
+
+/* Full-height, compact club menu with a persistent navigation bar. */
+html body #simple-catalog.ma-icons[open]{box-sizing:border-box!important;width:min(560px,96vw)!important;max-width:min(560px,96vw)!important;height:min(850px,92dvh)!important;max-height:92dvh!important;padding:0 0 12px!important;border:1px solid #bdceda!important;border-radius:17px!important;overflow-x:hidden!important;overflow-y:auto!important;background:#edf4f8!important;scroll-padding-top:90px;scroll-padding-bottom:65px}
+html body #simple-catalog.ma-icons .simple-catalog-head,
+html body #simple-catalog.ma-icons:has(.ma-modules) .easy-catalog-groups,
+html body #simple-catalog.ma-icons:has(.ma-modules) .simple-catalog-count{display:none!important}
+html body #simple-catalog.ma-icons .ma-brand{position:sticky!important;top:0!important;z-index:4!important;display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;padding:13px 12px!important;min-height:65px;border-radius:0!important;background:radial-gradient(ellipse at 100% 100%,#087d82 0%,transparent 48%),linear-gradient(110deg,#102a47,#174763)!important;color:white!important;-webkit-text-fill-color:white!important}
+html body #simple-catalog.ma-icons .ma-brand img{width:46px!important;height:46px!important;object-fit:contain!important}
+html body #simple-catalog.ma-icons .ma-brand strong,
+html body #simple-catalog.ma-icons .ma-brand small,
+html body #simple-catalog.ma-icons .ma-modules,
+html body #simple-catalog.ma-icons .ma-modules *,
+html body #simple-catalog.ma-icons .ma-menu-nav *{text-transform:none!important;letter-spacing:normal!important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;white-space:normal!important;overflow-wrap:anywhere!important}
+html body #simple-catalog.ma-icons .ma-brand strong{font-size:clamp(13px,3.7vw,18px)!important;font-weight:750!important;line-height:1.2!important}
+html body #simple-catalog.ma-icons .ma-brand small{font-size:11px!important;line-height:1.3!important;font-weight:500!important}
+html body #simple-catalog.ma-icons .ma-brand button{font-size:11px!important;min-height:34px!important;padding:5px 8px!important}
+html body #simple-catalog.ma-icons .ma-brand .ma-close{font-size:21px!important;line-height:1!important;padding:3px 8px!important;background:transparent!important;border-color:#7194aa!important;color:white!important;-webkit-text-fill-color:white!important}
+html body #simple-catalog.ma-icons .easy-menu-search{margin:10px 13px!important}
+html body #simple-catalog.ma-icons .ma-modules{display:grid!important;gap:7px!important;padding:4px 13px 12px!important;margin:0!important;min-width:0}
+html body #simple-catalog.ma-icons .ma-modules h3{font-size:16px!important;font-weight:750!important;color:#173c55!important;-webkit-text-fill-color:#173c55!important;margin:4px 0 3px!important}
+html body #simple-catalog.ma-icons .ma-module-card,
+html body #simple-catalog.ma-icons .ma-module-item{display:grid!important;grid-template-columns:37px minmax(0,1fr) 14px!important;gap:0 9px!important;align-items:center!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:53px!important;height:auto!important;padding:7px 9px!important;margin:0!important;border:1px solid #c9dbe5!important;border-left:4px solid var(--module-color,var(--ma-accent,#087f88))!important;border-radius:11px!important;background:#f9fcfd!important;color:#18374c!important;-webkit-text-fill-color:#18374c!important;text-align:left!important;box-shadow:0 1px 2px #12334c0c!important;white-space:normal!important}
+html body #simple-catalog.ma-icons .ma-module-icon,
+html body #simple-catalog.ma-icons .ma-module-item .ma-icon{display:grid!important;place-items:center!important;grid-column:1!important;grid-row:1/3!important;width:35px!important;height:35px!important;border-radius:9px!important;background:#e4eff3!important;color:var(--module-color,var(--ma-accent,#087f88))!important}
+html body #simple-catalog.ma-icons .ma-module-icon svg,
+html body #simple-catalog.ma-icons .ma-module-item .ma-icon svg{width:23px!important;height:23px!important}
+html body #simple-catalog.ma-icons .ma-module-copy{grid-column:2;display:grid;gap:2px;min-width:0}
+html body #simple-catalog.ma-icons .ma-module-copy strong,
+html body #simple-catalog.ma-icons .ma-module-item>span:not(.ma-icon){font-size:15px!important;font-weight:730!important;line-height:1.22!important;color:#193a50!important;-webkit-text-fill-color:#193a50!important}
+html body #simple-catalog.ma-icons .ma-module-copy small,
+html body #simple-catalog.ma-icons .ma-module-item small{font-size:11px!important;font-weight:450!important;line-height:1.3!important;color:#466477!important;-webkit-text-fill-color:#466477!important}
+html body #simple-catalog.ma-icons .ma-module-item>span:not(.ma-icon),
+html body #simple-catalog.ma-icons .ma-module-item small{grid-column:2}
+html body #simple-catalog.ma-icons .ma-chevron,
+html body #simple-catalog.ma-icons .ma-module-item::after{grid-column:3;grid-row:1/3;align-self:center;justify-self:end;font-size:22px!important;color:#4c687b!important;-webkit-text-fill-color:#4c687b!important;line-height:1}
+html body #simple-catalog.ma-icons .ma-module-item::after{content:'›'}
+html body #simple-catalog.ma-icons .ma-module-back{justify-self:start!important;border:0!important;background:transparent!important;color:#176b75!important;-webkit-text-fill-color:#176b75!important;font-size:13px!important;padding:5px 0!important}
+html body #simple-catalog.ma-icons .ma-menu-nav{position:sticky!important;bottom:0!important;z-index:5!important;display:flex!important;align-items:stretch!important;justify-content:space-around!important;background:#122f4b!important;border-top:1px solid #31546c!important;padding:5px 3px!important;margin:12px 0 0!important;gap:2px!important}
+html body #simple-catalog.ma-icons .ma-menu-nav button{display:grid!important;justify-items:center!important;align-content:center!important;gap:2px!important;flex:1 1 0!important;min-width:0!important;min-height:44px!important;padding:3px 1px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:#dbeaf2!important;-webkit-text-fill-color:#dbeaf2!important;font-size:10px!important;line-height:1.2!important}
+html body #simple-catalog.ma-icons .ma-menu-nav button svg{width:21px!important;height:21px!important}
+html body #simple-catalog.ma-icons .ma-menu-nav button.is-current{background:#20576a!important;color:#71e0d6!important;-webkit-text-fill-color:#71e0d6!important}
+html body #simple-catalog.ma-icons .ma-settings{margin:9px 13px!important}
+@media(max-width:600px){
+ html body #simple-catalog.ma-icons[open]{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;padding-bottom:calc(58px + env(safe-area-inset-bottom))!important}
+ html body #simple-catalog.ma-icons .ma-menu-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;margin:0!important;padding-bottom:calc(5px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:360px){
+ html body #simple-catalog.ma-icons .ma-brand{gap:6px!important;padding:9px 7px!important}
+ html body #simple-catalog.ma-icons .ma-brand img{width:34px!important;height:34px!important}
+ html body #simple-catalog.ma-icons .ma-modules{padding-inline:8px!important}
+}
