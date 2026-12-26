@@ -69,6 +69,7 @@
   if(/GÖRSEL|PAYLAŞ/.test(n))return 'visual';
   if(/RAPOR|ANALİZ|İSTATİSTİK|LİDER|AYLIK ARŞİV|KARŞILAŞTIRMA/.test(n))return 'reports';
   if(/MAÇ|KADRO|TAKTİK/.test(n))return 'matches';
+  if(/^OYUNCU|^TRANSFER|^BOŞTA|^DOĞUM|^EKSİK PUAN/.test(n))return 'players';
   if(/YETKİ|YÖNETİM|GÖREV VER|MESAJ|POSTA|TEBLİĞ|KUTLAMA|İLETİŞİM|LİNK/.test(n))return 'management';
   if(/YEDEK|SİLME|AYAR|GEÇMİŞ|SEZON ARŞİV/.test(n))return 'archive';
   return 'players';
@@ -87,10 +88,27 @@
   return String(s).split(' ').map(w=>keep.has(w)?w:w.toLocaleLowerCase('tr-TR').replace(/(^|[\/·-])(\p{L})/gu,(_,p,c)=>p+c.toLocaleUpperCase('tr-TR'))).join(' ');
  }
  function moduleIcon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[k]||paths.people)+'</svg>'}
+ function menuSources(m,buttons){
+  if(m.dataset.admin!=='true')return buttons;
+  const native=[...document.querySelectorAll('#simple-admin-menu .sectioned-menu-item')].filter(b=>!b.hidden&&!b.disabled&&b.getAttribute('aria-hidden')!=='true'&&b.style.display!=='none');
+  const out=[],seen=new Set();
+  native.forEach(b=>{
+   const name=labelOf(b),n=normalize(name);
+   const q=normalize(m.querySelector('.easy-menu-search input')?.value||'');
+   if(!n||n==='TÜM BÖLÜMLER'||seen.has(n)||(q&&!normalize(name+' '+(b.querySelector('small')?.textContent||'')).includes(q)))return;
+   seen.add(n);
+   const proxy=document.createElement('button'),s=document.createElement('strong'),small=document.createElement('small');
+   s.textContent=name;small.textContent=b.querySelector('small')?.textContent.trim()||'';
+   proxy.append(s,small);proxy.dataset.maName=n;proxy._maTarget=b;out.push(proxy);
+  });
+  buttons.forEach(b=>{let n=normalize(labelOf(b));if(n&&!seen.has(n)){seen.add(n);out.push(b)}});
+  return out;
+ }
  function drawModules(m,buttons){
   m.querySelector('.ma-modules')?.remove();m.querySelector('.ma-menu-nav')?.remove();
   if(choice()!=='icons')return;
   const area=m.querySelector('.easy-catalog-groups');if(!area)return;
+  buttons=menuSources(m,buttons);
   const host=document.createElement('section');host.className='ma-modules';
   const query=m.querySelector('.easy-menu-search input')?.value.trim()||'';
   const active=modules.find(x=>x[0]===m._maModule);
@@ -103,7 +121,8 @@
    const rows=query?buttons:buttons.filter(b=>moduleKey(b)===active[0]);
    rows.forEach(b=>{
     const x=shortcut(b,'ma-module-item');x.querySelector('span:not(.ma-icon)').textContent=titleCase(labelOf(b));
-    const sub=b.querySelector('small')?.textContent.trim();if(sub){const s=document.createElement('small');s.textContent=titleCase(sub);x.append(s)}
+    if(b._maTarget)x.onclick=()=>{if(b._maTarget.isConnected&&!b._maTarget.hidden){m.close();b._maTarget.click()}};
+    const sub=b.querySelector('small')?.textContent.trim();if(sub){const s=document.createElement('small');s.textContent=sub.toLocaleLowerCase('tr-TR').replace(/^\p{L}/u,c=>c.toLocaleUpperCase('tr-TR'));x.append(s)}
     host.append(x);
    });
    if(!rows.length){const p=document.createElement('p');p.textContent='Uygun bölüm bulunamadı.';host.append(p)}
