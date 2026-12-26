@@ -56,6 +56,9 @@
    if(!label)return;
    b.dataset.themeTitle=titleCase(label);
    b.dataset.themeSub=titleCase(sub);
+   const strong=b.querySelector('strong'),small=b.querySelector('small');
+   if(strong)strong.dataset.themeTitle=titleCase(label);
+   if(small)small.dataset.themeSub=titleCase(sub);
    if(themed&&!b.querySelector('.club-home-icon')){
     const s=document.createElement('span');s.className='club-home-icon';s.setAttribute('aria-hidden','true');
     s.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[type(label)]+'</svg>';b.prepend(s);
