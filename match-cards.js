@@ -1,5 +1,5 @@
 import {mountMatchText} from './match-text.js?v=20261227-inline-scores-2';
-import {auditMatchData} from './match-data-audit.js?v=20261227-active-audit-1';
+import {auditMatchData} from './match-data-audit.js?v=20261227-season-info-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 /* Match-card centre: one clear place to add, inspect and remove match cards. */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -209,7 +209,8 @@ function showDetail(card,notice){
 function renderAudit(cards){
  let root=cardDialog.querySelector('.mcc-audit');if(!root){root=document.createElement('details');root.className='mcc-audit';cardDialog.querySelector('.mcc-tabs').after(root);}
  const report=auditMatchData(cards,people,season()),count=report.scores.length+report.players.length+report.unrated.length+report.outside.length;
- root.innerHTML='<summary>VERİ KONTROLÜ · '+(count?report.players.length+' oyuncu · '+(report.scores.length+report.unrated.length+report.outside.length)+' maç uyarısı':'Kayıtlar eşleşiyor')+'</summary><p>Maç kartı eksik girilmiş veya sezon toplamı geçmişten elle girilmiş olabilir. Farklar kendiliğinden silinmez.</p>'+
+ root.innerHTML='<summary>VERİ KONTROLÜ · '+(count?report.players.length+' oyuncu · '+(report.scores.length+report.unrated.length+report.outside.length)+' maç uyarısı':'İncelenecek uyarı yok')+'</summary><p>Maç kartı eksik girilmiş veya sezon toplamı geçmişten elle girilmiş olabilir. Farklar kendiliğinden silinmez.</p>'+
+ (report.seasonOnlyConceded.length?'<details class="mcc-season-info"><summary>SEZON TOPLAMLARI · BİLGİ</summary><p>Sezon toplamı kartlarda görünen yenilen gol sayısından yüksek. Geçmiş veya elle girilmiş toplamları içerebilir.</p>'+report.seasonOnlyConceded.map(x=>'<p>'+esc(x.player.full_name)+' · Sezon '+x.season+' / Maç kartları '+x.cards+'</p>').join('')+'</details>':'')+
  report.scores.map(({card,goals,gap})=>'<article><strong>'+esc(fmtDate(card.match_date))+' · '+esc(card.opponent)+'</strong><p>Skor '+card.our_score+' · Oyunculara yazılan gol '+goals+' · '+Math.abs(gap)+(gap>0?' gol eksik':' gol fazla')+'</p><button type="button" data-audit-match="'+esc(card.id)+'">BU MAÇI DÜZENLE</button></article>').join('')+
  report.unrated.map(({card,names})=>'<article><strong>'+esc(fmtDate(card.match_date))+' · '+esc(card.opponent)+'</strong><p>Puanı eksik: '+esc(names.join(', '))+'</p><button type="button" data-audit-match="'+esc(card.id)+'">BU MAÇI DÜZENLE</button></article>').join('')+
  report.outside.map(({card,player})=>'<article><strong>'+esc(player.full_name)+' · '+esc(fmtDate(card.match_date))+'</strong><p>Maç tarihi takım üyeliği dışında. Giriş/çıkış tarihini ve maç kaydını kontrol et.</p><button type="button" data-audit-match="'+esc(card.id)+'">BU MAÇI DÜZENLE</button></article>').join('')+
