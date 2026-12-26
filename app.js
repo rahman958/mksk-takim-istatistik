@@ -1,3 +1,4 @@
+import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-history-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
 import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261226-stable-1';
@@ -1601,6 +1602,7 @@ var openClubEmail;
   if(staffCan('tactics'))addMenuButton(quick,'TAKTİK TAHTASI','TAKTİK HAZIRLA VE VİDEO PAYLAŞ','route',async()=>{if(!staffCan('tactics'))return;try{if(!window.MKSK_OPEN_TACTICS)throw Error('Taktik tahtası yükleniyor. Birazdan tekrar dene.');await window.MKSK_OPEN_TACTICS();}catch(e){alert(e.message||'Taktik tahtası açılamadı.');}});
   if(staffCan('roster'))addMenuButton(quick,'TRANSFER GİRİŞİ','YENİ OYUNCU EKLE','user-plus',openTransferEntry);
   if(staffCan('live_match'))addMenuButton(quick,'CANLI MAÇ TAKİBİ','GOL, ASİST VE CANLI MAÇ ÖZETİ','radio',()=>openLiveMatch({db:supabase,season:selectedSeason}));
+  if(staffCan('matches')||staffCan('statistics'))addMenuButton(quick,'OYUNCU MAÇ GEÇMİŞİ','İSİM SEÇ · MAÇ, GOL, ASİST VE YENİLEN GOL','calendar-days',()=>openPlayerMatchHistory(supabase,selectedSeason));
   const reports=section(box,'RAPORLAR VE ANALİZLER','chart-column');
   if(staffCan('analytics'))addMenuButton(reports,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ','chart-column',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
