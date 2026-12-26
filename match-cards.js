@@ -1,5 +1,5 @@
 import {mountMatchText} from './match-text.js?v=20261227-inline-scores-2';
-import {auditMatchData} from './match-data-audit.js?v=20261225-full-audit-1';
+import {auditMatchData} from './match-data-audit.js?v=20261227-active-audit-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 /* Match-card centre: one clear place to add, inspect and remove match cards. */
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
