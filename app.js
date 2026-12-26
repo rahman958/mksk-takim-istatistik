@@ -1,4 +1,4 @@
-import {openDataControl} from './data-control.js?v=20261227-data-control-1';
+import {openDataControl} from './data-control.js?v=20261227-data-control-2';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
