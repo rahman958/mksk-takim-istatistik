@@ -43,20 +43,88 @@
  function setup(m){
   if(m.querySelector('.ma-settings'))return;
   const panel=document.createElement('details');panel.className='ma-settings';
-  panel.innerHTML='<summary>◈ TEMA SEÇİMLERİ</summary><div class="ma-settings-body"><label>MENÜ GÖRÜNÜMÜ<select class="ma-theme-select"></select></label><p>Menü düzeni bu cihazda saklanır. İşlemler ve yetkiler aynı kalır.</p><details class="ma-fav-settings"><summary>FAVORİLERİ SEÇ</summary><div class="ma-fav-choices"></div></details><label>OYUNCU LİSTESİ<select class="ma-list-select"><option value="original">Mevcut liste</option><option value="compact">Durum etiketli liste</option></select></label></div>';
+  panel.innerHTML='<summary>◈ Tema Seçimleri</summary><div class="ma-settings-body"><label>Ana Tema<select class="ma-theme-select"></select></label><div class="ma-theme-preview" aria-live="polite"></div><button type="button" class="ma-apply">Temayı Uygula</button><p class="ma-applied" role="status"></p><details class="ma-fav-settings"><summary>Favorileri seç</summary><div class="ma-fav-choices"></div></details><label>Oyuncu listesi<select class="ma-list-select"><option value="original">Mevcut liste</option><option value="compact">Durum etiketli liste</option></select></label><p>Tema bu cihazda saklanır. Oyuncu kayıtları ve yetkiler korunur.</p></div>';
   options.forEach(([v,n])=>panel.querySelector('.ma-theme-select').add(new Option(n,v)));
-  const sel=panel.querySelector('.ma-theme-select'),ls=panel.querySelector('.ma-list-select'),f=panel.querySelector('.ma-fav-settings');
-  sel.value=choice();ls.value=read(listKey)==='original'?'original':'compact';f.hidden=choice()!=='favorites';
-  sel.onchange=()=>{save(key,sel.value);f.hidden=sel.value!=='favorites';m._maSig='';apply();render(m)};
+  const sel=panel.querySelector('.ma-theme-select'),ls=panel.querySelector('.ma-list-select'),f=panel.querySelector('.ma-fav-settings'),preview=panel.querySelector('.ma-theme-preview'),status=panel.querySelector('.ma-applied');
+  const descriptions={original:'Mevcut bölüm düzeni ve düğmeler korunur.',favorites:'Seçtiğin bölümler en üstte yıldızlı olarak görünür.',live:'Sık kullanılan işlemler üstte kısa erişim kartlarıyla görünür.',colors:'Bölüm başlıkları ayrı renklerle belirginleşir.',icons:'Kulüp başlığı, renkli simgeli bölüm kartları ve alt menüyle açılır.'};
+  const diagrams={original:'<i></i><i></i><i></i>',favorites:'<i>★</i><i>★</i><i>★</i>',live:'<i></i><div><b></b><b></b><b></b></div><i></i>',colors:'<i></i><i></i><i></i>',icons:'<i>◉</i><i>▥</i><i>✉</i>'};
+  function previewChoice(){preview.dataset.theme=sel.value;preview.innerHTML='<div class="ma-diagram" aria-hidden="true">'+diagrams[sel.value]+'</div>';const p=document.createElement('p');p.textContent=descriptions[sel.value];preview.append(p);f.hidden=sel.value!=='favorites';status.textContent=sel.value===choice()?'Bu tema etkin.':'Uygulamak için Temayı Uygula düğmesine dokun.'}
+  sel.value=choice();ls.value=read(listKey)==='original'?'original':'compact';previewChoice();
+  sel.onchange=previewChoice;
+  panel.querySelector('.ma-apply').onclick=()=>{save(key,sel.value);m._maSig='';m._maModule=null;apply();render(m);previewChoice();status.textContent=options.find(x=>x[0]===sel.value)[1]+' uygulandı.';panel.open=false;m.scrollTop=0};
   ls.onchange=()=>{save(listKey,ls.value);apply();document.dispatchEvent(new Event('mksk-player-list-style-changed'))};
   m.append(panel);
   const head=m.querySelector('.simple-catalog-head');if(head){
    const banner=document.createElement('div');banner.className='ma-brand';
-   const img=document.createElement('img');img.src='./güncel logo.jfif';img.alt='MKSK logo';
-   const title=document.createElement('div');title.innerHTML='<strong>MECİDİYE KARAHİSAR SPOR KULÜBÜ</strong><small>MKSK · KULÜP YÖNETİMİ</small>';
-   const btn=document.createElement('button');btn.type='button';btn.textContent='TEMA';btn.onclick=()=>{panel.open=true;panel.scrollIntoView({block:'nearest'});sel.focus({preventScroll:true})};
-   banner.append(img,title,btn);head.after(banner);
+   const img=document.createElement('img');img.src='./güncel logo.jfif';img.alt='MKSK kulüp logosu';
+   const title=document.createElement('div');title.innerHTML='<strong>Mecidiye Karahisar Spor Kulübü</strong><small>MKSK 2008 · Kulüp Yönetimi</small>';
+   const btn=document.createElement('button');btn.type='button';btn.textContent='Ana Tema';btn.onclick=()=>{panel.open=true;sel.value=choice();previewChoice();panel.scrollIntoView({block:'nearest'});sel.focus({preventScroll:true})};
+   const close=document.createElement('button');close.type='button';close.className='ma-close';close.textContent='×';close.setAttribute('aria-label','Menüyü kapat');close.onclick=()=>m.close();
+   banner.append(img,title,btn,close);head.after(banner);
   }
+ }
+ function moduleKey(b){
+  const n=b.dataset.maName||normalize(labelOf(b));
+  if(/DİSİPLİN|SAVUNMA|CEZA|KURAL|SEVK/.test(n))return 'rules';
+  if(/GÖRSEL|PAYLAŞ/.test(n))return 'visual';
+  if(/RAPOR|ANALİZ|İSTATİSTİK|LİDER|AYLIK ARŞİV|KARŞILAŞTIRMA/.test(n))return 'reports';
+  if(/MAÇ|KADRO|TAKTİK/.test(n))return 'matches';
+  if(/YETKİ|YÖNETİM|GÖREV VER|MESAJ|POSTA|TEBLİĞ|KUTLAMA|İLETİŞİM|LİNK/.test(n))return 'management';
+  if(/YEDEK|SİLME|AYAR|GEÇMİŞ|SEZON ARŞİV/.test(n))return 'archive';
+  return 'players';
+ }
+ const modules=[
+  ['players','Oyuncular','Oyuncu bilgileri, transfer ve işlemler','people','#087f88'],
+  ['matches','Maçlar ve Kadro','Maç kaydı, kadro ve taktik','match','#237d62'],
+  ['reports','Raporlar ve Analizler','Sezon, aylık ve oyuncu raporları','chart','#6552a5'],
+  ['visual','Görseller ve Paylaşım','Maç sonucu ve oyuncu kartları','image','#287eae'],
+  ['management','Yönetim ve İletişim','Yetkiler, görevler ve mesajlar','mail','#a74e72'],
+  ['rules','Disiplin ve Kurallar','Sevk, ceza ve savunmalar','shield','#a66828'],
+  ['archive','Arşiv ve Ayarlar','Geçmiş kayıtlar, yedek ve ayarlar','archive','#507187']
+ ];
+ function titleCase(s){
+  const keep=new Set(['MKSK','PDF','E-POSTA','SMS','ID']);
+  return String(s).split(' ').map(w=>keep.has(w)?w:w.toLocaleLowerCase('tr-TR').replace(/(^|[\/·-])(\p{L})/gu,(_,p,c)=>p+c.toLocaleUpperCase('tr-TR'))).join(' ');
+ }
+ function moduleIcon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[k]||paths.people)+'</svg>'}
+ function drawModules(m,buttons){
+  m.querySelector('.ma-modules')?.remove();m.querySelector('.ma-menu-nav')?.remove();
+  if(choice()!=='icons')return;
+  const area=m.querySelector('.easy-catalog-groups');if(!area)return;
+  const host=document.createElement('section');host.className='ma-modules';
+  const query=m.querySelector('.easy-menu-search input')?.value.trim()||'';
+  const active=modules.find(x=>x[0]===m._maModule);
+  function show(){drawModules(m,[...area.querySelectorAll('button')])}
+  if(active&&!query){
+   const back=document.createElement('button');back.type='button';back.className='ma-module-back';back.textContent='‹ Tüm bölümler';back.onclick=()=>{m._maModule=null;show()};host.append(back);
+   const h=document.createElement('h3');h.textContent=active[1];host.append(h);
+  }else{const h=document.createElement('h3');h.textContent=query?'Arama sonuçları':'Kulüp Menüsü';host.append(h)}
+  if(active||query){
+   const rows=query?buttons:buttons.filter(b=>moduleKey(b)===active[0]);
+   rows.forEach(b=>{
+    const x=shortcut(b,'ma-module-item');x.querySelector('span:not(.ma-icon)').textContent=titleCase(labelOf(b));
+    const sub=b.querySelector('small')?.textContent.trim();if(sub){const s=document.createElement('small');s.textContent=titleCase(sub);x.append(s)}
+    host.append(x);
+   });
+   if(!rows.length){const p=document.createElement('p');p.textContent='Uygun bölüm bulunamadı.';host.append(p)}
+  }else{
+   modules.forEach(([id,name,desc,ico,color])=>{
+    if(!buttons.some(b=>moduleKey(b)===id))return;
+    const x=document.createElement('button');x.type='button';x.className='ma-module-card';x.style.setProperty('--module-color',color);
+    x.innerHTML='<span class="ma-module-icon">'+moduleIcon(ico)+'</span><span class="ma-module-copy"><strong></strong><small></small></span><span class="ma-chevron" aria-hidden="true">›</span>';
+    x.querySelector('strong').textContent=name;x.querySelector('small').textContent=desc;
+    x.onclick=()=>{m._maModule=id;show();host.scrollIntoView({block:'nearest'})};host.append(x);
+   });
+  }
+  area.before(host);
+  const nav=document.createElement('nav');nav.className='ma-menu-nav';nav.setAttribute('aria-label','Ana gezinme');
+  document.querySelectorAll('#easy-bottom button').forEach(b=>{
+   const x=document.createElement('button');x.type='button';x.className=b.dataset.easyTab==='menu'?'is-current':'';
+   const svg=b.querySelector('svg');if(svg)x.append(svg.cloneNode(true));
+   const t=document.createElement('span');t.textContent=titleCase(b.querySelector('span')?.textContent||b.textContent);x.append(t);
+   x.onclick=()=>{if(b.dataset.easyTab==='menu'){m._maModule=null;show();m.scrollTop=0}else{m.close();b.click()}};nav.append(x);
+  });
+  if(nav.childElementCount)m.append(nav);
  }
  function render(m){
   if(!m?.open)return;setup(m);apply();
@@ -82,6 +150,7 @@
     });
    }
   }
+  if(choice()==='icons')drawModules(m,buttons);else{m.querySelector('.ma-modules')?.remove();m.querySelector('.ma-menu-nav')?.remove();}
   if(choice()==='favorites'){
    const feature=document.createElement('section');feature.className='ma-feature ma-favorite-feature';
    const h=document.createElement('div');h.className='ma-feature-title';h.innerHTML='<strong>★ FAVORİLERİM</strong>';
