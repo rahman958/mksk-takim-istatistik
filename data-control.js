@@ -32,21 +32,68 @@ function value(v,t){
  return String(v).trim().replace(/\s+/g,' ');
 }
 function parseCSV(s){
+ if(s.split(/\r?\n/).some(l=>l.trim().startsWith('|'))){
+  let lines=s.split(/\r?\n/).filter(l=>l.trim().startsWith('|')).map(l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.replace(/\*\*/g,'').trim()));
+  let head=lines.shift()||[];return lines.filter(r=>!r.every(x=>/^[:\- ]+$/.test(x))).map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]??''])));
+ }
+
  s=s.replace(/^\uFEFF/,'');let first=s.split(/\r?\n/)[0],del=['\t',';',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0],rows=[],row=[],cell='',quoted=false;
  for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(quoted&&s[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(!quoted&&c===del){row.push(cell);cell='';}else if(!quoted&&(c==='\n'||c==='\r')){if(c==='\r'&&s[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()))rows.push(row);row=[];cell='';}else cell+=c;}
  if(quoted)throw Error('Kapanmamış tırnak var.');row.push(cell);if(row.some(x=>x.trim()))rows.push(row);let head=rows.shift()||[];return rows.map(r=>Object.fromEntries(head.map((h,i)=>[h,r[i]??''])));
+}
+
+function canon(k){let a=ident(k);return aliases[a]||a;}
+function detectSpec(row,available){
+ let keys=new Set(Object.keys(row).map(canon));
+ const has=k=>keys.has(k);
+ if((has('player_name')||has('full_name'))&&(has('goals')||has('assists')||has('matches')||has('manager_rating'))&&!has('match_date')&&!has('given_on')&&!has('report_date'))return available.find(s=>s[0]==='istatistik');
+ if(has('player_name')&&has('match_date')&&has('opponent'))return available.find(s=>s[0]==='mac_oyunculari');
+ if(has('match_date')&&has('opponent')&&(has('our_score')||has('opponent_score')))return available.find(s=>s[0]==='maclar');
+ if(has('full_name')||has('player_name')&&(has('birth_date')||has('joined_at')||has('position')))return available.find(s=>s[0]==='oyuncular');
+ let candidates=available.filter(s=>s[4].split(' ').every(k=>has(k)));
+ let scores=candidates.map(s=>[s,Object.keys(fields(s)).filter(k=>has(k)).length]);
+ scores.sort((a,b)=>b[1]-a[1]);return scores.length&&(!scores[1]||scores[0][1]>scores[1][1])?scores[0][0]:null;
+}
+function parseMessage(raw,names,season){
+ let rows=[],date=null,opponent=null;
+ let lines=raw.split(/\r?\n/).map(x=>x.replace(/^\s*[-•*]+\s*/,'').replace(/\*\*/g,'').trim()).filter(Boolean);
+ const nameList=[...names.values()].filter(Boolean).sort((a,b)=>b.length-a.length);
+ const firstCounts=new Map();for(let n of nameList){let first=norm(n).split(' ')[0];firstCounts.set(first,(firstCounts.get(first)||0)+1);}
+ for(let line of lines){
+  let n=norm(line),d=line.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{4}-\d{2}-\d{2})\b/);
+  if(d){try{date=value(d[1],'d');}catch{}}
+  let opp=line.match(/^(?:rakip|rakip adı)\s*[:=]\s*(.+)$/i);if(opp&&!/^\d+$/.test(opp[1].trim()))opponent=opp[1].trim();
+ }
+ for(let i=0;i<lines.length;i++){
+  let line=lines[i],n=norm(line),matches=nameList.filter(v=>(' '+n.replace(/[^a-z0-9 ]/g,' ')+' ').includes(' '+norm(v)+' '));
+  let person=matches[0];
+  if(!person){let first=n.match(/^[a-z]+/)?.[0];if(first&&firstCounts.get(first)===1)person=nameList.find(v=>norm(v).split(' ')[0]===first);}
+  if(!person){if(/\b(?:gol|asist|mac puani|yenen gol)\b/.test(n))rows.push({__error:'Oyuncu adı tanınmadı: '+line});continue;}
+  let t=n,vals={};
+  function number(label){let a=t.match(new RegExp('(?:^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:'+label+')(?:\\s|$|[.,;])'));if(a)return Number(a[1].replace(',','.'));let b=t.match(new RegExp('(?:^|\\s)(?:'+label+')\\s*[:=]\\s*(\\d+(?:[.,]\\d+)?)'));return b?Number(b[1].replace(',','.')):null;}
+  let conceded=number('yenen gol|yedigi gol|gol yedi');if(conceded!=null){vals.goals_conceded=conceded;t=t.replace(/\b\d+\s*(?:yenen gol|yedigi gol|gol yedi)\b/g,' ');}
+  for(let [key,pattern] of [['goals','gol'],['assists','asist'],['matches','mac(?! puani)'],['points','mac puani'],['manager_rating','yonetici puani']]){let v=number(pattern);if(v!=null)vals[key]=v;}
+  if(!Object.keys(vals).length)continue;
+  if(date&&opponent){delete vals.matches;delete vals.manager_rating;rows.push({player_name:person,season,match_date:date,opponent,...vals});}
+  else {delete vals.points;rows.push({player_name:person,season,...vals});}
+ }
+ if(date&&opponent){
+  let a=norm(raw).match(/\b(?:mksk|bizim skor)\s*[:=]\s*(\d+)/),b=norm(raw).match(/\brakip(?: skoru?)?\s*[:=]\s*(\d+)/);
+  if(a&&b)rows.unshift({season,match_date:date,opponent,our_score:Number(a[1]),opponent_score:Number(b[1])});
+ }
+ return rows;
 }
 export function openDataControl({db,season,can,owner,openCorrection}){
  if(!db||!owner())return;
  let old=document.getElementById('mksk-data-control');if(old){old.shadowRoot.querySelector('dialog').focus();return;}
  const host=document.createElement('div');host.id='mksk-data-control';document.body.append(host);
  const root=host.attachShadow({mode:'open'});
- root.innerHTML='<style> dialog{border:0;padding:0;width:min(760px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);border-radius:16px;background:#f4f8fb;color:#17344d;box-shadow:0 15px 70px #102b4c60;font:15px/1.45 system-ui,sans-serif;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#10243a99} *{box-sizing:border-box;min-width:0}header{position:sticky;top:0;z-index:2;background:#173756;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px}h2,h3,p{margin:0}h2{font-size:18px}h3{font-size:16px}main{padding:10px;display:grid;gap:10px}section{padding:10px;background:white;border:1px solid #c8d9e4;border-radius:12px;display:grid;gap:8px}button,select,textarea,input{font:inherit;max-width:100%}button{border:1px solid #9cb9ca;background:#e8f1f6;color:#173756;border-radius:9px;padding:8px 10px;font-weight:650;cursor:pointer;white-space:normal;overflow-wrap:anywhere}.primary{background:#087e83;color:white;border-color:#087e83}button:disabled{opacity:.5}header button{color:white;background:#30516e}select,textarea,input[type=file]{width:100%;border:1px solid #9cb9ca;border-radius:8px;padding:8px;background:white;color:#17344d}textarea{resize:vertical;min-height:100px}label{font-weight:650;display:grid;gap:4px}.row{display:flex;flex-wrap:wrap;gap:6px}.row>*{flex:1 1 110px}.muted,small{color:#4c6478;font-size:12px;overflow-wrap:anywhere}.pill{font-size:12px;font-weight:700;border-radius:20px;padding:3px 8px;display:inline-block;background:#e4eef5}.ok{background:#d9f0e6;color:#195c40}.diff{background:#ffebcb;color:#794300}.missing,.error{background:#fce1e2;color:#862d37}.result{border:1px solid #c8d9e4;border-radius:10px;padding:9px;display:grid;gap:5px;overflow-wrap:anywhere}.change{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12px;background:#edf3f8;padding:5px;border-radius:6px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.stats div{padding:6px 2px;border-radius:7px;text-align:center;font-size:11px;overflow-wrap:anywhere}.stats b{display:block;font-size:17px}[hidden]{display:none!important}@media(max-width:400px){main,section{padding:7px}h2{font-size:15px}button{font-size:13px}}</style><dialog><header><h2>VERİ KONTROL MERKEZİ</h2><button id="close">Kapat ×</button></header><main><section><h3>Sistem kontrolü</h3><p class="muted">Seçili sezonun kayıtlarını tarar. Verileri değiştirmez.</p><button class="primary" id="scan">Sistemi tara</button></section><section><h3>Listeyle karşılaştır</h3><label>Veri bölümü<select id="category"></select></label><p class="muted" id="fields"></p><label>CSV, TSV veya JSON<input id="file" type="file" accept=".csv,.tsv,.json,.txt"></label><label>Listeyi yapıştır<textarea id="input" placeholder="oyuncu_adi;sezon;gol;asist"></textarea></label><div class="row"><button class="primary" id="compare">Karşılaştır</button><button id="template">Boş şablon indir</button></div><small>Dosya bu ekranda okunur. Karşılaştırma kayıt değiştirmez.</small></section><section id="results" hidden><h3>Sonuçlar</h3><div class="stats" id="counts"></div><label>Filtre<select id="filter"><option value="">Tümü</option><option value="diff">Fark / uyarı</option><option value="missing">Eksik</option><option value="ok">Eşleşti</option><option value="error">Hata</option></select></label><div id="list" style="display:grid;gap:7px"></div><button id="more" hidden>Daha fazla göster</button></section><section id="preview" hidden></section><p id="status" role="status" class="muted"></p></main></dialog>';
+ root.innerHTML='<style> dialog{border:0;padding:0;width:min(760px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);border-radius:16px;background:#f4f8fb;color:#17344d;box-shadow:0 15px 70px #102b4c60;font:15px/1.45 system-ui,sans-serif;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#10243a99} *{box-sizing:border-box;min-width:0}header{position:sticky;top:0;z-index:2;background:#173756;color:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px}h2,h3,p{margin:0}h2{font-size:18px}h3{font-size:16px}main{padding:10px;display:grid;gap:10px}section{padding:10px;background:white;border:1px solid #c8d9e4;border-radius:12px;display:grid;gap:8px}button,select,textarea,input{font:inherit;max-width:100%}button{border:1px solid #9cb9ca;background:#e8f1f6;color:#173756;border-radius:9px;padding:8px 10px;font-weight:650;cursor:pointer;white-space:normal;overflow-wrap:anywhere}.primary{background:#087e83;color:white;border-color:#087e83}button:disabled{opacity:.5}header button{color:white;background:#30516e}select,textarea,input[type=file]{width:100%;border:1px solid #9cb9ca;border-radius:8px;padding:8px;background:white;color:#17344d}textarea{resize:vertical;min-height:100px}label{font-weight:650;display:grid;gap:4px}.row{display:flex;flex-wrap:wrap;gap:6px}.row>*{flex:1 1 110px}.muted,small{color:#4c6478;font-size:12px;overflow-wrap:anywhere}.pill{font-size:12px;font-weight:700;border-radius:20px;padding:3px 8px;display:inline-block;background:#e4eef5}.ok{background:#d9f0e6;color:#195c40}.diff{background:#ffebcb;color:#794300}.missing,.error{background:#fce1e2;color:#862d37}.result{border:1px solid #c8d9e4;border-radius:10px;padding:9px;display:grid;gap:5px;overflow-wrap:anywhere}.change{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12px;background:#edf3f8;padding:5px;border-radius:6px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.stats div{padding:6px 2px;border-radius:7px;text-align:center;font-size:11px;overflow-wrap:anywhere}.stats b{display:block;font-size:17px}[hidden]{display:none!important}@media(max-width:400px){main,section{padding:7px}h2{font-size:15px}button{font-size:13px}}</style><dialog><header><h2>VERİ KONTROL MERKEZİ</h2><button id="close">Kapat ×</button></header><main><section><h3>Sistem kontrolü</h3><p class="muted">Seçili sezonun kayıtlarını tarar. Verileri değiştirmez.</p><button class="primary" id="scan">Sistemi tara</button></section><section><h3>Listeyle karşılaştır</h3><label>Veri bölümü<select id="category"></select></label><p class="muted" id="fields"></p><label>CSV, TSV veya JSON<input id="file" type="file" accept=".csv,.tsv,.json,.txt"></label><label>Listeyi yapıştır<textarea id="input" placeholder="oyuncu_adi;sezon;gol;asist"></textarea></label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="complete"> Listem tam, yalnız sistemde olanları da göster</label><div class="row"><button class="primary" id="compare">Karşılaştır</button><button id="template">Boş şablon indir</button></div><small>Dosya bu ekranda okunur. Karşılaştırma kayıt değiştirmez.</small></section><section id="results" hidden><h3>Sonuçlar</h3><div class="stats" id="counts"></div><label>Filtre<select id="filter"><option value="">Tümü</option><option value="diff">Fark / uyarı</option><option value="missing">Eksik</option><option value="ok">Eşleşti</option><option value="error">Hata</option></select></label><div id="list" style="display:grid;gap:7px"></div><button id="more" hidden>Daha fazla göster</button></section><section id="preview" hidden></section><p id="status" role="status" class="muted"></p></main></dialog>';
  const q=id=>root.getElementById(id),status=t=>q('status').textContent=t,allowed=s=>s[3]==='OWNER'?owner():can(s[3]),available=specs.filter(allowed);
  let results=[],limit=40,busy=false,names=new Map();
- q('category').innerHTML=available.map(s=>'<option value="'+s[0]+'">'+esc(s[1])+'</option>').join('');
+ q('category').innerHTML='<option value="auto">Otomatik tanı</option>'+available.map(s=>'<option value="'+s[0]+'">'+esc(s[1])+'</option>').join('');
  const selected=()=>available.find(s=>s[0]===q('category').value);
- function describe(){let s=selected();q('fields').textContent=s?'Eşleştirme: '+s[4]+' · Alanlar: '+Object.keys(fields(s)).join(', '):'Yetkili bölüm yok.';}
+ function describe(){let s=selected();q('fields').textContent=q('category').value==='auto'?'Oyuncu, sezon istatistiği ve maç listelerini otomatik tanır. Belirsizse bölüm seçmeni ister.':s?'Eşleştirme: '+s[4]+' · Alanlar: '+Object.keys(fields(s)).join(', '):'Yetkili bölüm yok.';}
  q('category').onchange=describe;describe();
  async function fetchAll(table,cols,filter){let rows=[];for(let start=0;;start+=500){let query=db.from(table).select(cols);if(filter)query=query.eq(filter[0],filter[1]);let r=await query.range(start,start+499);if(r.error)throw Error(r.error.message);rows.push(...(r.data||[]));if((r.data||[]).length<500)break;if(start>=99500)throw Error('Kayıt sınırına ulaşıldı.');}return rows;}
  async function load(s){if(!allowed(s))throw Error('Erişim izni yok.');let f=Object.keys(fields(s)),cols=f.filter(x=>x!=='player_name');if(f.includes('player_name'))cols.push('player_id');if(s[0]==='oyuncular')cols.push('id','archived_at');let rows=[];for(let offset=0;;offset+=500){let r=await db.rpc('club_data_control_rows',{p_section:s[0],p_season:season(),p_offset:offset,p_limit:500});if(r.error)throw Error(r.error.message);let page=r.data||[];if(!Array.isArray(page))throw Error('Beklenmeyen kayıt yanıtı.');rows.push(...page);if(page.length<500)break;if(offset>=99500)throw Error('Kayıt sınırına ulaşıldı.');}return rows.map(r=>({...r,player_name:names.get(r.player_id)||null}));}
@@ -82,25 +129,48 @@ export function openDataControl({db,season,can,owner,openCorrection}){
  async function run(fn){if(busy)return;busy=true;q('scan').disabled=q('compare').disabled=true;status('Kontrol ediliyor…');try{await loadNames();await fn();}catch(e){status('Tamamlanamadı: '+(e.message||e));}finally{busy=false;q('scan').disabled=q('compare').disabled=false;}}
  q('filter').onchange=()=>{limit=40;draw();};q('more').onclick=()=>{limit+=40;draw();};
  q('file').onchange=async()=>{let f=q('file').files[0];if(!f)return;if(f.size>5000000){status('Dosya 5 MB sınırını aşıyor.');return;}try{q('input').value=await f.text();status('Dosya hazır. Bölümü seçip karşılaştır.');}catch{status('Dosya okunamadı.');}};
- q('template').onclick=()=>{let s=selected();if(!s)return;let url=URL.createObjectURL(new Blob(['\uFEFF'+Object.keys(fields(s)).join(';')+'\n'],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='MKSK-'+s[0]+'-sablon.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ q('template').onclick=()=>{let s=selected()||available.find(x=>x[0]==='istatistik');if(!s)return;let url=URL.createObjectURL(new Blob(['\uFEFF'+Object.keys(fields(s)).join(';')+'\n'],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='MKSK-'+s[0]+'-sablon.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+
  q('compare').onclick=()=>run(async()=>{
-  let s=selected(),raw=q('input').value.trim();if(!s||!raw)throw Error('Önce listeyi gir.');if(raw.length>5000000)throw Error('Liste çok büyük.');
-  let data=/^[\[{]/.test(raw)?JSON.parse(raw):parseCSV(raw);if(!Array.isArray(data))data=data.rows??data[s[0]];if(!Array.isArray(data)||!data.length||data.length>10000)throw Error('1–10.000 satır gerekli.');
-  let system=await load(s),index=new Map(),seen=new Map(),out=[],f=fields(s);
-  system.forEach(r=>{let k=key(r,s);index.set(k,[...(index.get(k)||[]),r]);});
-  let parsed=data.map((r,i)=>{try{if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Satır nesne olmalı.');let z={};for(let [k,v] of Object.entries(r)){let a=ident(k);a=aliases[a]||a;if(a==='player_name'&&s[0]==='oyuncular')a='full_name';if(f[a])z[a]=value(v,f[a]);}if(!valid(z,s))throw Error('Eşleştirme alanları eksik: '+s[4]);return {z,i};}catch(e){return {error:e.message,i};}});
-  parsed.forEach(x=>{if(x.z){let k=key(x.z,s);seen.set(k,(seen.get(k)||0)+1);}});
-  let external=new Set();
-  for(let x of parsed){if(x.error){out.push({kind:'error',title:'Satır '+(x.i+1),category:s[1],note:x.error});continue;}
-   let z=x.z,k=key(z,s),matches=index.get(k)||[],label=title(z,s);external.add(k);
-   if(seen.get(k)>1||matches.length>1){out.push({kind:'error',title:label,category:s[1],note:'Tekrarlanan eşleştirme anahtarı.'});continue;}
-   if(!matches.length){out.push({kind:'missing',title:label,category:s[1],note:'Dış listede var, sistemde eşleşme yok.'});continue;}
-   let row=matches[0],changes=[];
-   for(let [k,v] of Object.entries(z)){let ov;try{ov=value(row[k],f[k]);}catch{ov=row[k];}if(f[k]==='j'?JSON.stringify(ov)!==JSON.stringify(v):f[k]==='t'?norm(ov)!==norm(v):ov!==v)changes.push({field:k,old:ov,next:v});}
-   out.push({kind:changes.length?'diff':'ok',title:label,category:s[1],changes,domain:s[0],row,edit:changes.length>0});
+  let raw=q('input').value.trim(),manual=selected(),groups=new Map(),errors=[];
+  if(!raw)throw Error('Önce listeyi gir.');if(raw.length>5000000)throw Error('Liste çok büyük.');
+  function add(spec,row,i){if(!spec){errors.push({kind:'error',title:'Satır '+(i+1),category:'Otomatik tanıma',note:'Tür belirsiz. Bölümü elle seçerek tekrar dene.'});return;}if(!groups.has(spec[0]))groups.set(spec[0],{spec,rows:[]});groups.get(spec[0]).rows.push(row);}
+  let data,structured=false;
+  if(/^[\[{]/.test(raw)){data=JSON.parse(raw);if(!Array.isArray(data)){let named=available.find(s=>s[0]===data.category);if(named&&!manual){manual=named;}data=data.rows??(manual&&data[manual[0]]);}structured=true;}
+  else {
+   let first=raw.split(/\r?\n/)[0],parts=first.includes('|')?first.split('|').map(x=>x.trim()).filter(Boolean):first.split(/[\t;,]/);
+   structured=parts.length>1&&parts.filter(k=>aliases[ident(k)]||available.some(s=>Object.keys(fields(s)).includes(canon(k)))).length>=2;
+   data=structured?parseCSV(raw):parseMessage(raw,names,season());
+   if(!structured&&!data.length)throw Error('İsim ve değerler tanınamadı. Örnek: İHSAN KOCAOĞLU 5 gol 2 asist. Belirsiz listelerde bölümü seçebilirsin.');
   }
-  for(let [k,rows] of index)if(!external.has(k)&&rows.length===1){let r=rows[0];out.push({kind:'missing',title:title(r,s),category:s[1],note:'Sistemde var, dış listede yok. Liste kısmi ise bu normaldir.',domain:s[0],row:r,edit:true});}
-  finish(out);
+  if(!Array.isArray(data)||!data.length||data.length>10000)throw Error('1–10.000 satır gerekli.');
+  data.forEach((row,i)=>{
+   if(!row||typeof row!=='object'||Array.isArray(row)){errors.push({kind:'error',title:'Satır '+(i+1),category:'Liste',note:'Satır nesne olmalı.'});return;}
+   if(row.__error){errors.push({kind:'error',title:'Satır '+(i+1),category:'Otomatik tanıma',note:row.__error});return;}
+   let spec=manual||detectSpec(row,available);
+   if(spec){row={...row};if(Object.keys(fields(spec)).includes('season')&&!Object.keys(row).some(k=>canon(k)==='season'))row.season=season();
+    if(spec[0]==='istatistik'&&row.full_name&&!row.player_name){row.player_name=row.full_name;delete row.full_name;}}
+   add(spec,row,i);
+  });
+  let all=[...errors];
+  for(let {spec:s,rows:data} of groups.values()){
+   let system=await load(s),index=new Map(),seen=new Map(),out=[],f=fields(s);
+   system.forEach(r=>{let k=key(r,s);index.set(k,[...(index.get(k)||[]),r]);});
+   let parsed=data.map((r,i)=>{try{let z={};for(let [k,v] of Object.entries(r)){let a=canon(k);if(a==='player_name'&&s[0]==='oyuncular')a='full_name';if(f[a])z[a]=value(v,f[a]);}if(!valid(z,s))throw Error('Eşleştirme alanları eksik: '+s[4]);return {z,i};}catch(e){return {error:e.message,i};}});
+   parsed.forEach(x=>{if(x.z){let k=key(x.z,s);seen.set(k,(seen.get(k)||0)+1);}});
+   let external=new Set();
+   for(let x of parsed){if(x.error){out.push({kind:'error',title:'Satır '+(x.i+1),category:s[1],note:x.error});continue;}
+    let z=x.z,k=key(z,s),matches=index.get(k)||[],label=title(z,s);external.add(k);
+    if(seen.get(k)>1||matches.length>1){out.push({kind:'error',title:label,category:s[1],note:'Tekrarlanan eşleştirme anahtarı.'});continue;}
+    if(!matches.length){out.push({kind:'missing',title:label,category:s[1],note:'Dış listede var, sistemde eşleşme yok.'});continue;}
+    let row=matches[0],changes=[];
+    for(let [k,v] of Object.entries(z)){let ov;try{ov=value(row[k],f[k]);}catch{ov=row[k];}if(f[k]==='j'?JSON.stringify(ov)!==JSON.stringify(v):f[k]==='t'?norm(ov)!==norm(v):ov!==v)changes.push({field:k,old:ov,next:v});}
+    out.push({kind:changes.length?'diff':'ok',title:label,category:s[1],changes,domain:s[0],row,edit:changes.length>0});
+   }
+   if(q('complete').checked)for(let [k,rows] of index)if(!external.has(k)&&rows.length===1){let r=rows[0];out.push({kind:'missing',title:title(r,s),category:s[1],note:'Sistemde var, tam listede yok.',domain:s[0],row:r,edit:true});}
+   all.push(...out);
+  }
+  finish(all);status((manual?'Seçilen bölüm: ':'Otomatik tanınan: ')+[...groups.values()].map(g=>g.spec[1]).join(', ')+' · '+all.length+' sonuç. Kayıt değiştirilmedi.');
  });
  q('scan').onclick=()=>run(async()=>{
   let out=[],fail=[];
