@@ -25,6 +25,11 @@ export function parseMatchText(text,players,choices={}){
   if(header){const h=header[1];section=h.startsWith('gol')?'goals':h.startsWith('asist')?'assists':h.startsWith('puan')?'points':h==='macin adami'?'award':h==='kadro'||h==='oynayanlar'?'roster':'goals_conceded';const rawHeader=line.match(/^[^:]+:\s*/);if(rawHeader)line=line.slice(rawHeader[0].length).trim();else for(let n=0;n<h.split(' ').length;n++)line=line.replace(/^\S+\s*/,'').trim();if(!line)continue;}
   if(section==='award'&&/^(tum takim(?: oyunculari)?|herkes)$/.test(norm(line))){result.allAward=true;continue;}
   if(section==='award'||section==='roster'){for(const name of line.split(/[,;]+/))entry(name,section==='award'?'man_of_match':null,1);continue;}
+  // WhatsApp: NAME 5 P 9 (goals/assists and match rating).
+  if(section==='goals'||section==='assists'){
+   const inline=line.match(/^(.+?)\s*[:=]?\s+(\d+)\s+P(?:UAN)?\s*[:=]?\s*(-?\d+(?:[.,]\d+)?)\s*$/i);
+   if(inline){entry(inline[1],section,inline[2]);entry(inline[1],'points',inline[3]);continue;}
+  }
   if(['goals','assists','points','goals_conceded'].includes(section)){
    const regex=/(.+?)\s*[:=]?\s+(-?\d+(?:[.,]\d+)?)\s*(?:[,;]|$|(?=[A-Za-zÇĞİÖŞÜçğıöşü]))/g;let m,found=false,last=0;
    while((m=regex.exec(line))){found=true;entry(m[1],section,m[2]);last=regex.lastIndex;}
@@ -37,7 +42,7 @@ export function parseMatchText(text,players,choices={}){
 }
 
 export function mountMatchText({form,players,addPlayers,syncKeeper,esc}){
- const panel=document.createElement('details');panel.className='mcc-text-import';panel.innerHTML='<summary>MAÇ METNİNİ YAPIŞTIR</summary><p>WhatsApp maç notunu buraya yapıştır. Yalnız açıkça yazılan bilgiler taslağa aktarılır. Eksik bilgiler tahmin edilmez; mevcut elle giriş devam eder.</p><label>MAÇ NOTU<textarea rows="9" maxlength="16000" placeholder="29.11.2026 21:15&#10;MKSK 20–6 Beylerbeyi SK&#10;Goller: Nadim Fazlı 7&#10;Asistler: Safi Ahmet 7&#10;Puanlar: Nadim Fazlı 8&#10;Maçın adamı: Tüm takım"></textarea></label><button type="button" data-text-read>METNİ KONTROL ET</button><div class="mcc-text-preview" aria-live="polite"></div><button type="button" data-text-apply hidden>BİLGİLERİ TASLAĞA AKTAR</button><p class="mcc-text-status" role="status"></p>';
+ const panel=document.createElement('details');panel.className='mcc-text-import';panel.innerHTML='<summary>MAÇ METNİNİ YAPIŞTIR</summary><p>WhatsApp maç notunu buraya yapıştır. Yalnız açıkça yazılan bilgiler taslağa aktarılır. Eksik bilgiler tahmin edilmez; mevcut elle giriş devam eder.</p><label>MAÇ NOTU<textarea rows="9" maxlength="16000" placeholder="29.11.2026 21:15&#10;MKSK 20–6 Beylerbeyi SK&#10;Goller: İhsan Kocaoğlu 5 P 9&#10;Asistler: Safi Ahmet 7&#10;Puanlar: Nadim Fazlı 8&#10;Maçın adamı: Tüm takım"></textarea></label><button type="button" data-text-read>METNİ KONTROL ET</button><div class="mcc-text-preview" aria-live="polite"></div><button type="button" data-text-apply hidden>BİLGİLERİ TASLAĞA AKTAR</button><p class="mcc-text-status" role="status"></p>';
  form.prepend(panel);const input=panel.querySelector('textarea'),preview=panel.querySelector('.mcc-text-preview'),apply=panel.querySelector('[data-text-apply]'),status=panel.querySelector('.mcc-text-status');let parsed=null,choices={};
  const current=()=>[...form.querySelectorAll('.mcc-player.selected')];
  function read(){parsed=parseMatchText(input.value,players,choices);status.textContent='';apply.hidden=!input.value.trim();
