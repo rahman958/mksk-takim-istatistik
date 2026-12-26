@@ -18,7 +18,7 @@ import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import { installPlayerNotifications } from './player-notifications.js?v=20261227-actor-actions-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
-import { initPlayerHub } from './player-hub.js?v=20261227-player-status-1';
+import { initPlayerHub } from './player-hub.js?v=20261227-removed-label-1';
 import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261227-active-audit-1';
 import {initSeasonOverview} from './season-overview.js?v=20261226-stable-1';
@@ -1105,7 +1105,7 @@ function openShareMenu(){
  }
  const status=document.createElement('p');
  status.setAttribute('role','status');
- for(const [kind,label,allowed] of [['archived','SİLİNEN OYUNCULAR',staffPageAllowed('deleted')],['dates','OYUNCU TARİHLERİ',staffCan('roster')]]){
+ for(const [kind,label,allowed] of [['archived','TAKIMDAN ÇIKARILAN OYUNCULAR',staffPageAllowed('deleted')],['dates','OYUNCU TARİHLERİ',staffCan('roster')]]){
    if(!allowed)continue;
    const button=document.createElement('button');
    button.type='button';button.textContent=label;
@@ -1222,13 +1222,13 @@ function openListImage(blob,title,name){
 async function sharePlayerList(kind,status){
   const archived=kind==='archived';
   if(archived?!staffPageAllowed('deleted'):!staffCan('roster'))return;
-  const season=selectedSeason,title=archived?'SİLİNEN OYUNCULAR':'OYUNCU TARİHLERİ';
+  const season=selectedSeason,title=archived?'TAKIMDAN ÇIKARILAN OYUNCULAR':'OYUNCU TARİHLERİ';
   status.textContent='Görsel hazırlanıyor…';
   try{
     const people=[];
     for(let offset=0;;offset+=500){
       let query=supabase.from('players').select(archived?'id,full_name,jersey_number,archived_at':'id,full_name,birth_date,joined_at,join_year,team_left_on,access_disabled');
-      query=archived?query.not('archived_at','is',null).order('archived_at',{ascending:false}):query.is('archived_at',null).order('full_name');
+      query=archived?query.not('archived_at','is',null).eq('hidden_from_deleted_list',false).order('archived_at',{ascending:false}):query.is('archived_at',null).order('full_name');
       const result=await query.order('id').range(offset,offset+499);
       if(result.error)throw result.error;
       people.push(...result.data);
