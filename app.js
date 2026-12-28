@@ -33,7 +33,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261228-alerts-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openPuantaj} from './mksk-puantaj.js?v=20261229-sync-1';
+import {openPuantaj} from './mksk-puantaj.js?v=20261229-visual-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
