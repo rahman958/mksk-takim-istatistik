@@ -193,6 +193,6 @@
  }
  let frame=0;
  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;const m=document.getElementById('simple-catalog');if(m?.open)render(m)})}
- new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+ new MutationObserver(changes=>{if(changes.some(c=>c.target.nodeType===1&&c.target.closest('#simple-catalog')||[...c.addedNodes].some(n=>n.nodeType===1&&(n.matches('#simple-catalog')||n.querySelector('#simple-catalog')))))schedule();}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
  window.addEventListener('mksk-club-theme-changed',()=>{apply();const m=document.getElementById('simple-catalog');if(m){const p=m.querySelector('.ma-settings');if(p&&p.dataset.editable!==String(!!window.MKSK_CLUB_THEME?.canEdit())){p.remove();m.querySelector('.ma-brand')?.remove()}m._maSig='';schedule()}});apply();schedule();
 })();
