@@ -113,6 +113,8 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
 
     const reportPalette=document.createElement('style');
     reportPalette.textContent=`
+      .monthly-report .extra-reports{display:grid;gap:8px;min-width:0;margin:12px 0}.monthly-report .extra-reports>h3{font-size:15px!important;color:#194b61}.monthly-report .extra-report-card{margin:0!important;padding:10px!important;background:#f1f8fa}.monthly-report .extra-report-card>summary{font-size:14px!important;overflow-wrap:anywhere;color:#20586d!important}
+
       .monthly-report .player-special-reports{display:grid;gap:8px;min-width:0;margin-top:12px}
       .monthly-report .player-special-reports>h3{font-size:15px!important;margin:4px 0;color:#194b61}
       .monthly-report .player-special-detail{margin:0!important;padding:10px!important;background:#f1f8fa;border:1px solid #afcbd5;border-radius:10px}
@@ -173,6 +175,54 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     const forPlayer=(rows,id)=>player?rows:playerGames(rows,id);
     const refresh=document.createElement('button');refresh.type='button';refresh.textContent='GÜNCEL VERİLERİ YENİLE';refresh.className='report-refresh';body.querySelector('[data-report]').before(refresh);
     refresh.onclick=async()=>{if(refresh.disabled)return;refresh.disabled=true;status.textContent='Güncel kadro ve maç kayıtları yükleniyor…';try{const next=await load();if(!dialog.open)return;({games,players,teamMonths={},overview=null,goalLinks=null,special=null}=next);allPlayers=players.slice();const ids=selection?.update(allPlayers)??null;syncSelection(ids);if(view==='selected'&&!ids)view='group';const selected=month.value,available=[...new Set(games.map(monthKey))].filter(key=>/^\d{4}-\d{2}$/.test(key)).sort().reverse();months=available;body.querySelector('[data-month-mode]').disabled=!available.length;month.replaceChildren(...available.map(key=>new Option(monthLabel(key),key)));if(available.includes(selected))month.value=selected;if(!available.length){month.add(new Option('Aylık maç kaydı yok',''));allSeason=true;}month.disabled=!available.length;render();status.textContent='Güncel kadro ve kayıtlarla yenilendi.';}catch(error){status.textContent='Yenilenemedi. '+error.message;}finally{refresh.disabled=false;}};
+    function extraReports(current,p=null){
+      const ordered=current.slice().sort((a,b)=>String(a.match_date).localeCompare(String(b.match_date))||String(a.id).localeCompare(String(b.id)));
+      const roster=p?[p]:allPlayers;
+      const played=(g,id)=>forPlayer([g],id)[0]?.status==='OYNADI';
+      const rows=roster.map(person=>{
+        const matches=ordered.filter(g=>played(g,person.id)).map(g=>({...g,...(g.player_entries||[]).find(e=>e.player_id===person.id)}));
+        const rated=matches.filter(g=>number(g.points)!==null&&number(g.points)>=0&&number(g.points)<=10);
+        return {p:person,matches,rated};
+      });
+      const avg=rs=>rs.length?rs.reduce((n,g)=>n+number(g.points),0)/rs.length:null;
+      const detail=(title,body)=>'<details class="ra-card extra-report-card" data-scout-section="special"><summary>'+esc(title)+'</summary>'+body+'</details>';
+      const lines=items=>'<div class="player-special-lines">'+items.map(([label,value])=>'<div><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>').join('')+'</div>';
+      const date=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s))?String(s).slice(0,10).split('-').reverse().join('.'):'—';
+      const day=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s))?Date.parse(String(s).slice(0,10)+'T00:00:00Z')/86400000:null;
+      const intervals=rows.map(r=>{const short=[],rest=[];r.matches.forEach((g,i)=>{if(!i)return;const a=day(r.matches[i-1].match_date),b=day(g.match_date);if(a===null||b===null||b<=a)return;(b-a<=3?short:rest).push(g);});return {name:r.p.full_name,short,rest};});
+      const intervalText=intervals.map(r=>[r.name,r.short.length+' kısa aralık · '+display(avg(r.short.filter(g=>number(g.points)!==null)))+' ort. puan / '+r.rest.length+' diğer maç · '+display(avg(r.rest.filter(g=>number(g.points)!==null)))+' puan']);
+      const forms=rows.map(r=>{
+        const last=r.rated.slice(-5),values=last.map(g=>number(g.points));
+        const points=values.map((v,i)=>[12+i*76/Math.max(1,values.length-1),48-v*4]);
+        const graph=points.length?'<svg viewBox="0 0 100 56" role="img" aria-label="'+esc('Puanlar '+values.join(', '))+'" style="width:100%;max-width:180px;height:50px"><polyline fill="none" stroke="#14768a" stroke-width="2" points="'+points.map(v=>v.join(',')).join(' ')+'"/>'+points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="2.5" fill="#164c71"/>').join('')+'</svg>':'';
+        return '<div class="player-special-lines"><strong>'+esc(r.p.full_name)+'</strong>'+graph+'<p>'+esc(values.map(display).join(' → ')||'Puan kaydı yok')+'</p><p>'+esc(last.map(g=>display(number(g.goals))+' gol / '+display(number(g.assists))+' asist').join(' · '))+'</p></div>';
+      }).join('');
+      const impact=rows.map(r=>{
+        const yes=ordered.filter(g=>played(g,r.p.id)),no=ordered.filter(g=>forPlayer([g],r.p.id)[0]?.status==='OYNAMADI');
+        const rate=rs=>{const valid=rs.filter(g=>number(g.our_score)!==null&&number(g.opponent_score)!==null);return valid.length?'%'+display(100*valid.filter(g=>number(g.our_score)>number(g.opponent_score)).length/valid.length)+' · '+valid.length+' skorlu maç':'Veri yok';};
+        return [r.p.full_name,'Oynadı '+rate(yes)+' / doğrulanmış yok '+rate(no)];
+      });
+      const improved=rows.filter(r=>r.rated.length>=4).map(r=>{const mid=Math.floor(r.rated.length/2),first=avg(r.rated.slice(0,mid)),last=avg(r.rated.slice(mid));return [r.p.full_name,last-first,display(first)+' → '+display(last)];}).filter(r=>r[1]>0).sort((a,b)=>b[1]-a[1]);
+      const keeperRows=rows.filter(r=>r.p.keeper).map(r=>{
+        let streak=0,best=0;for(const g of r.matches){const conceded=number(g.goals_conceded);streak=conceded===0?streak+1:0;best=Math.max(best,streak);}
+        const known=r.matches.map(g=>number(g.goals_conceded)).filter(v=>v!==null);
+        const months=new Map();for(const g of r.matches){const k=String(g.match_date||'').slice(0,7),v=number(g.goals_conceded);if(/^\d{4}-\d{2}$/.test(k)&&v!==null){const a=months.get(k)||[];a.push(v);months.set(k,a);}}
+        const bestMonth=[...months].filter(([,a])=>a.length>=2).map(([k,a])=>[k,a.reduce((x,y)=>x+y,0)/a.length]).sort((a,b)=>a[1]-b[1])[0];
+        return [r.p.full_name,known.length?'En uzun gol yememe serisi '+best+' maç · '+display(known.reduce((a,b)=>a+b,0)/known.length)+' gol/maç'+(bestMonth?' · En düşük aylık ortalama '+bestMonth[0]+': '+display(bestMonth[1]):''):'Yenilen gol kaydı yok'];
+      });
+      const links=new Map();
+      for(const g of ordered)for(const l of goalLinks?.[g.id]||[]){if(p&&l.scorer_id!==p.id&&l.assist_id!==p.id)continue;const key=l.scorer_id+'|'+l.assist_id;const row=links.get(key)||{s:l.scorer_id,a:l.assist_id,count:0};row.count+=number(l.count)||0;links.set(key,row);}
+      const name=id=>allPlayers.find(x=>x.id===id)?.full_name||'Eski oyuncu';
+      const partners=[...links.values()].sort((a,b)=>b.count-a.count).map(l=>[name(l.a)+' → '+name(l.s),l.count+' gol']);
+      return '<section class="extra-reports"><h3>EK PERFORMANS RAPORLARI</h3>'+
+        detail('MAÇ ARALIĞI PERFORMANSI','<p>Önceki oynadığı maça göre 3 gün veya daha kısa arayla oynanan maçlar. İlk maçın öncesi bilinmiyor.</p>'+lines(intervalText))+
+        detail('SON 5 MAÇ FORMU',forms||'<p>Puan kaydı yok.</p>')+
+        detail('SONUÇ BELİRLEYEN KATKILAR','<p>Gol sırası ve maç anındaki skor kaydı gerekir. Mevcut gol–asist toplamlarıyla galibiyet golü belirlenemez.</p>')+
+        detail('KALECİ DAYANIKLILIK RAPORU',keeperRows.length?lines(keeperRows):'<p>Bu seçimde kaleci kaydı yok.</p>')+
+        detail('KATILIM ETKİSİ','<p>Galibiyet oranları yalnız skoru ve katılımı doğrulanan maçlardan hesaplanır.</p>'+lines(impact))+
+        detail('SEZONUN SÜRPRİZ OYUNCUSU','<p>En az 4 puanlı maçın ilk ve ikinci yarısındaki ortalama farkı.</p>'+(improved.length?lines(improved.map(([name,d,v])=>[name,v+' · '+(d>0?'+':'')+display(d)])):'<p>Yeterli puanlı maç veya artış kaydı yok.</p>'))+
+        detail('GOL ORTAKLIĞI SIRALAMASI',partners.length?lines(partners):'<p>Kaydedilmiş gol–asist eşleşmesi yok.</p>')+'</section>';
+    }
     function playerSpecial(p,current,isSeason){
       if(!p)return '';
       const played=forPlayer(current,p.id).filter(g=>g.status==='OYNADI');
@@ -208,7 +258,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
         detail('SEZON SONU TAHMİNİ',projection.length?'<p>Mevcut hızla 5 takım maçı sonrası yaklaşık toplam. Kesin sonuç değildir.</p>'+lines(projection):'<p>Sezon geneli ve takım maç sayısı gerekli.</p>')+'</section>';
     }
     function decoratePlayerHeadings(root,p,current,isSeason){
-      if(root&&p&&!root.querySelector('.player-special-reports'))root.insertAdjacentHTML('beforeend',playerSpecial(p,current,isSeason));
+      if(root&&p&&!root.querySelector('.player-special-reports'))root.insertAdjacentHTML('beforeend',playerSpecial(p,current,isSeason)+extraReports(current,p));
       if(!root||root.querySelector(':scope > [data-player-heading-tools]'))return;
       const details=[...root.querySelectorAll('details')];
       const tools=document.createElement('div');tools.dataset.playerHeadingTools='';tools.className='report-heading-tools';
@@ -275,7 +325,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
           old.scored&&cur.againstRate>old.againstRate?'Yenilen golü azaltmak':
           old.scored&&cur.goalsRate<old.goalsRate?'Maç başına golü artırmak':
           cur.againstRate>cur.goalsRate?'Gol farkını iyileştirmek':'Gol katkısını ve savunma dengesini sürdürmek';
-        out.innerHTML=managementAnalytics(now,prev,players,shareMetric,{history:games,month:key,overview,allPlayers,goalLinks,canEdit:canEditGoalLinks})+'<details class="ra-card"><summary>AYLIK TAKIM ÖZETİ VE MAÇLAR</summary><section aria-label="Takım Özeti"><p class="monthly-period">'+esc(monthLabel(previousKey))+' ile karşılaştırma</p>'+
+        out.innerHTML=managementAnalytics(now,prev,players,shareMetric,{history:games,month:key,overview,allPlayers,goalLinks,canEdit:canEditGoalLinks})+extraReports(now)+'<details class="ra-card"><summary>AYLIK TAKIM ÖZETİ VE MAÇLAR</summary><section aria-label="Takım Özeti"><p class="monthly-period">'+esc(monthLabel(previousKey))+' ile karşılaştırma</p>'+
           '<dl class="monthly-totals">'+totals.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+display(value)+'</dd></div>').join('')+'</dl>'+
           '<div class="monthly-metrics">'+
           metricCard('Galibiyet oranı',old.winRate,cur.winRate,{suffix:'%'})+
@@ -338,7 +388,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
         const totals=[['Maç',total.matches??cur.matches],['Galibiyet',total.wins??cur.wins],['Beraberlik',total.draws??cur.draws],['Mağlubiyet',total.losses??cur.losses],['Atılan gol',total.goals??cur.goals],['Yenilen gol',total.conceded??cur.against]];
         const monthRows=months.map(key=>{const m=teamMonth(games.filter(g=>monthKey(g)===key));return[monthLabel(key),m.matches,m.wins,m.draws,m.losses,display(m.goals),display(m.against)];});
         out.innerHTML=heading+'<dl class="monthly-totals">'+totals.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+display(value)+'</dd></div>').join('')+'</dl>'+note+
-          specialAnalyses({season,players:allPlayers,games,goalLinks,special,overview})+managementAnalytics(games,[],players,shareMetric,{history:games,month:null,overview,allPlayers,goalLinks,canEdit:canEditGoalLinks,specialGoalLinks:true})+
+          specialAnalyses({season,players:allPlayers,games,goalLinks,special,overview})+extraReports(games)+managementAnalytics(games,[],players,shareMetric,{history:games,month:null,overview,allPlayers,goalLinks,canEdit:canEditGoalLinks,specialGoalLinks:true})+
           reportCard('Ay Ay Takım Durumu',monthRows.length?table(['Ay','Kayıtlı maç','G','B','M','Gol','Yenilen'],monthRows):'<p>Aylık maç kartı yok.</p>')+
           reportCard('Sezonun Bütün Maçları',games.length?table(['Tarih','Rakip','Skor'],games.map(g=>[formatDate(g.match_date),g.opponent,number(g.our_score)===null||number(g.opponent_score)===null?'—':display(number(g.our_score))+'–'+display(number(g.opponent_score))])):'<p>Maç kartı yok.</p>');
         out.querySelectorAll('[data-share-metric]').forEach(b=>b.onclick=()=>{shareMetric=b.dataset.shareMetric;render();});return;
