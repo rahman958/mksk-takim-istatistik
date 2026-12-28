@@ -1,3 +1,4 @@
+import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-planning-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
@@ -14,7 +15,7 @@ import {installDialogScrollGuards} from './dialog-scroll.js?v=20261125-mobile-au
 import {initSelfPlayerCard} from './player-card.js?v=20261224-roster-window-2';
 import {openVisualCenter} from './visual-center.js?v=20261125-mobile-audit-1';
 import {openCenteredSection,installCenteredStyle,positiveLeaders} from './centered-flow.js?v=20261124-centered-content-2';
-import {openLiveMatch} from './live-match.js?v=20261130-live-summary-2';
+import {openLiveMatch} from './live-match.js?v=20261227-planning-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import { installPlayerNotifications } from './player-notifications.js?v=20261227-history-tab-1';
@@ -1643,6 +1644,9 @@ var openClubEmail;
       if(domain==='rekorlar'||domain==='raporlar'){openClubMonthlyReport();return;}
     }
   }));
+  const canPlan=mode=>{const row=planningModes.find(x=>x[0]===mode);return !!row&&(staffCan(row[2])||(mode==='changes'&&staffCan('lineup'))||(mode==='check'&&staffCan('matches'))||(mode==='fair'&&(staffCan('lineup')||staffCan('analytics'))));};
+  const planRows=planningModes.filter(([id])=>canPlan(id));
+  if(planRows.length){const planning=section(box,'MAÇ VE KULÜP PLANLAMA','clipboard-list');for(const [id,label] of planRows)addMenuButton(planning,label.toLocaleUpperCase('tr-TR'),'AÇ VE İNCELE','clipboard-list',()=>window.MKSK_OPEN_CLUB_PLANNING(id));}
   const reports=section(box,'RAPORLAR VE ANALİZLER','chart-column');
   if(staffCan('analytics'))addMenuButton(reports,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ','chart-column',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
@@ -2802,3 +2806,6 @@ const defensePlayerShell=simplePlayerShell;simplePlayerShell=function(){defenseP
 })();
 
 (function(){var s=document.createElement('style');s.textContent='#admin-quick-overview[hidden],.so-leaders[hidden],#birthday-notice[hidden]{display:none!important}';document.head.appendChild(s);})();
+
+window.MKSK_CAN_PLANNING=mode=>{const row=planningModes.find(x=>x[0]===mode);return !!row&&(staffCan(row[2])||(mode==='changes'&&staffCan('lineup'))||(mode==='check'&&staffCan('matches'))||(mode==='fair'&&(staffCan('lineup')||staffCan('analytics'))));};
+window.MKSK_OPEN_CLUB_PLANNING=(mode,context=null)=>openClubPlanning({db:supabase,season:selectedSeason,can:staffCan,mode,context});
