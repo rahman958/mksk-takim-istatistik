@@ -73,6 +73,9 @@ function form(){panel.innerHTML='<div class="lineup-screen-heading"><span>MAÇ K
  const preview=panel.querySelector('.lineup-preview');panel.querySelector('.lineup-written').before(preview);slots();publicationControls();tidyLineupScreen();colorPreferences();panel.querySelector('.saved-lineups').onchange=e=>{if(!e.target.value)return;if(dirty&&!confirm('KAYDEDİLMEMİŞ DEĞİŞİKLİKLER BIRAKILSIN MI?')){e.target.value=draft.id||'';return;}draft=structuredClone(saved.find(s=>s.id===e.target.value));dirty=false;form();};
  panel.querySelector('.lineup-editor').oninput=e=>{const n=e.target.name;if(['title','match_date','match_time','venue','opponent'].includes(n)){draft[n]=e.target.value;dirty=true;draw();}};
  panel.querySelector('[name=size]').onchange=e=>{const size=Number(e.target.value);if(/^\d+ KİŞİLİK KADRO$/.test(upper(draft.title).trim())){draft.title=size+' KİŞİLİK KADRO';panel.querySelector('[name=title]').value=draft.title;}const old=draft.positions;draft.positions=layouts[size].map(([role,x,y],i)=>({role,x,y,player_id:old[i]?.player_id||''}));old.slice(size).forEach(p=>{if(p.player_id&&!draft.bench.includes(p.player_id))draft.bench.push(p.player_id);});draft.size=size;dirty=true;slots();};
+ const planningNav=document.createElement('div');planningNav.className='lineup-actions lineup-planning-actions';
+ for(const [mode,label] of [['smart','AKILLI KADRO'],['alternative','ALTERNATİF KADRO'],['check','MAÇ ÖNCESİ KONTROL'],['fair','KADRO ADALET TAKİBİ']]){if(!window.MKSK_CAN_PLANNING?.(mode))continue;const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>window.MKSK_OPEN_CLUB_PLANNING(mode);planningNav.append(b);}
+ if(planningNav.childElementCount)panel.querySelector('.lineup-actions').after(planningNav);
  panel.querySelector('form').onsubmit=save;panel.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));const canvas=$('#lineup-canvas');
 
  const startMatch=document.createElement('button');startMatch.type='button';startMatch.className='lineup-start-match';startMatch.textContent='BU KADROYLA MAÇ İŞLE';startMatch.hidden=!matchCards.canStartFromLineup();
@@ -169,3 +172,5 @@ function showLineupPoster(editCanvas){
 }
 
 
+
+window.MKSK_APPLY_PLANNING_LINEUP=ids=>{if(!draft||!window.MKSK_CAN_LINEUP?.())throw Error('Kadro yetkisi yok.');if(ids.length!==draft.positions.length||new Set(ids).size!==ids.length||ids.some(id=>!who(id)||!available(who(id))))throw Error('Oyuncu seçimini kontrol et.');const old=draft.positions.map(p=>p.player_id).filter(Boolean);draft.positions.forEach((p,i)=>p.player_id=ids[i]);draft.bench=[...new Set([...(draft.bench||[]),...old])].filter(id=>!ids.includes(id));dirty=true;if(panel?.querySelector('.lineup-editor'))form();};
