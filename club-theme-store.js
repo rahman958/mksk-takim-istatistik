@@ -2,7 +2,7 @@
 (() => {
  const defaults={theme:'original',player_list:'compact',favorites:['OYUNCU İŞLEMLERİ','MAÇ İŞLE','GENEL RAPOR']};
  const keys={'mksk-menu-appearance-v1':'theme','mksk-player-list-appearance-v1':'player_list','mksk-menu-favorites-v1':'favorites'};
- let state={...defaults},owner=false,userId=null,db=null,started=false,flight=null;
+ let state={...defaults},owner=false,userId=null,db=null,started=false,flight=null,lastRefresh=0;
  const valid=new Set(['original','favorites','live','colors','icons']);
  function paint(){
   document.documentElement.dataset.mkskClubTheme=state.theme;
@@ -14,11 +14,11 @@
  async function sync(session){
   if(!db)return;
   const id=session?.user?.id||null;
-  if(!id){userId=null;owner=false;started=false;assign(defaults);announce();return}
+  if(!id){if(userId===null&&!started)return;userId=null;owner=false;started=false;lastRefresh=0;assign(defaults);announce();return}
   userId=id;
   try{
    const [r,p]=await Promise.all([db.from('club_appearance_settings').select('theme,player_list,favorites').eq('id',1).single(),db.rpc('club_appearance_can_edit')]);
-   if(userId!==id)return;
+   if(userId!==id)return;lastRefresh=Date.now();
    const wasOwner=owner;owner=!p.error&&p.data===true;
    const changed=!r.error&&r.data?assign(r.data):false;
    if(changed||wasOwner!==owner||!started){started=true;announce()}
@@ -77,15 +77,16 @@
   const heading=document.createElement('h3');heading.textContent=state.theme==='favorites'?'Favoriler':'Hızlı Erişim';box.append(heading);
   const grid=document.createElement('div');chosen.forEach(b=>{const x=document.createElement('button');x.type='button';x.textContent=titleCase(b.querySelector('strong').textContent);x.onclick=()=>b.click();grid.append(x)});box.append(grid);home.prepend(box);
  }
- let raf=0;const observer=new MutationObserver(()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;decorateHome()})});
+ let raf=0;const observer=new MutationObserver(changes=>{if(!changes.some(c=>c.target.nodeType===1&&c.target.closest('#simple-admin-menu')||[...c.addedNodes].some(n=>n.nodeType===1&&(n.matches('#simple-admin-menu')||n.querySelector('#simple-admin-menu')))))return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;decorateHome()})});
  observer.observe(document.body,{childList:true,subtree:true});
+ function poll(){if(Date.now()-lastRefresh>=30000)void refresh()}
  function attach(){
   if(!window.MKSK_DB){setTimeout(attach,500);return}
   db=window.MKSK_DB;
   db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>void sync(session),0)});
-  void refresh();setInterval(()=>{if(!document.hidden)void refresh()},30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
-  window.addEventListener('focus',()=>void refresh());
+  void refresh();setInterval(()=>{if(!document.hidden)poll()},120000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+  window.addEventListener('focus',poll);
  }
  paint();attach();
 })();
