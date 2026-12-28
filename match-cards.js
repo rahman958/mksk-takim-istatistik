@@ -325,6 +325,13 @@ let matchOpenRequest=0;
 export const matchCards = {
   canStartFromLineup(){return !!entryConfig.can?.('matches');},
   openFromLineup:startLineupMatch,
+  async openRecord(row){
+    await this.open('saved');
+    if(!cardDialog?.open)throw Error('Maç ekranı açılamadı.');
+    const card=latestCards.find(c=>row?.id&&c.id===row.id)||latestCards.find(c=>c.match_date===row?.match_date&&norm(c.opponent)===norm(row?.opponent));
+    if(!card)throw Error('İlgili maç kartı bulunamadı. Kayıtlı maçlardan kontrol et.');
+    showDetail(card);
+  },
   configure(options){entryConfig=options||{};},
   async open(view='new'){
     if(entryConfig.can&&!entryConfig.can('matches'))return;
