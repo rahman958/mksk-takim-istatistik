@@ -152,10 +152,12 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
     const seasons=r.data?.seasons||[];
     const scored=cache.matches.filter(g=>num(g.our_score)!==null&&num(g.opponent_score)!==null);
     let streak=0,best=0;for(const g of scored){streak=num(g.our_score)>num(g.opponent_score)?streak+1:0;best=Math.max(best,streak);}
-    main.innerHTML='<h3>KULÜP TARİHİ</h3><section class="cp-row" style="background:linear-gradient(125deg,#173b60,#146d76);color:white"><small>2023–2024 · KULÜP REKORU</small><h3 style="color:white">🏆 24 MAÇ YENİLMEME SERİSİ</h3><strong style="font-size:24px">24 MAÇ</strong><p>Üst üste yenilmeden tamamlanan 24 maç. Bildirilen duruma göre rekor hâlâ kırılamadı.</p></section><h4>Sezonlar</h4>'+rows(seasons.map(s=>[s.season,s.archived?'Arşiv':'Güncel']))+
+    main.innerHTML='<h3>KULÜP TARİHİ</h3><div data-record-center></div><h4>Sezonlar</h4>'+seasons.map(s=>'<details><summary>'+esc(s.season)+' · '+(s.archived?'Arşiv':'Güncel')+'</summary>'+rows(Object.entries(s.summary||{}).filter(([k,v])=>['matches','wins','draws','losses','goals','goals_conceded'].includes(k)&&v!=null).map(([k,v])=>[({matches:'Maç',wins:'Galibiyet',draws:'Beraberlik',losses:'Mağlubiyet',goals:'Gol',goals_conceded:'Yenilen gol'})[k],v]))+((s.summary?.club_records_at_close||[]).length?'<h4>Sezon kapanışındaki rekorlar</h4>'+rows(s.summary.club_records_at_close.map(r=>[r.title,r.value+' '+r.unit+' · '+r.season])):'')+'</details>').join('')+
      '<h4>'+esc(season)+' · Kayıtlı maçlardan</h4>'+rows([['En uzun galibiyet serisi',scored.length?best+' maç':'Veri yok'],['Skorlu maç',scored.length]])+
      '<p class="cp-muted">Seri yalnız yüklenen skorlu maçlar üzerinden hesaplanır. Eksik maçlar sonucu etkileyebilir.</p><h4>Maç zaman çizelgesi</h4>'+
-     rows(cache.matches.slice().reverse().map(g=>[date(g.match_date)+' · '+(g.opponent||'Rakip'),g.our_score==null||g.opponent_score==null?'—':g.our_score+' – '+g.opponent_score]));return;
+     rows(cache.matches.slice().reverse().map(g=>[date(g.match_date)+' · '+(g.opponent||'Rakip'),g.our_score==null||g.opponent_score==null?'—':g.our_score+' – '+g.opponent_score]));
+    const {mountClubRecords}=await import('./club-records.js?v=20261227-records-1');
+    await mountClubRecords({db,host:main.querySelector('[data-record-center]')});return;
    }
    if(mode==='handover'){
     const r=await db.rpc('club_control_list',{p_action:'list',p_data:{}});if(r.error)throw r.error;
