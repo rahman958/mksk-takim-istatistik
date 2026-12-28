@@ -1,4 +1,4 @@
-import {installReportSharing} from './report-sharing.js?v=20261226-footer-1';
+import {installReportSharing} from './report-sharing.js?v=20261228-share-permission-1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>v==null?'—':Number(v).toLocaleString('tr-TR',{maximumFractionDigits:2});
 const num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
