@@ -1,4 +1,4 @@
-import {openStatisticsShare,shareButton} from './statistics-share.js?v=20261228-share-all-1';
+import {openStatisticsShare,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {performanceCards} from './performance-cards.js?v=20261224-performance-1';
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v==null||v===''||typeof v==='boolean'||!Number.isFinite(Number(v))?null:Number(v);
