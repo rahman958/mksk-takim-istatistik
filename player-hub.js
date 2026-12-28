@@ -1,3 +1,4 @@
+import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-all-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
 import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
@@ -179,6 +180,7 @@ export function initPlayerHub(api){
          const rating=overview?.players?.[id],avg=rating?.average_rating??null;if(!row&&rating)row={matches:0,goals:0,assists:0};const visibleGrades=box.querySelector('.hub-visible-grades');if(visibleGrades)visibleGrades.innerHTML=gradePairHtml(rating);
          totals.innerHTML=row?fields([['Maç',row.matches],['Gol',row.goals],['Asist',row.assists],['Yenilen Gol',row.goals_conceded??0],['Genel Başarı',rating?.percent==null?'—':rating.percent+'%'],['Son Maç Puanı',formatHubGrade(rating?.last_match_rating)],['Maç Puanı Ortalaması',formatHubGrade(rating?.average_rating)],['İlk sayılacak maç',rating?.join_first_match==null?'—':rating.join_first_match+'. maç'],['Giriş sonrası takım maçı',rating?.eligible_matches??'—'],['Kaçırdığı maç',rating?.missed_matches??'—'],['Katılım oranı',rating?.participation_percent==null?'—':Number(rating.participation_percent).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%']]):'<p>Bu sezonda istatistik kaydı yok.</p>';
          if(rating?.participation_warning){const warning=document.createElement('p');warning.textContent=rating.participation_warning;totals.append(warning);}
+         let shareMatches=[];if(row)totals.append(shareButton('OYUNCU İSTATİSTİKLERİ',()=>playerStatsText({...p,...row,...rating,full_name:p.full_name},selected,shareMatches)));
          detail.innerHTML=row?fields([['Yediği gol',row.goals_conceded],['Maçın adamı',row.man_of_match],['Antrenman',row.attendance_matches],['Antrenman golü',row.attendance_goals],['Antrenman puanı',row.attendance_points]]):'';
          chart.textContent='Puan grafiği yükleniyor…';
          history.textContent='Maç geçmişi yükleniyor…';
@@ -194,7 +196,7 @@ export function initPlayerHub(api){
              const entry=Array.isArray(match.player_entries)&&match.player_entries.find(item=>item?.player_id===id&&item.played!==false);
              if(entry)matches.push({match,entry});
            }
-           history.innerHTML=matches.length?matches.map(({match,entry})=>`<article class="hub-season-match" tabindex="-1">
+           shareMatches=matches;history.innerHTML=matches.length?matches.map(({match,entry})=>`<article class="hub-season-match" tabindex="-1">
              <div class="hub-season-match-head">
                <div><strong>${esc(match.opponent)}</strong><small>${esc(formatClubDate(match.match_date))} · Oynadı</small></div>
                <strong class="hub-season-match-score" aria-label="Takım skoru ${esc(match.our_score)}–${esc(match.opponent_score)}">${esc(match.our_score)}–${esc(match.opponent_score)}</strong>
