@@ -1,5 +1,5 @@
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
-import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261225-attendance-1';
+import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20261026-player-hub-2';
@@ -177,7 +177,7 @@ export function initPlayerHub(api){
          let row=bySeason.get(selected);
          let overview=null;try{const o=await db.rpc('club_dashboard_totals',{p_season:selected});if(!o.error)overview=o.data;}catch{}if(version!==request||!d.open)return;
          const rating=overview?.players?.[id],avg=rating?.average_rating??null;if(!row&&rating)row={matches:0,goals:0,assists:0};const visibleGrades=box.querySelector('.hub-visible-grades');if(visibleGrades)visibleGrades.innerHTML=gradePairHtml(rating);
-         totals.innerHTML=row?fields([['Maç',row.matches],['Gol',row.goals],['Asist',row.assists],['Yenilen Gol',row.goals_conceded??0],['Genel Başarı',rating?.percent==null?'—':rating.percent+'%'],['Son Maç Puanı',formatHubGrade(rating?.last_match_rating)],['Maç Puanı Ortalaması',formatHubGrade(rating?.average_rating)],['İlk sayılacak maç',rating?.join_first_match==null?'—':rating.join_first_match+'. maç'],['Giriş sonrası takım maçı',rating?.eligible_matches??'—'],['Kaçırdığı maç',rating?.missed_matches??'—']]):'<p>Bu sezonda istatistik kaydı yok.</p>';
+         totals.innerHTML=row?fields([['Maç',row.matches],['Gol',row.goals],['Asist',row.assists],['Yenilen Gol',row.goals_conceded??0],['Genel Başarı',rating?.percent==null?'—':rating.percent+'%'],['Son Maç Puanı',formatHubGrade(rating?.last_match_rating)],['Maç Puanı Ortalaması',formatHubGrade(rating?.average_rating)],['İlk sayılacak maç',rating?.join_first_match==null?'—':rating.join_first_match+'. maç'],['Giriş sonrası takım maçı',rating?.eligible_matches??'—'],['Kaçırdığı maç',rating?.missed_matches??'—'],['Katılım oranı',rating?.participation_percent==null?'—':Number(rating.participation_percent).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%']]):'<p>Bu sezonda istatistik kaydı yok.</p>';
          if(rating?.participation_warning){const warning=document.createElement('p');warning.textContent=rating.participation_warning;totals.append(warning);}
          detail.innerHTML=row?fields([['Yediği gol',row.goals_conceded],['Maçın adamı',row.man_of_match],['Antrenman',row.attendance_matches],['Antrenman golü',row.attendance_goals],['Antrenman puanı',row.attendance_points]]):'';
          chart.textContent='Puan grafiği yükleniyor…';
