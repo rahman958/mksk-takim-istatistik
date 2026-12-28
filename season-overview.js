@@ -1,4 +1,4 @@
-import {playerStatsText,openStatisticsShare,shareButton} from './statistics-share.js?v=20261228-share-all-1';
+import {playerStatsText,openStatisticsShare,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {mountPlayerSelection} from './player-selection.js?v=20261224-multi-1';
 import {gradePairHtml,seasonTrend,seasonTrendHtml} from './score-summary.js?v=20261130-season-scores-1';
 import {rosterGroup} from './roster-export.js?v=20261026-player-home-3';
