@@ -1,3 +1,4 @@
+import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alerts-1';
 import {syncReportShare} from './report-share-policy.js?v=20261228-permission-1';
 import {openSeasonFinalReport} from './season-final-report.js?v=20261228-share-permission-1';
 import {mountMenuLayouts} from './menu-layout.js?v=20261228-stable-1';
@@ -22,7 +23,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261227-stable-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261228-stable-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261228-alerts-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261228-share-permission-1';
@@ -1621,6 +1622,11 @@ var openClubEmail;
   box.replaceChildren();
   box.insertAdjacentHTML('beforeend',logoHeader('YÖNETİCİ PANELİ','KULÜP YÖNETİM MERKEZİ'));
   const quick=section(box,'HIZLI İŞLEMLER','zap');
+  if(staffState){
+    const alertButton=addMenuButton(quick,'AKILLI UYARILAR','EKSİK VE ÇAKIŞAN KAYITLARI KONTROL ET','bell-ring',()=>openSmartAlerts(smartAlertContext()));
+    void alertButton;
+    warmSmartAlerts(smartAlertContext());
+  }
   if(staffCan('roster'))addMenuButton(quick,'OYUNCU İŞLEMLERİ','OYUNCU SEÇ · BİLGİ, İSTATİSTİK VE CEZA','user-round-cog',()=>playerHubInstance?.openDirectory('active',null,true));
   else if(staffCanEnterPlayerData())addMenuButton(quick,'OYUNCU İŞLEMLERİ','YETKİLİ OLDUĞUN İSTATİSTİKLER','user-round-cog',()=>quickEntryApp?.open());
   if(staffCan('matches'))addMenuButton(quick,'MAÇ İŞLEME MERKEZİ','YENİ MAÇ · KAYITLI MAÇLAR · TAKIM DURUMU','trophy',()=>void matchCards.open());
@@ -2318,6 +2324,7 @@ const refreshAdminNotifications = installPlayerNotifications({
   active: () => !window.MKSK_PLAYER_PREVIEW && el('admin-view')?.classList.contains('hidden') === false,
   tableName: 'club_admin_notifications',
   scope: 'admin',
+  openSmartAlerts:()=>openSmartAlerts(smartAlertContext()),
   canHistory:()=>staffCan('history'),
   openHistory:()=>window.clubToolOpen?.('history'),
   extraSources: [{
@@ -2833,3 +2840,26 @@ window.MKSK_CAN_PLANNING=mode=>{const row=planningModes.find(x=>x[0]===mode);ret
 window.MKSK_OPEN_CLUB_PLANNING=(mode,context=null)=>openClubPlanning({db:supabase,season:selectedSeason,can:staffCan,mode,context});
 
 installExportTools();
+
+function smartAlertContext(){
+ return {db:supabase,season:()=>selectedSeason,can:staffCan,owner:()=>!!staffState?.owner,
+ active:()=>!!staffState&&!window.MKSK_PLAYER_PREVIEW&&el('admin-view')?.classList.contains('hidden')===false,
+ openRoute:async(route,row)=>{
+  if(route==='matches'&&staffCan('matches')){await matchCards.open('saved');return;}
+  if(route==='history'&&(staffCan('matches')||staffCan('statistics'))){await openPlayerMatchHistory(supabase,selectedSeason);return;}
+  if(route==='penalties'&&staffCan('penalties')){simpleActivate(simplePick('penalties'));return;}
+  if(route==='task'){await openOverdueTask(supabase,row.id,()=>void openStaffPanel());return;}
+  throw Error('Bu bölüme erişim yetkin yok.');
+ }};
+}
+
+window.addEventListener('mksk-match-changed',()=>{invalidateSmartAlerts();warmSmartAlerts(smartAlertContext());});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)warmSmartAlerts(smartAlertContext());});
+window.addEventListener('mksk-smart-alert-count',e=>{
+ document.querySelectorAll('#simple-admin-menu .sectioned-menu-item').forEach(b=>{
+  if(b.querySelector('strong')?.textContent==='AKILLI UYARILAR'){
+   const small=b.querySelector('small');const label='EKSİK VE ÇAKIŞAN KAYITLARI KONTROL ET'+(e.detail?' · '+e.detail+' UYARI':'');
+   if(small&&small.textContent!==label)small.textContent=label;
+  }
+ });
+});
