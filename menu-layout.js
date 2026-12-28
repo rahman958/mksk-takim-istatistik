@@ -18,10 +18,13 @@ function apply(g){
  const base=remember(g),current=items(g),rank=new Map((l.order.length?l.order:base).map((v,i)=>[v,i]));
  const sorted=current.slice().sort((a,b)=>(rank.get(label(a))??1000)-(rank.get(label(b))??1000));
  if(sorted.some((b,i)=>b!==current[i]))sorted.forEach(b=>container.append(b));
- const head=g.querySelector(':scope > summary');
- if(l.color&&/^#[0-9a-f]{6}$/i.test(l.color)){
-  g.classList.add('mksk-custom-section-color');head.style.setProperty('background',l.color,'important');head.style.setProperty('--mksk-section-ink',contrast(l.color));
- }else{g.classList.remove('mksk-custom-section-color');head.style.removeProperty('background');head.style.removeProperty('--mksk-section-ink');}
+ const control=container.querySelector('[data-layout-editor]');
+ if(control){
+  const color=l.color&&/^#[0-9a-f]{6}$/i.test(l.color)?l.color:'#245773';
+  control.style.setProperty('--ml-control-bg',color);
+  control.style.setProperty('--ml-control-ink',contrast(color));
+  if(container.lastElementChild!==control)container.append(control);
+ }
 }
 function applyAll(){for(const g of groups){if(!g.isConnected){groups.delete(g);continue;}apply(g);}}
 async function refresh(){
@@ -32,14 +35,14 @@ async function refresh(){
 }
 function styles(){
  if(document.getElementById('mksk-menu-layout-style'))return;
- const s=document.createElement('style');s.id='mksk-menu-layout-style';s.textContent='.sectioned-admin-menu .mksk-custom-section-color>summary,.sectioned-admin-menu .mksk-custom-section-color>summary *{color:var(--mksk-section-ink)!important;-webkit-text-fill-color:var(--mksk-section-ink)!important}.mksk-layout-dialog{width:min(470px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #789baa;border-radius:15px;padding:14px;background:#eef6fa;color:#173b58}.mksk-layout-dialog::backdrop{background:#17304799}.mksk-layout-dialog *{box-sizing:border-box}.mksk-layout-dialog h2{font-size:18px;margin:0 0 6px}.mksk-layout-dialog p{font-size:13px;line-height:1.45}.mksk-layout-dialog button{font:inherit;font-size:13px;min-height:38px;border:1px solid #7195a9;border-radius:8px;background:#175575;color:#fff;-webkit-text-fill-color:#fff;padding:7px 10px;cursor:pointer}.mksk-layout-dialog button:disabled{opacity:.45;cursor:default}.mksk-layout-dialog .ml-row{display:flex;align-items:center;gap:5px;border-bottom:1px solid #c0d2da;padding:6px 0}.mksk-layout-dialog .ml-row span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:650}.mksk-layout-dialog .ml-colors,.mksk-layout-dialog .ml-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.mksk-layout-dialog .ml-colors button{background:#fff;color:#173b58;-webkit-text-fill-color:#173b58;display:flex;align-items:center;gap:4px}.mksk-layout-dialog .ml-colors button[aria-pressed=true]{outline:2px solid #173b58;outline-offset:1px}.mksk-layout-dialog .ml-dot{width:14px;height:14px;border-radius:50%;border:1px solid #8095a1}.mksk-layout-dialog .ml-actions{position:sticky;bottom:-14px;background:#eef6fa;padding:8px 0;margin-bottom:0}';document.head.append(s);
+ const s=document.createElement('style');s.id='mksk-menu-layout-style';s.textContent='.sectioned-admin-menu [data-layout-editor]{background:var(--ml-control-bg,#245773)!important;color:var(--ml-control-ink,#fff)!important;border-radius:9px!important;margin:8px!important;width:calc(100% - 16px)!important}.sectioned-admin-menu [data-layout-editor] *{color:var(--ml-control-ink,#fff)!important;-webkit-text-fill-color:var(--ml-control-ink,#fff)!important}.mksk-layout-dialog{width:min(470px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #789baa;border-radius:15px;padding:14px;background:#eef6fa;color:#173b58}.mksk-layout-dialog::backdrop{background:#17304799}.mksk-layout-dialog *{box-sizing:border-box}.mksk-layout-dialog h2{font-size:18px;margin:0 0 6px}.mksk-layout-dialog p{font-size:13px;line-height:1.45}.mksk-layout-dialog button{font:inherit;font-size:13px;min-height:38px;border:1px solid #7195a9;border-radius:8px;background:#175575;color:#fff;-webkit-text-fill-color:#fff;padding:7px 10px;cursor:pointer}.mksk-layout-dialog button:disabled{opacity:.45;cursor:default}.mksk-layout-dialog .ml-row{display:flex;align-items:center;gap:5px;border-bottom:1px solid #c0d2da;padding:6px 0}.mksk-layout-dialog .ml-row span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:650}.mksk-layout-dialog .ml-colors,.mksk-layout-dialog .ml-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.mksk-layout-dialog .ml-colors button{background:#fff;color:#173b58;-webkit-text-fill-color:#173b58;display:flex;align-items:center;gap:4px}.mksk-layout-dialog .ml-colors button[aria-pressed=true]{outline:2px solid #173b58;outline-offset:1px}.mksk-layout-dialog .ml-dot{width:14px;height:14px;border-radius:50%;border:1px solid #8095a1}.mksk-layout-dialog .ml-actions{position:sticky;bottom:-14px;background:#eef6fa;padding:8px 0;margin-bottom:0}';document.head.append(s);
 }
 function edit(g){
  styles();const t=title(g),d=document.createElement('dialog');d.className='mksk-layout-dialog';
  const make=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;};
  const h=document.createElement('h2');h.textContent=t+' · Düzenle';
  const p=document.createElement('p');p.textContent='Bu bölümün sırasını ve başlık rengini ayrı ayarlayabilirsin. Kaydedince yöneticiler kendi yetkilerine uygun görünümü alır.';
- const colorTitle=document.createElement('strong');colorTitle.textContent='Başlık rengi';
+ const colorTitle=document.createElement('strong');colorTitle.textContent='Sıralama / Renk düğmesinin rengi';
  const colors=document.createElement('div');colors.className='ml-colors';
  const listTitle=document.createElement('strong');listTitle.textContent='İşlem sırası';
  const list=document.createElement('div'),status=document.createElement('p');status.setAttribute('role','status');
@@ -73,7 +76,7 @@ export function mountMenuLayouts({host,db,owner}){
  for(const g of host.querySelectorAll('.sectioned-menu-group')){
   if(!titles.has(title(g)))continue;groups.add(g);remember(g);
   if(owner&&!body(g).querySelector('[data-layout-editor]')){
-   const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.layoutEditor='1';b.innerHTML='<i data-lucide="list-filter"></i><span><strong>SIRALAMA / RENK</strong><small>Yalnız bu bölümü düzenle</small></span><b aria-hidden="true">›</b>';b.onclick=()=>edit(g);body(g).prepend(b);
+   const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.layoutEditor='1';b.innerHTML='<i data-lucide="list-filter"></i><span><strong>SIRALAMA / RENK</strong><small>Yalnız bu bölümü düzenle</small></span><b aria-hidden="true">›</b>';b.onclick=()=>edit(g);body(g).append(b);
   }
   apply(g);
   const observer=new MutationObserver(()=>{if(!g.isConnected){observer.disconnect();groups.delete(g);return;}apply(g);});observer.observe(body(g),{childList:true});
