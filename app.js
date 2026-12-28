@@ -5,7 +5,7 @@ import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
-import {openControlList,syncControlBanner} from './manager-control-list.js?v=20261227-back-1';
+import {openControlList,syncControlBanner,openOverdueTask} from './manager-control-list.js?v=20261228-overdue-1';
 import {openMonthlyArchive} from './monthly-archive.js?v=20261224-align-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261224-defense-2';
@@ -20,7 +20,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261227-stable-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261227-records-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261228-overdue-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261227-participation-1';
@@ -2344,6 +2344,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
+    task_overdue:['Geciken görevi aç',item=>{if(!staffState?.owner)throw Error('Kulüp sahibi yetkisi gerekiyor.');return openOverdueTask(supabase,item.source_key,()=>void openStaffPanel());}],
     task: ['Görevleri aç', () => openControlList(supabase)],
     message: ['Mesajları aç', () => setDashboardPage('messages')],
     correction: ['Talepleri aç', () => setDashboardPage('corrections')],
