@@ -239,6 +239,24 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
         }
         row.append(action);
       }
+      if(!item.read_at&&destination){
+        const acknowledge=document.createElement('button');
+        acknowledge.type='button';acknowledge.textContent='Okudum';
+        acknowledge.setAttribute('aria-label',item.title+' bildirimi okundu işaretle');
+        acknowledge.onclick=async()=>{
+          acknowledge.disabled=true;
+          try{
+            const saved=await table(item.source).update({read_at:new Date().toISOString()}).eq('id',item.id).is('read_at',null);
+            if(saved.error)throw saved.error;
+            delete list.dataset.renderSignature;
+            await refresh();
+          }catch{
+            status.textContent='Okundu bilgisi kaydedilemedi. Yeniden deneyebilirsin.';
+            acknowledge.disabled=false;
+          }
+        };
+        row.append(acknowledge);
+      }
       const remove=document.createElement('button');
       remove.type='button';remove.textContent='Sil';
       remove.setAttribute('aria-label',item.title+' bildirimini sil');
