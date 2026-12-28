@@ -1,4 +1,4 @@
-import {mountMenuLayouts} from './menu-layout.js?v=20261227-sections-1';
+import {mountMenuLayouts} from './menu-layout.js?v=20261227-control-2';
 import {installExportTools} from './report-export.js?v=20261227-stable-2';
 import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-records-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
