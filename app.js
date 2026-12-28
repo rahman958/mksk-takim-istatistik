@@ -1,13 +1,14 @@
-import {openSeasonFinalReport} from './season-final-report.js?v=20261228-final-1';
+import {syncReportShare} from './report-share-policy.js?v=20261228-permission-1';
+import {openSeasonFinalReport} from './season-final-report.js?v=20261228-share-permission-1';
 import {mountMenuLayouts} from './menu-layout.js?v=20261227-control-2';
-import {installExportTools} from './report-export.js?v=20261228-share-all-1';
+import {installExportTools} from './report-export.js?v=20261228-share-permission-1';
 import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-records-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
-import {openPlayerMatchHistory} from './player-match-history.js?v=20261228-share-all-1';
+import {openPlayerMatchHistory} from './player-match-history.js?v=20261228-share-permission-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
 import {openControlList,syncControlBanner,openOverdueTask} from './manager-control-list.js?v=20261228-overdue-1';
-import {openMonthlyArchive} from './monthly-archive.js?v=20261228-share-all-1';
+import {openMonthlyArchive} from './monthly-archive.js?v=20261228-share-permission-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261224-defense-2';
 import './player-picker.js?v=20261130-selection-1';
@@ -24,12 +25,12 @@ import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import { installPlayerNotifications } from './player-notifications.js?v=20261228-overdue-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
-import { initPlayerHub } from './player-hub.js?v=20261228-share-all-1';
+import { initPlayerHub } from './player-hub.js?v=20261228-share-permission-1';
 import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261227-planning-2';
-import {initSeasonOverview} from './season-overview.js?v=20261228-share-all-1';
+import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261227-keeper-center-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
@@ -57,7 +58,7 @@ function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null
 var config=window.MKSK_CONFIG;
 var supabase=null;
 function el(id){return document.getElementById(id);}
-function show(id){var ids=["login-view","reset-view","player-view","admin-view"];ids.forEach(function(x){var node=el(x);if(node){node.classList.toggle("hidden",x!==id);}});var logout=el("logout");if(logout){logout.classList.toggle("hidden",id==="login-view");}}
+function show(id){syncReportShare();var ids=["login-view","reset-view","player-view","admin-view"];ids.forEach(function(x){var node=el(x);if(node){node.classList.toggle("hidden",x!==id);}});var logout=el("logout");if(logout){logout.classList.toggle("hidden",id==="login-view");}}
 function numberValue(v){return Number(v||0);}
 function playerHtml(label,value){return "<div class='metric'><span>"+label+"</span><strong>"+value+"</strong></div>";}
 function ensurePlayerSummary(){var node=el('player-summary');if(node)return node;var root=el('player-view');if(!root)throw new Error('Oyuncu ekranı hazır değil. Sayfayı yenileyip tekrar dene.');node=document.createElement('div');node.id='player-summary';node.className='summary-grid';var welcome=root.querySelector('.welcome');if(welcome)welcome.after(node);else root.prepend(node);return node;}
@@ -598,11 +599,13 @@ var staffAreaGroups=[["GÖRSEL MERKEZİ",["visual_center","visual_match","visual
 function staffAreaChoices(areas){return staffAreaGroups.map(([title,keys])=>'<fieldset class="staff-area-group"><legend>'+safe(title)+'</legend>'+keys.map(k=>'<label class="staff-check"><input type="checkbox" data-area="'+k+'" '+(areas?.[k]?'checked':'')+'><span><strong>'+safe(staffLabels[k])+'</strong><small>'+safe(staffAreaDescriptions[k])+'</small></span></label>').join('')+'</fieldset>').join('');}
 
 function staffCan(area){return !!staffState&&(staffState.owner||staffState.enabled&&staffState.areas?.[area]);}
+window.MKSK_REPORT_SHARE_ALLOWED=()=>!window.MKSK_PLAYER_PREVIEW&&(activeRole==='player'||activeRole==='admin'&&staffCan('report_share'));
+syncReportShare();
 window.MKSK_CAN_TACTICS=()=>staffCan('tactics');
 window.MKSK_CAN_LINEUP=()=>staffCan('lineup');
 function staffCanEnterPlayerData(){return ['matches','statistics','training','penalties','settings'].some(staffCan);}
 function staffPageAllowed(page){if(!staffState)return false;if(staffState.owner)return true;var ownerOnly=['access','roles','deleted','accounts','invites'];if(ownerOnly.includes(page))return false;var map={bulk_statistics:'statistics',visits:'visits',links:'links',application_links:'links',player_preview:'preview',messages:'messages',matches:'matches',bulk:'matches',bulk_match:'matches',bulk_matches:'matches',match_processing:'matches',lineups:'lineup',penalties:'penalties',history:'history',backup:'backup',season_archive:'archives',season_awards:'archives',team_history:'archives',settings:'settings',leaves:'leaves',contacts:'contacts',contact:'contacts',player_info:'roster',jerseys:'roster',birthdays:'roster',corrections:'statistics',missing_ratings:'statistics'};if(['roster','statistics','staff','comparison','season_cards','global_search'].includes(page))return true;return !!map[page]&&staffCan(map[page]);}
-async function staffRefresh(){var result=await supabase.rpc('club_staff',{p_action:'context'});if(result.error)throw result.error;var previous=staffState;staffState=result.data;if(!previous||JSON.stringify(previous)!==JSON.stringify(staffState))staffApply();void syncControlBanner(supabase,!!staffState);if(!staffCan('visual_center'))document.querySelector('.visual-center')?.close();if(!staffCan('tactics'))document.querySelectorAll('.mksk-tactics[open]').forEach(d=>d.close());if(!staffCan('live_match'))document.querySelector('.live-match-dialog')?.close();if(previous&&JSON.stringify([previous.owner,previous.enabled,previous.areas])!==JSON.stringify([staffState.owner,staffState.enabled,staffState.areas])){easyBottom();el('simple-catalog')?._refresh?.();}return staffState;}
+async function staffRefresh(){var result=await supabase.rpc('club_staff',{p_action:'context'});if(result.error)throw result.error;var previous=staffState;staffState=result.data;syncReportShare();if(!previous||JSON.stringify(previous)!==JSON.stringify(staffState))staffApply();void syncControlBanner(supabase,!!staffState);if(!staffCan('visual_center'))document.querySelector('.visual-center')?.close();if(!staffCan('tactics'))document.querySelectorAll('.mksk-tactics[open]').forEach(d=>d.close());if(!staffCan('live_match'))document.querySelector('.live-match-dialog')?.close();if(previous&&JSON.stringify([previous.owner,previous.enabled,previous.areas])!==JSON.stringify([staffState.owner,staffState.enabled,staffState.areas])){easyBottom();el('simple-catalog')?._refresh?.();}return staffState;}
 function staffLock(input,allowed){if(!input)return;if(input.tagName==='SELECT'){if(!allowed&&!input.dataset.staffLocked){input.dataset.staffLocked='1';input.dataset.staffPriorDisabled=String(input.disabled);input.disabled=true;var mirror=document.createElement('input');mirror.type='hidden';mirror.name=input.name;mirror.value=input.value;mirror.dataset.staffMirror=input.name;input.after(mirror);}if(allowed&&input.dataset.staffLocked){input.disabled=input.dataset.staffPriorDisabled==='true';input.parentElement.querySelector('[data-staff-mirror]')?.remove();delete input.dataset.staffLocked;}}else{if(!allowed&&!input.dataset.staffLocked){input.dataset.staffLocked='1';input.dataset.staffPriorReadonly=String(input.readOnly);input.readOnly=true;input.setAttribute('aria-readonly','true');}if(allowed&&input.dataset.staffLocked){input.readOnly=input.dataset.staffPriorReadonly==='true';input.removeAttribute('aria-readonly');delete input.dataset.staffLocked;}}}
 function staffApply(){if(!staffState||window.MKSK_PLAYER_PREVIEW)return;var root=el('admin-view');if(!root||root.classList.contains('hidden'))return;var nav=el('dashboard-nav');nav?.querySelectorAll('[data-page]').forEach(b=>{b.hidden=!staffPageAllowed(b.dataset.page);});nav?.querySelectorAll('[data-club-tool]').forEach(b=>{var key=b.dataset.clubTool;b.hidden=key==='links'?!staffCan('links'):!staffCan({match:'matches',history:'history',backup:'backup'}[key]);});nav?.querySelectorAll('[data-directory]').forEach(b=>b.hidden=!staffCan(b.dataset.directory==='contacts'?'contacts':'roster'));nav?.querySelectorAll('.leave-nav').forEach(b=>b.hidden=!staffCan('leaves'));nav?.querySelectorAll('.archive-nav').forEach(b=>b.hidden=!staffCan('roster'));nav?.querySelectorAll('.player-preview-launch').forEach(b=>b.hidden=!staffCan('preview'));document.querySelectorAll('.player-edit').forEach(f=>{f.querySelectorAll('input[name],textarea[name],select[name]').forEach(input=>{if(input.type==='hidden')return;var key=input.name,area=key.startsWith('attendance_')?'training':key==='discipline_referrals'?'penalties':['development_goal','player_note'].includes(key)?'reports':Object.hasOwn(statLabels,key)?'statistics':'roster';var allowed=staffCan(area)||(area==='statistics'&&staffCan('matches'));if(key==='success_rate')return;staffLock(input,allowed);});f.querySelectorAll('.goal-presets').forEach(n=>n.hidden=!staffCan('reports'));if(!f.dataset.staffSnapshotReady){f.dataset.staffSnapshotReady='1';f.dataset.stepSaved=stepSnapshot(f);}});if(el('add-player-area'))el('add-player-area').hidden=dashboardPage!=='roster'||!staffCan('roster');if(!staffState.owner)document.querySelectorAll('.player-edit button').forEach(b=>{if(/Kişisel davet|SİSTEMDEN|YÖNETİCİ YAP|YÖNETİCİLİKTEN/i.test(b.textContent))b.hidden=true;});document.querySelectorAll('#roster-list .archive-player').forEach(b=>b.hidden=!staffCan('roster'));var notice=el('staff-summary');if(!notice){notice=document.createElement('section');notice.id='staff-summary';notice.className='card staff-card';nav?.after(notice);}var allowed=Object.keys(staffLabels).filter(staffCan);var noticeHtml='<h3>YÖNETİCİLİK GÖREVLERİM / SORUMLU OLDUĞUM ALANLAR</h3><p>'+(staffState.owner?'ANA YÖNETİCİ · TÜM ALANLAR VE YETKİ YÖNETİMİ AÇIK.':!staffState.enabled?'İŞLEM YETKİLERİN KAPALI. YÖNETİCİNE BİLDİR.':'İŞLEM YAPABİLECEĞİN ALANLAR: '+allowed.map(k=>staffLabels[k]).join(' · '))+'</p><button type="button">GÖREVLERİM / ONAY BEKLEYENLER'+(staffState.pending?' · '+staffState.pending:'')+'</button>';if(notice.dataset.signature!==noticeHtml){notice.dataset.signature=noticeHtml;notice.innerHTML=noticeHtml;notice.querySelector('button').onclick=openStaffPanel;}notice.hidden=dashboardPage==='staff';var tab=nav?.querySelector('[data-page=staff]');if(tab)tab.textContent=(staffState.owner?'YETKİLENDİRME / ANA YÖNETİCİLER':'YÖNETİCİLİK GÖREVLERİM / SORUMLU OLDUĞUM ALANLAR')+(staffState.pending?' · '+staffState.pending:'');}
 function staffEnsurePanel(){var box=el('staff-panel');if(!box){box=document.createElement('section');box.id='staff-panel';box.className='card staff-card';box.hidden=true;el('admin-view').appendChild(box);}return box;}
@@ -2662,7 +2665,9 @@ Object.assign(staffAreaDescriptions,{defense_send:'Ceza kaydından oyuncuya savu
 staffAreaGroups.push(['SAVUNMA YÖNETİMİ',['defense_send','defense_read']]);
 Object.assign(staffLabels,{join_window:'OYUNCU GİRİŞ MAÇI',report_selection:'ÇOKLU OYUNCU RAPOR SEÇİMİ',purge_records:'KALICI SİLME MERKEZİ'});
 Object.assign(staffAreaDescriptions,{join_window:'Oyuncu için sezonun ilk sayılacak maçını elle belirler. Oyuncu dosyası yetkisi de gerekir.',report_selection:'Genel rapor ve oyuncu istatistiklerinde birden fazla oyuncu seçer.',purge_records:'Silinmiş kayıtları kalıcı siler. İşlem geri alınamaz; bağlı kayıtlar korunur.'});
-staffAreaGroups.push(['YENİ İŞLEMLER',['join_window','report_selection','purge_records']]);
+Object.assign(staffLabels,{report_share:'RAPOR PAYLAŞIMI / WHATSAPP'});
+Object.assign(staffAreaDescriptions,{report_share:'Erişebildiği raporları, oyuncu istatistiklerini ve maç geçmişini WhatsApp, görsel veya metin olarak paylaşır ve indirir.'});
+staffAreaGroups.push(['YENİ İŞLEMLER',['join_window','report_selection','purge_records','report_share']]);
 
 const defenseCenter=initDefenseCenter({
  db:supabase,can:staffCan,owner:()=>!!staffState?.owner,
