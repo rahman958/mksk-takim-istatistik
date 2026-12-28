@@ -1,3 +1,4 @@
+import {openSeasonFinalReport} from './season-final-report.js?v=20261228-final-1';
 import {mountMenuLayouts} from './menu-layout.js?v=20261227-control-2';
 import {installExportTools} from './report-export.js?v=20261227-stable-2';
 import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-records-1';
@@ -1651,6 +1652,7 @@ var openClubEmail;
   const planRows=planningModes.filter(([id])=>canPlan(id));
   if(planRows.length){const planning=section(box,'MAÇ VE KULÜP PLANLAMA','clipboard-list');for(const [id,label] of planRows)addMenuButton(planning,label.toLocaleUpperCase('tr-TR'),'AÇ VE İNCELE','clipboard-list',()=>window.MKSK_OPEN_CLUB_PLANNING(id));}
   const reports=section(box,'RAPORLAR VE ANALİZLER','chart-column');
+  if(staffCan('archives')||staffCan('analytics')||staffCan('settings'))addMenuButton(reports,'SEZON SONU GENEL RAPORU','KAPANAN SEZON · TAKIM, OYUNCU VE WHATSAPP','file-chart-column',()=>void openSeasonFinalReport(supabase));
   if(staffCan('history'))addMenuButton(reports,'REKOR YÖNETİMİ','REKOR EKLE, DÜZENLE VE ÖNERİLERİ İNCELE','trophy',()=>window.MKSK_OPEN_CLUB_PLANNING('history'));
   if(staffCan('analytics'))addMenuButton(reports,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ','chart-column',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
@@ -2173,7 +2175,7 @@ var openClubEmail;
         var selector=el('season-select');
         if(selector){selector.value=next;selector.dispatchEvent(new Event('change'));}
         message.textContent=current+' GEÇMİŞ SEZONDA KORUNDU. '+next+' YENİ SEZON OLARAK AÇILDI.';
-        setTimeout(function(){closeDialog(dialog);if(typeof toast==='function')toast('YENİ SEZON AÇILDI. ÖNCEKİ SEZON KAYITLARI KORUNUYOR.');},900);
+        setTimeout(function(){closeDialog(dialog);void openSeasonFinalReport(supabase,current);if(typeof toast==='function')toast('YENİ SEZON AÇILDI. ÖNCEKİ SEZON KAYITLARI KORUNUYOR.');},900);
       }catch(error){
         message.textContent='AÇILAMADI: '+(error?.message||'Sezon oluşturulamadı.');
         submit.disabled=false;input.disabled=false;
