@@ -35,7 +35,7 @@
  button.prepend(badge);
  });
  }
- const observer=new MutationObserver(decorate);
+ let frame=0;const observer=new MutationObserver(changes=>{if(!changes.some(c=>c.target.nodeType===1&&c.target.closest('#simple-catalog')||[...c.addedNodes].some(n=>n.nodeType===1&&(n.matches('#simple-catalog')||n.querySelector('#simple-catalog')))))return;if(!frame)frame=requestAnimationFrame(()=>{frame=0;decorate();});});
  observer.observe(document.body,{childList:true,subtree:true});
  decorate();
 })();
