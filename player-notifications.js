@@ -199,7 +199,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
       }else detail.textContent = formatClubDatesInText(item.detail);
       time.textContent = date.format(new Date(item.created_at));
       if(sources.length>1){const label=document.createElement('small');label.className='notification-source';label.textContent=item.source.label;row.append(label);}
-      if(item.source.tableName==='club_admin_notifications' && (item.kind==='personal_reminder'||item.kind==='celebration_admin' && /^(birthday|birthday_reminder|birthday_reminder_day_before|anniversary):/.test(item.source_key||''))){
+      if(item.source.tableName==='club_admin_notifications' && (item.kind==='system_update'||item.kind==='personal_reminder'||item.kind==='celebration_admin' && /^(birthday|birthday_reminder|birthday_reminder_day_before|anniversary):/.test(item.source_key||''))){
         const sender=document.createElement('small');sender.className='notification-source';sender.textContent='SİSTEM GÖNDERİMİ';row.append(sender);
       }
       row.append(title,detail,time);
