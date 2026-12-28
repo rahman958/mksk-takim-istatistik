@@ -1,0 +1,122 @@
+const STATES={
+ played:['✅','Oynadı','#087c65'],absent:['✕','Oynamadı','#b33b46'],
+ leave:['●','İzinli','#9c6a00'],injured:['✚','Sakat','#9b426b'],
+ frozen:['❄','Kaydı donuk','#5266a1'],suspended:['■','Cezalı','#9a3c31'],
+ unknown:['○','Bilgi eksik','#627589'],outside:['—','Takım dönemi dışında','#82909d']
+};
+const KEYS=['played','absent','leave','injured','frozen','suspended','unknown'];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const dateText=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'—';
+const monthText=s=>s?new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(s+'T12:00:00Z')):'Sezon geneli';
+function installStyle(){
+ if(document.getElementById('mksk-puantaj-style'))return;
+ const s=document.createElement('style');s.id='mksk-puantaj-style';s.textContent=
+ '.pj-dialog,.pj-edit{box-sizing:border-box;color:#183b57;background:#f1f5f9;border:1px solid #83a5b8;border-radius:17px;padding:0;box-shadow:0 16px 50px #10263d55;font:14px/1.45 system-ui,sans-serif}'+
+ '.pj-dialog{width:min(850px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:90dvh;overflow:auto;overscroll-behavior:contain}.pj-edit{width:min(420px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:16px}.pj-dialog::backdrop,.pj-edit::backdrop{background:#14283cb0}'+
+ '.pj-dialog *,.pj-edit *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}.pj-head{background:#153957;color:white;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}.pj-head h2,.pj-edit h3{font-size:19px!important;margin:0!important;color:inherit!important}.pj-head small{font-size:11px;color:#c7e6eb}.pj-body{padding:14px}.pj-dialog button,.pj-edit button,.pj-dialog select,.pj-edit select,.pj-dialog input,.pj-edit input{font:inherit;max-width:100%;border-radius:9px;border:1px solid #99adbe;padding:8px 10px;color:#173b56;background:white;min-height:38px}.pj-dialog button,.pj-edit button{cursor:pointer;font-weight:700}.pj-dialog button:disabled,.pj-edit button:disabled{opacity:.6;cursor:wait}.pj-dialog .pj-primary,.pj-edit .pj-primary{background:#087b79!important;color:white!important;border-color:#087b79!important}.pj-head button{background:#285171!important;color:white!important;border-color:#81a3b6!important}.pj-controls,.pj-actions{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:9px 0 13px}.pj-controls label,.pj-edit label,.pj-period-form label{display:grid;gap:4px;font-weight:650;font-size:12px;flex:1}.pj-note{font-size:12px;color:#415b70;margin:7px 0}.pj-tabs{display:flex;gap:7px;flex-wrap:wrap}.pj-tabs button[aria-pressed=true]{background:#176e78!important;color:white!important}.pj-card{background:white;border:1px solid #cad7e1;border-radius:12px;padding:11px;margin:10px 0}.pj-card h3,.pj-body h3{font-size:15px!important;margin:2px 0 8px!important;color:#173b56!important}.pj-scroll{overflow:auto;max-width:100%;border:1px solid #bdcddb;border-radius:10px;overscroll-behavior-x:contain}.pj-table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;background:white}.pj-table th,.pj-table td{padding:5px 6px;border-bottom:1px solid #dce5ec;text-align:center;white-space:nowrap}.pj-table th{background:#dceaf2;font-weight:750;color:#173b56}.pj-table th:first-child,.pj-table td:first-child{position:sticky;left:0;text-align:left;z-index:1;background:#f5f8fb;max-width:155px;white-space:normal;min-width:100px;font-weight:700;border-right:1px solid #c5d5e0}.pj-table th:first-child{background:#dceaf2}.pj-table button.pj-cell{padding:3px;min-width:30px;min-height:30px;border:0;background:transparent;font-size:17px;line-height:1}.pj-cell span,.pj-chip{display:inline-block;border-radius:7px;padding:4px 6px;font-weight:750}.pj-chip{font-size:11px;margin:2px}.pj-legend{display:flex;flex-wrap:wrap;gap:2px;margin:8px 0}.pj-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px}.pj-summary div{background:#e2eef3;border-radius:9px;padding:8px;text-align:center;font-size:11px}.pj-summary b{display:block;font-size:19px;color:#146771}.pj-player{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid #d8e2eb;padding:8px 0}.pj-player small{display:block;color:#40586d}.pj-edit form,.pj-period-form{display:grid;gap:10px}.pj-status{min-height:20px;font-size:13px;font-weight:650;color:#1a6570}.pj-period{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #d8e2eb}.pj-dialog details>summary{cursor:pointer;font-weight:750;color:#184864}.pj-dialog .pj-actions button{flex:1}.pj-dialog [hidden],.pj-edit [hidden]{display:none!important}@media(max-width:480px){.pj-body{padding:9px}.pj-head{padding:11px}.pj-table th,.pj-table td{padding:4px}.pj-table th:first-child,.pj-table td:first-child{min-width:86px;max-width:112px;font-size:10px}.pj-controls label{flex-basis:100%}.pj-dialog{max-height:92dvh}.pj-card{padding:8px}}';
+ document.head.append(s);
+}
+function chip(key){const a=STATES[key]||STATES.unknown;return '<span class="pj-chip" style="background:'+a[2]+'16;color:'+a[2]+'">'+esc(a[0]+' '+a[1])+'</span>';}
+function call(db,action,data={}){return db.rpc('club_puantaj',{p_action:action,p_data:data}).then(r=>{if(r.error)throw Error(r.error.message);return r.data;});}
+function option(v,t,selected){return '<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(t)+'</option>';}
+function modalEdit(title,html,submit){
+ const d=document.createElement('dialog');d.className='pj-edit';d.innerHTML='<h3>'+esc(title)+'</h3><form>'+html+'<div class="pj-actions"><button class="pj-primary" type="submit">Kaydet</button><button type="button" data-close>Vazgeç</button></div><div class="pj-status" role="status"></div></form>';
+ document.body.append(d);d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();
+ d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]'),msg=f.querySelector('.pj-status');b.disabled=true;try{await submit(new FormData(f));d.close();}catch(err){msg.textContent=err.message;b.disabled=false;}};
+ d.showModal();return d;
+}
+export function openPuantaj({db,season,month=null}){
+ installStyle();
+ const old=document.querySelector('.pj-dialog');if(old){old.close();old.remove();}
+ const d=document.createElement('dialog');d.className='pj-dialog';document.body.append(d);
+ let currentMonth=month||today().slice(0,7)+'-01',mode='month',report=null,archives=[],periods=[],roster=[],archiveMode=false,seq=0;
+ const seasons=Array.isArray(season)?season:[season];const chosen=seasons[0]||'2026-2027';
+ d.innerHTML='<header class="pj-head"><div><small>MECİDİYE KARAHİSAR SPOR KULÜBÜ</small><h2>MKSK PUANTAJ</h2></div><button type="button" data-close>Kapat ×</button></header><main class="pj-body"></main>';
+ const body=d.querySelector('main');d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();
+ function message(t){const m=body.querySelector('.pj-status');if(m)m.textContent=t;}
+ function monthOptions(){
+  const y=Number(today().slice(0,4)),m=Number(today().slice(5,7));const vals=new Set([currentMonth,...archives.map(a=>a.month)]);
+  for(let n=0;n<15;n++){const v=new Date(Date.UTC(y,m-1-n,1)).toISOString().slice(0,10);vals.add(v);}
+  return Array.from(vals).sort().reverse().map(v=>option(v,monthText(v),currentMonth)).join('');
+ }
+ function draw(){
+  if(!report)return;
+  const matches=report.matches||[],players=report.players||[];
+  body.innerHTML='<div class="pj-tabs"><button type="button" data-mode="month" aria-pressed="'+(mode==='month')+'">Aylık</button><button type="button" data-mode="season" aria-pressed="'+(mode==='season')+'">Sezon geneli</button></div>'+
+   '<div class="pj-controls">'+(mode==='month'?'<label>Rapor ayı<select data-month>'+monthOptions()+'</select></label>':'')+
+   (mode==='month'&&archives.some(a=>a.month===currentMonth)?'<button type="button" data-archive>'+(archiveMode?'Güncel veriye dön':'Arşiv raporunu aç')+'</button>':'')+
+   (mode==='month'&&currentMonth<today().slice(0,7)+'-01'?'<button type="button" data-refresh-archive>Arşivi güncelle</button>':'')+'</div>'+
+   '<div class="pj-actions"><button type="button" class="pj-primary" data-share>WhatsApp / Paylaş</button><button type="button" data-download>Görseli indir</button></div>'+
+   '<div class="pj-status" role="status"></div>'+(archiveMode&&archives.some(a=>a.month===currentMonth&&a.dirty)?'<p class="pj-note">Arşivde eski veri var. Güncel veriye dön veya arşivi güncelle.</p>':'')+'<section class="pj-card"><h3>'+esc(mode==='month'?monthText(currentMonth):'Sezon geneli')+' · '+esc(chosen)+(archiveMode?' · Arşiv':'')+'</h3>'+
+   '<div class="pj-summary"><div><b>'+matches.length+'</b>Maç</div><div><b>'+players.length+'</b>Oyuncu</div><div><b>'+players.reduce((n,p)=>n+(p.counts.played||0),0)+'</b>Katılım</div><div><b>'+players.reduce((n,p)=>n+(p.counts.unknown||0),0)+'</b>Eksik bilgi</div></div>'+
+   '<div class="pj-legend">'+KEYS.map(chip).join('')+'</div><p class="pj-note">Oran, oynadı / (oynadı + oynamadı) üzerinden hesaplanır. İzinli, sakat, donuk, cezalı ve eksik bilgiler ayrı tutulur.</p>'+
+   (matches.length?'<div class="pj-scroll"><table class="pj-table"><thead><tr><th>Oyuncu</th>'+matches.map(m=>'<th title="'+esc(dateText(m.date)+' · '+m.opponent)+'">'+m.week+'. hf.</th>').join('')+'<th>Oran</th></tr></thead><tbody>'+
+   players.map(p=>'<tr><td>'+esc(p.name)+'</td>'+matches.map(m=>{
+    const c=p.cells.find(x=>x.match_id===m.id),key=c?.status||'outside',s=STATES[key]||STATES.unknown;
+    return '<td><button type="button" class="pj-cell" '+(archiveMode?'disabled':'')+' data-player="'+esc(p.id)+'" data-match="'+esc(m.id)+'" title="'+esc(s[1]+' · '+(c?.source||''))+'" aria-label="'+esc(p.name+' '+m.week+'. hafta '+s[1])+'" style="color:'+s[2]+'"><span style="background:'+s[2]+'15">'+esc(s[0])+'</span></button></td>';
+   }).join('')+'<td>'+ (p.rate==null?'—':'%'+esc(p.rate))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Bu dönemde kayıtlı maç bulunamadı.</p>')+
+   '<p class="pj-note">Bir hafta hücresine dokunarak kaydı inceleyebilir veya düzeltebilirsin. Tabloyu yana kaydırabilirsin.</p></section>'+
+   '<details class="pj-card"><summary>Oyuncu bazlı aylık / sezon özeti</summary>'+
+   players.map(p=>'<div class="pj-player"><div><strong>'+esc(p.name)+'</strong><small>'+KEYS.map(k=>esc(STATES[k][1])+': '+(p.counts[k]||0)).join(' · ')+'</small></div><strong>'+(p.rate==null?'—':'%'+esc(p.rate))+'</strong></div>').join('')+'</details>'+
+   '<details class="pj-card" data-period-box><summary>Sakat / kaydı donuk tarihleri</summary><p class="pj-note">İzin ve cezalar kendi kayıtlarından gelir. Tarihi bilinmeyen sakatlık veya donukluk dönemini buradan ekleyebilirsin.</p>'+
+   '<form class="pj-period-form"><label>Oyuncu<select name="player_id" required>'+option('','Oyuncu seç','')+roster.map(p=>option(p.id,p.name,'')).join('')+'</select></label>'+
+   '<label>Durum<select name="status">'+option('injured','Sakat','injured')+option('frozen','Kaydı donuk','injured')+'</select></label>'+
+   '<label>Başlangıç<input name="starts_on" type="date" required></label><label>Bitiş<input name="ends_on" type="date" required></label><button class="pj-primary">Dönemi ekle</button></form>'+
+   '<div data-period-list>'+periods.map(p=>'<div class="pj-period"><span>'+esc(p.name)+' · '+esc(STATES[p.status][1])+'<br>'+dateText(p.starts_on)+' – '+dateText(p.ends_on)+'</span><button type="button" data-del-period="'+esc(p.id)+'">Kaldır</button></div>').join('')+'</div></details>';
+  body.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;archiveMode=false;void load();});
+  body.querySelector('[data-month]')?.addEventListener('change',e=>{currentMonth=e.target.value;archiveMode=false;void load();});
+  body.querySelector('[data-archive]')?.addEventListener('click',()=>{archiveMode=!archiveMode;void load();});
+  body.querySelector('[data-refresh-archive]')?.addEventListener('click',async()=>{try{await call(db,'refresh_month',{season:chosen,month:currentMonth});archiveMode=true;await load();message('Aylık arşiv güncellendi.');}catch(e){message(e.message);}});
+  body.querySelectorAll('[data-match]').forEach(b=>b.onclick=()=>{
+   const p=players.find(x=>x.id===b.dataset.player),m=matches.find(x=>x.id===b.dataset.match),c=p?.cells.find(x=>x.match_id===m?.id);if(!p||!m)return;
+   modalEdit(p.name,'<p>'+esc(m.week+'. hafta · '+m.opponent+' · '+dateText(m.date))+'</p><p>Kaynak '+esc(c?.source||'Bilgi eksik')+'</p>'+
+    '<label>Puantaj durumu<select name="status">'+option('','Otomatik kayda dön',c?.manual?'__none':'')+KEYS.map(k=>option(k,STATES[k][1],c?.status===k&&c?.manual?k:'__none')).join('')+'</select></label>'+
+    '<p class="pj-note">Elle düzeltme maçın gol, asist ve puan istatistiklerini değiştirmez.</p>',
+    async form=>{await call(db,'save',{player_id:p.id,match_id:m.id,status:form.get('status')||null});archiveMode=false;await load();message('Puantaj kaydedildi.');});
+  });
+  body.querySelector('[data-share]').onclick=()=>void exportImage(true);
+  body.querySelector('[data-download]').onclick=()=>void exportImage(false);
+  body.querySelector('.pj-period-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;try{await call(db,'save_period',Object.fromEntries(new FormData(f)));await load(true);message('Dönem eklendi.');}catch(err){message(err.message);b.disabled=false;}};
+  body.querySelectorAll('[data-del-period]').forEach(b=>b.onclick=async()=>{if(!confirm('Bu tarih aralığı kaldırılsın mı?'))return;try{await call(db,'delete_period',{id:b.dataset.delPeriod});await load(true);message('Dönem kaldırıldı.');}catch(e){message(e.message);}});
+ }
+ async function load(keepPeriod=false){
+  const token=++seq;body.innerHTML='<p role="status">Puantaj yükleniyor…</p>';
+  try{
+   const [r,a,p,people]=await Promise.all([call(db,archiveMode?'archive':'view',{season:chosen,month:mode==='month'?currentMonth:null}),call(db,'archives',{season:chosen}),call(db,'periods'),call(db,'players')]);
+   if(token!==seq||!d.isConnected)return;report=r;archives=a;periods=p;roster=people;draw();if(keepPeriod)body.querySelector('[data-period-box]').open=true;
+  }catch(e){if(token!==seq)return;body.innerHTML='<p role="alert">'+esc(e.message)+'</p><button type="button">Tekrar dene</button>';body.querySelector('button').onclick=()=>void load();}
+ }
+ async function exportImage(share){
+  if(!report)return;message('Görsel hazırlanıyor…');
+  try{
+   const blob=await makeImage(report,mode==='month'?currentMonth:null,chosen);
+   const name='MKSK-Puantaj-'+(mode==='month'?currentMonth.slice(0,7):chosen)+'.png';
+   const file=new File([blob],name,{type:'image/png'});
+   if(share&&navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:'MKSK Puantaj'});message('Paylaşım tamamlandı.');return;}catch(e){if(e.name==='AbortError'){message('Paylaşım iptal edildi.');return;}}}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),15000);
+   message(share?'Görsel indirildi. WhatsApp’ta dosya olarak paylaşabilirsin.':'Görsel indirildi.');
+  }catch(e){message(e.message||'Görsel hazırlanamadı.');}
+ }
+ d.showModal();void load();return d;
+}
+async function makeImage(report,month,season){
+ const players=report.players||[],canvas=document.createElement('canvas'),W=1080,H=260+Math.max(1,players.length)*57+100;
+ canvas.width=W;canvas.height=H;const c=canvas.getContext('2d');if(!c)throw Error('Görsel oluşturulamadı.');
+ c.fillStyle='#eef4f8';c.fillRect(0,0,W,H);c.fillStyle='#153957';c.fillRect(0,0,W,174);
+ try{const im=new Image();im.src=new URL('./güncel logo.jfif',import.meta.url).href;await im.decode();c.drawImage(im,24,22,110,110);}catch{}
+ c.fillStyle='#fff';c.font='bold 29px system-ui';c.fillText('MECİDİYE KARAHİSAR SPOR KULÜBÜ',151,48,900);
+ c.font='bold 42px system-ui';c.fillText('MKSK PUANTAJ',151,100);
+ c.font='24px system-ui';c.fillText((month?monthText(month):'Sezon geneli')+' · '+season,151,140);
+ c.fillStyle='#176f78';c.fillRect(18,186,1044,57);c.fillStyle='white';c.font='bold 21px system-ui';
+ const cols=[['Oyuncu',32],['Oynadı',425],['Oynamadı',510],['İzin',632],['Sakat',700],['Donuk',781],['Ceza',865],['Oran',955]];
+ cols.forEach(([v,x])=>c.fillText(v,x,222));
+ players.forEach((p,i)=>{
+  const y=249+i*57;c.fillStyle=i%2?'#e0ebf1':'#fff';c.fillRect(18,y,1044,53);c.fillStyle='#173b56';c.font='bold 22px system-ui';
+  let name=p.name;while(c.measureText(name).width>375&&name.length>1)name=name.slice(0,-1);if(name!==p.name)name+='…';c.fillText(name,32,y+34);
+  c.font='22px system-ui';['played','absent','leave','injured','frozen','suspended'].forEach((k,j)=>c.fillText(String(p.counts[k]||0),[449,546,641,716,797,880][j],y+34));
+  c.fillText(p.rate==null?'—':'%'+p.rate,955,y+34);
+ });
+ c.fillStyle='#36536a';c.font='20px system-ui';c.fillText('Eksik kayıt: '+players.reduce((n,p)=>n+(p.counts.unknown||0),0)+' · Oran yalnız oynadı / oynadı + oynamadı üzerinden hesaplanır.',24,H-38,1030);
+ return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Görsel oluşturulamadı.')),'image/png'));
+}
