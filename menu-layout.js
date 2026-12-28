@@ -1,7 +1,7 @@
 const titles=new Set(['HIZLI İŞLEMLER','MAÇ VE KULÜP PLANLAMA','RAPORLAR VE ANALİZLER','GÖRSELLER VE PAYLAŞIM','YÖNETİM VE İLETİŞİM','DİSİPLİN VE KURALLAR','DİĞER BÖLÜMLER']);
 const palette=[['Lacivert','#173b60'],['Turkuaz','#087f83'],['Mavi','#25669a'],['Mor','#674797'],['Yeşil','#286747'],['Bordo','#873d55'],['Gri','#46586b']];
-let dbRef=null,layouts={},quick=[],flight=null,timer=null;
-const groups=new Set(),defaults=new WeakMap();
+let dbRef=null,layouts={},quick=[],flight=null,timer=null,lastRefresh=0;
+const groups=new Set(),defaults=new WeakMap(),observers=new WeakMap();
 const title=g=>g.querySelector(':scope > summary > span')?.textContent.trim()||'';
 const body=g=>g.querySelector(':scope > div');
 const items=g=>Array.from(body(g)?.children||[]).filter(b=>b.classList.contains('sectioned-menu-item')&&!b.hasAttribute('data-layout-editor')&&b.querySelector('strong'));
@@ -26,11 +26,12 @@ function apply(g){
   if(container.lastElementChild!==control)container.append(control);
  }
 }
+function poll(){if(Date.now()-lastRefresh>=30000)void refresh().catch(()=>{});}
 function applyAll(){for(const g of groups){if(!g.isConnected){groups.delete(g);continue;}apply(g);}}
 async function refresh(){
  if(!dbRef)return;if(flight)return flight;
  flight=(async()=>{const r=await dbRef.from('club_appearance_settings').select('quick_order,menu_layout').eq('id',1).single();if(r.error)throw r.error;
- const n=r.data||{};const next=JSON.stringify([n.quick_order||[],n.menu_layout||{}]);if(next!==JSON.stringify([quick,layouts])){quick=n.quick_order||[];layouts=n.menu_layout||{};applyAll();}
+ lastRefresh=Date.now();const n=r.data||{};const next=JSON.stringify([n.quick_order||[],n.menu_layout||{}]);if(next!==JSON.stringify([quick,layouts])){quick=n.quick_order||[];layouts=n.menu_layout||{};applyAll();}
  })();try{await flight;}finally{flight=null;}
 }
 function styles(){
@@ -79,8 +80,9 @@ export function mountMenuLayouts({host,db,owner}){
    const b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.layoutEditor='1';b.innerHTML='<i data-lucide="list-filter"></i><span><strong>SIRALAMA / RENK</strong><small>Yalnız bu bölümü düzenle</small></span><b aria-hidden="true">›</b>';b.onclick=()=>edit(g);body(g).append(b);
   }
   apply(g);
-  const observer=new MutationObserver(()=>{if(!g.isConnected){observer.disconnect();groups.delete(g);return;}apply(g);});observer.observe(body(g),{childList:true});
+  const previous=observers.get(g);if(previous?.target===body(g))continue;previous?.observer.disconnect();
+  const target=body(g),observer=new MutationObserver(()=>{if(!g.isConnected){observer.disconnect();groups.delete(g);observers.delete(g);return;}apply(g);});observer.observe(target,{childList:true});observers.set(g,{target,observer});
  }
- void refresh().catch(()=>{});
- if(!timer){timer=setInterval(()=>{if(!document.hidden)void refresh().catch(()=>{});},45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh().catch(()=>{});});}
+ poll();
+ if(!timer){timer=setInterval(()=>{if(!document.hidden)poll();},120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});}
 }
