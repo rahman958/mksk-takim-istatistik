@@ -112,3 +112,20 @@ export function openControlPermissions(db){
  }catch(e){status.textContent=e.message||'Yetkiler yüklenemedi.';}}
  void load();
 }
+
+export async function openOverdueTask(db,id,openStaff){
+ styles();if(!/^[0-9a-f-]{36}$/i.test(String(id||'')))return;
+ const d=document.createElement('dialog');d.className='mksk-control-dialog';
+ d.innerHTML='<header><h2>Geciken görev</h2><button type="button" data-close>Kapat ×</button></header><div class="cc-body"><p role="status">Yükleniyor…</p><div data-detail></div></div>';
+ document.body.append(d);d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
+ const status=d.querySelector('[role=status]'),body=d.querySelector('[data-detail]');
+ try{
+  const r=await db.rpc('club_overdue_task_detail',{p_id:id});if(r.error)throw r.error;
+  if(!d.isConnected)return;const t=r.data;if(!t){status.textContent='Görev artık bulunamıyor.';return;}
+  const labels={pending:'Bekliyor',working:'Devam ediyor',returned:'Düzeltme bekliyor',submitted:'Tamamlandı, onay bekliyor',approved:'Onaylandı',cancelled:'İptal edildi'};
+  const late=t.due_on&&t.due_on<new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'})&&['pending','working','returned'].includes(t.status);
+  status.textContent=late?'Son tarih geçti.':'Görevin güncel durumu';
+  body.innerHTML='<section class="cc-section"><h3>'+esc(t.title)+'</h3><p><strong>Sorumlu:</strong> '+esc(t.assignee_name)+'</p><p><strong>Son tarih:</strong> '+esc(date(t.due_on)||'—')+'</p><p><strong>Durum:</strong> '+esc(labels[t.status]||t.status)+'</p>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+checksHtml(t)+'</section><button type="button" data-open>Görevleri aç</button>';
+  body.querySelector('[data-open]').onclick=()=>{d.close();if(t.area==='control_list')openControlList(db,'track');else openStaff?.();};
+ }catch(e){status.textContent=e.message||'Görev yüklenemedi.';}
+}
