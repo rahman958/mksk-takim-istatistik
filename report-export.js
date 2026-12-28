@@ -44,6 +44,12 @@ export function openExport(root,title='MKSK Rapor'){
 }
 export function installExportTools(){
  style();loadBrand();let frame=0;
+ for(const [id,anchor] of [['admin-view','.admin-heading'],['player-view','.welcome']]){
+  const root=document.getElementById(id);if(!root||root.querySelector('[data-screen-export]'))continue;
+  const b=document.createElement('button');b.type='button';b.className='mksk-export-launch';b.dataset.exportUi='true';b.dataset.screenExport='true';b.textContent='EKRANI PAYLAŞ / İNDİR';
+  b.onclick=()=>openExport(root,(root.querySelector('h2,h1')?.textContent||'MKSK Ekranı').trim().slice(0,70));
+  const head=root.querySelector(anchor);if(head)head.after(b);else root.prepend(b);
+ }
  function scan(){frame=0;for(const d of document.querySelectorAll('dialog[open]')){
   if(d.dataset.exportUi||d.classList.contains('ol-required')||d.matches('[id*=login],[id*=password],[id*=permission],[id*=recovery]')||d.querySelector('input[type=password]')||d.querySelector(':scope > [data-export-ui]'))continue;
   const h=d.querySelector('h2,h3,header');if(!h)continue;
