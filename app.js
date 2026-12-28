@@ -1,5 +1,5 @@
 import {installExportTools} from './report-export.js?v=20261227-stable-2';
-import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-suggestions-1';
+import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-records-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
@@ -19,7 +19,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261227-stable-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261227-system-updates-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261227-records-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261227-participation-1';
@@ -2326,6 +2326,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     }
   }],
   destinations: {
+    club_record:['Rekoru incele',()=>{if(!staffCan('history'))throw Error('Kulüp tarihi yetkin kapalı.');return window.MKSK_OPEN_CLUB_PLANNING('history');}],
     system_update:['Yeniliği aç',item=>{
       const key=String(item?.source_key||'').split(':')[1];
       const modes=['smart','history','check','fair','opponent','alternative','handover'];
