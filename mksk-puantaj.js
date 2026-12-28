@@ -54,7 +54,7 @@ export function openPuantaj({db,season,month=null,archive=false}){
    '<div class="pj-controls">'+(mode==='month'?'<label>Rapor ayı<select data-month>'+monthOptions()+'</select></label>':'')+
    (mode==='month'&&archives.some(a=>a.month===currentMonth)?'<button type="button" data-archive>'+(archiveMode?'Güncel veriye dön':'Arşiv raporunu aç')+'</button>':'')+
    (mode==='month'&&currentMonth<today().slice(0,7)+'-01'?'<button type="button" data-refresh-archive>Arşivi güncelle</button>':'')+'</div>'+
-   '<div class="pj-actions"><button type="button" class="pj-primary" data-share>WhatsApp / Paylaş</button><button type="button" data-download>Görseli indir</button></div>'+
+   '<div class="pj-actions"><button type="button" class="pj-primary" data-visual="month">Aylık görsel</button><button type="button" data-visual="season">Sezonluk görsel</button></div>'+
    '<div class="pj-status" role="status"></div>'+(archiveMode&&archives.some(a=>a.month===currentMonth&&a.dirty)?'<p class="pj-note">Arşivde eski veri var. Güncel veriye dön veya arşivi güncelle.</p>':'')+'<section class="pj-card"><h3>'+esc(mode==='month'?monthText(currentMonth):'Sezon geneli')+' · '+esc(chosen)+(archiveMode?' · Arşiv':'')+'</h3>'+
    '<div class="pj-summary"><div><b>'+matches.length+'</b>Maç</div><div><b>'+players.length+'</b>Oyuncu</div><div><b>'+players.reduce((n,p)=>n+(p.counts.played||0),0)+'</b>Katılım</div><div><b>'+players.reduce((n,p)=>n+(p.counts.unknown||0),0)+'</b>Eksik bilgi</div></div>'+
    '<div class="pj-legend">'+KEYS.map(chip).join('')+'</div><p class="pj-note">Oran, oynadı / (oynadı + oynamadı + gelmedi) üzerinden hesaplanır. Gelmedi yalnız elle doğrulanır. ~ işareti, bu ay için güncel profilden gelen geçici durumu gösterir. Kesin haftalar için tarih aralığı ekle. İzinli, sakat, donuk, cezalı ve eksik bilgiler ayrı tutulur.</p>'+
@@ -83,8 +83,7 @@ export function openPuantaj({db,season,month=null,archive=false}){
     '<p class="pj-note">Elle düzeltme maçın gol, asist ve puan istatistiklerini değiştirmez.</p>',
     async form=>{const st=form.get('status')||null;if(['leave','injured','frozen'].includes(st)){await call(db,'save_period',{player_id:p.id,status:st,starts_on:m.date,ends_on:m.date});window.dispatchEvent(new Event('mksk-attendance-updated'));}else{await call(db,'save',{player_id:p.id,match_id:m.id,status:st});}archiveMode=false;await load();message('Puantaj kaydedildi.');});
   });
-  body.querySelector('[data-share]').onclick=()=>void exportImage(true);
-  body.querySelector('[data-download]').onclick=()=>void exportImage(false);
+  body.querySelectorAll('[data-visual]').forEach(b=>b.onclick=()=>void openVisual(b.dataset.visual));
   body.querySelector('.pj-period-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button');b.disabled=true;try{await call(db,'save_period',Object.fromEntries(new FormData(f)));window.dispatchEvent(new Event('mksk-attendance-updated'));await load(true);message('Dönem kaydedildi.');}catch(err){message(err.message);b.disabled=false;}};
   body.querySelectorAll('[data-edit-period]').forEach(b=>b.onclick=()=>{const row=periods.find(x=>x.id===b.dataset.editPeriod);if(!row)return;if(row.source!=='leave'){message('Eski kaydı kaldırıp yeniden ekle.');return;}modalEdit(row.name,'<label>Durum<select name="status">'+['leave','injured','frozen'].map(k=>option(k,STATES[k][1],row.status)).join('')+'</select></label><label>Başlangıç<input type="date" name="starts_on" required value="'+esc(row.starts_on)+'"></label><label>Bitiş<input type="date" name="ends_on" required value="'+esc(row.ends_on)+'"></label>',async f=>{await call(db,'save_period',{id:row.id,player_id:row.player_id,...Object.fromEntries(f)});window.dispatchEvent(new Event('mksk-attendance-updated'));await load(true);message('Ortak kayıt güncellendi.');});});
   body.querySelectorAll('[data-del-period]').forEach(b=>b.onclick=async()=>{if(!confirm('Bu tarih aralığı kaldırılsın mı?'))return;try{const row=periods.find(x=>x.id===b.dataset.delPeriod);await call(db,row?.source==='leave'?'close_shared_period':'delete_period',{id:b.dataset.delPeriod});window.dispatchEvent(new Event('mksk-attendance-updated'));await load(true);message('Dönem kaldırıldı.');}catch(e){message(e.message);}});
@@ -95,6 +94,29 @@ export function openPuantaj({db,season,month=null,archive=false}){
    const [r,a,p,people]=await Promise.all([call(db,archiveMode?'archive':'view',{season:chosen,month:mode==='month'?currentMonth:null}),call(db,'archives',{season:chosen}),call(db,'periods'),call(db,'players',{season:chosen})]);
    if(token!==seq||!d.isConnected)return;report=r;archives=a;periods=p;roster=people;draw();if(keepPeriod)body.querySelector('[data-period-box]').open=true;
   }catch(e){if(token!==seq)return;body.innerHTML='<p role="alert">'+esc(e.message)+'</p><button type="button">Tekrar dene</button>';body.querySelector('button').onclick=()=>void load();}
+ }
+
+ async function openVisual(initial){
+  const v=document.createElement('dialog');v.className='pj-edit';v.style.cssText='width:min(650px,calc(100vw - 20px));max-height:92dvh;overflow:auto;padding:12px';
+  v.innerHTML='<h3>PUANTAJ GÖRSELİ</h3><div class="pj-tabs"><button type="button" data-vmode="month">Aylık</button><button type="button" data-vmode="season">Sezon geneli</button></div><label data-vmonth>Ay<select>'+monthOptions()+'</select></label><label><input type="checkbox" data-vformer> Takımdan çıkarılanları da göster</label><p role="status"></p><img alt="Puantaj görseli önizleme" style="width:100%;height:auto;display:block;border-radius:8px"><div class="pj-actions"><button type="button" data-vshare disabled>WhatsApp / Paylaş</button><button type="button" data-vdownload disabled>İndir</button><button type="button" data-vclose>Kapat</button></div>';
+  document.body.append(v);const q=s=>v.querySelector(s),status=q('[role=status]'),sel=q('select'),former=q('[data-vformer]'),img=q('img'),share=q('[data-vshare]'),download=q('[data-vdownload]');
+  let kind=initial,objectUrl=null,blob=null,filename='',seq=0,closed=false;
+  sel.value=currentMonth;former.checked=kind==='season'||showFormer;
+  async function render(){
+   const token=++seq;blob=null;share.disabled=download.disabled=true;status.textContent='Görsel hazırlanıyor…';img.hidden=true;img.style.display='none';
+   q('[data-vmonth]').hidden=kind==='season';v.querySelectorAll('[data-vmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vmode===kind)));
+   try{
+    const month=kind==='month'?sel.value:null;
+    const [r,people]=await Promise.all([call(db,'view',{season:chosen,month}),call(db,'players',{season:chosen})]);
+    const active=new Set(people.map(x=>x.id));const output=await makeImage({...r,players:(r.players||[]).filter(p=>former.checked||active.has(p.id))},month,chosen);
+    if(closed||token!==seq)return;if(objectUrl)URL.revokeObjectURL(objectUrl);blob=output;objectUrl=URL.createObjectURL(blob);img.src=objectUrl;img.hidden=false;img.style.display='block';
+    filename='MKSK-Puantaj-'+(month?month.slice(0,7):chosen)+'.png';share.disabled=download.disabled=false;status.textContent='Önizleme hazır. Paylaşabilir veya indirebilirsin.';
+   }catch(e){if(!closed&&token===seq)status.textContent=e.message||'Görsel hazırlanamadı.';}
+  }
+  function save(){if(!blob||!objectUrl)return;const a=document.createElement('a');a.href=objectUrl;a.download=filename;a.click();}
+  download.onclick=save;share.onclick=async()=>{if(!blob)return;const file=new File([blob],filename,{type:'image/png'});if(navigator.canShare?.({files:[file]})&&navigator.share){try{await navigator.share({files:[file],title:'MKSK Puantaj'});return;}catch(e){if(e.name==='AbortError')return;}}save();status.textContent='Görsel indirildi. WhatsApp’ta dosya olarak paylaşabilirsin.';};
+  v.querySelectorAll('[data-vmode]').forEach(b=>b.onclick=()=>{kind=b.dataset.vmode;former.checked=kind==='season'||showFormer;void render();});
+  sel.onchange=former.onchange=()=>void render();q('[data-vclose]').onclick=()=>v.close();v.onclose=()=>{closed=true;if(objectUrl)URL.revokeObjectURL(objectUrl);v.remove();};v.showModal();void render();
  }
  async function exportImage(share){
   if(!report)return;message('Görsel hazırlanıyor…');
@@ -110,24 +132,26 @@ export function openPuantaj({db,season,month=null,archive=false}){
  const onLeave=()=>{if(d.isConnected&&d.open)void load();};window.addEventListener('mksk-leaves-updated',onLeave);d.addEventListener('close',()=>window.removeEventListener('mksk-leaves-updated',onLeave),{once:true});d.showModal();void load();return d;
 }
 async function makeImage(report,month,season){
- const players=report.players||[],canvas=document.createElement('canvas'),W=1080,H=260+Math.max(1,players.length)*57+100;
+ const players=report.players||[],canvas=document.createElement('canvas'),W=1080,top=330,row=58,H=top+Math.max(1,players.length)*row+85;
  canvas.width=W;canvas.height=H;const c=canvas.getContext('2d');if(!c)throw Error('Görsel oluşturulamadı.');
- c.fillStyle='#eef4f8';c.fillRect(0,0,W,H);c.fillStyle='#153957';c.fillRect(0,0,W,174);
- try{const im=new Image();im.src=new URL('./güncel logo.jfif',import.meta.url).href;await im.decode();c.drawImage(im,24,22,110,110);}catch{}
- c.fillStyle='#fff';c.font='bold 29px system-ui';c.fillText('MECİDİYE KARAHİSAR SPOR KULÜBÜ',151,48,900);
- c.font='bold 42px system-ui';c.fillText('MKSK PUANTAJ',151,100);
- c.font='24px system-ui';c.fillText((month?monthText(month):'Sezon geneli')+' · '+season,151,140);
- c.fillStyle='#176f78';c.fillRect(18,186,1044,57);c.fillStyle='white';c.font='bold 21px system-ui';
- const cols=[['Oyuncu',32],['Oynadı',390],['Yok',480],['Gelmedi',550],['İzin',650],['Sakat',715],['Donuk',790],['Ceza',870],['Oran',955]];
- const headColors=['#153957','#08765e','#a73848','#992a35','#805b00','#85365c','#475a94','#99501d','#176f78'];
- const edges=[18,370,467,537,632,699,773,853,943,1062];
- cols.forEach(([v,x],i)=>{c.fillStyle=headColors[i];c.fillRect(edges[i]+1,186,edges[i+1]-edges[i]-2,57);c.fillStyle='#fff';c.font='bold 18px system-ui';c.fillText(v,x,222);});
+ c.fillStyle='#eef4f8';c.fillRect(0,0,W,H);c.fillStyle='#153957';c.fillRect(0,0,W,167);
+ try{const im=new Image();im.src=new URL('./güncel logo.jfif',import.meta.url).href;await im.decode();c.drawImage(im,24,24,110,110);}catch{}
+ c.fillStyle='#fff';c.font='bold 27px system-ui';c.fillText('MECİDİYE KARAHİSAR SPOR KULÜBÜ',151,44,900);
+ c.font='bold 39px system-ui';c.fillText(month?'AYLIK MKSK PUANTAJ':'SEZON GENELİ MKSK PUANTAJ',151,91,900);
+ c.font='23px system-ui';c.fillStyle='#bce7e6';c.fillText((month?monthText(month):'Tüm sezon')+' · '+season,151,130,900);
+ const stats=[['MAÇ',(report.matches||[]).length,'#153957'],['OYUNCU',players.length,'#176f78'],['KATILIM',players.reduce((n,p)=>n+(p.counts.played||0),0),'#08765e'],['EKSİK BİLGİ',players.reduce((n,p)=>n+(p.counts.unknown||0),0),'#805b00']];
+ stats.forEach(([label,val,color],i)=>{const x=18+i*261;c.fillStyle='#fff';c.fillRect(x,179,253,78);c.fillStyle=color;c.font='bold 29px system-ui';c.fillText(String(val),x+12,214);c.font='bold 16px system-ui';c.fillText(label,x+12,241);});
+ const cols=[['OYUNCU',32],['OYNADI',390],['YOK',480],['GELMEDİ',544],['İZİN',650],['SAKAT',706],['DONUK',782],['CEZA',868],['ORAN',955]];
+ const colors=['#153957','#08765e','#a73848','#992a35','#805b00','#85365c','#475a94','#99501d','#176f78'],edges=[18,370,467,537,632,699,773,853,943,1062];
+ cols.forEach(([v,x],i)=>{c.fillStyle=colors[i];c.fillRect(edges[i]+1,270,edges[i+1]-edges[i]-2,53);c.fillStyle='#fff';c.font='bold 16px system-ui';c.fillText(v,x,303);});
  players.forEach((p,i)=>{
-  const y=249+i*57;c.fillStyle=i%2?'#e0ebf1':'#fff';c.fillRect(18,y,1044,53);c.fillStyle='#173b56';c.font='bold 22px system-ui';
-  let name=String(p.name||'').toLocaleUpperCase('tr-TR');while(c.measureText(name).width>340&&name.length>1)name=name.slice(0,-1);if(name!==String(p.name||'').toLocaleUpperCase('tr-TR'))name+='…';c.fillText(name,32,y+34);
-  c.font='22px system-ui';['played','absent','no_show','leave','injured','frozen','suspended'].forEach((k,j)=>{c.fillStyle=STATES[k][2];c.fillText(String(p.counts[k]||0),[409,490,575,659,735,808,880][j],y+34);});
-  c.fillStyle='#173b56';c.fillText(p.rate==null?'—':'%'+p.rate,955,y+34);
+  const y=top+i*row;c.fillStyle=i%2?'#e0ebf1':'#fff';c.fillRect(18,y,1044,54);c.fillStyle='#173b56';c.font='bold 21px system-ui';
+  const name=String(p.name||'').toLocaleUpperCase('tr-TR');if(c.measureText(name).width<=330)c.fillText(name,32,y+34);
+  else{const words=name.split(' ');let line='',lines=[];c.font='bold 17px system-ui';for(const w of words){const next=line?line+' '+w:w;if(line&&c.measureText(next).width>330){lines.push(line);line=w;}else line=next;}if(line)lines.push(line);lines.slice(0,2).forEach((v,j)=>c.fillText(v,32,y+21+j*20,330));}
+  c.font='22px system-ui';['played','absent','no_show','leave','injured','frozen','suspended'].forEach((k,j)=>{c.fillStyle=STATES[k][2];c.fillText(String(p.counts[k]||0),[409,490,575,659,735,808,880][j],y+35);});
+  c.fillStyle='#173b56';c.fillText(p.rate==null?'—':'%'+p.rate,955,y+35);
  });
- c.fillStyle='#36536a';c.font='20px system-ui';c.fillText('Eksik kayıt: '+players.reduce((n,p)=>n+(p.counts.unknown||0),0)+' · Oran yalnız oynadı / oynadı + oynamadı + gelmedi üzerinden hesaplanır.',24,H-38,1030);
+ c.fillStyle='#36536a';c.font='18px system-ui';c.fillText('Oran = Oynadı / (Oynadı + Oynamadı + Gelmedi). Eksik bilgi ayrı tutulur.',24,H-42,1030);
+ c.font='bold 17px system-ui';c.fillText('ŞEREFİNLE OYNA, ŞEREFİNLE KAZAN',24,H-17);
  return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Görsel oluşturulamadı.')),'image/png'));
 }
