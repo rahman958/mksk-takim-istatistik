@@ -41,11 +41,18 @@ export async function syncControlBanner(db,allowed){
  document.getElementById('cc-banner')?.remove();
 }
 export function openControlList(db,initialTab=null){
- styles();let d=document.getElementById('cc-dialog');if(d){if(!d.open)d.showModal();return;}
+ styles();if(!db)throw Error('Bağlantı henüz hazır değil.');
+ let d=document.getElementById('cc-dialog');
+ if(d?.open){d._selectTab?.(initialTab||'mine');return;}
+ if(d)d.remove();
  d=document.createElement('dialog');d.id='cc-dialog';d.className='mksk-control-dialog';d.innerHTML='<header><h2>📋 Yönetici Kontrol Listesi</h2><button type="button" data-close>Kapat ×</button></header><div class="cc-body"><p class="cc-status" role="status">Yükleniyor…</p><div data-content></div></div>';document.body.append(d);
+ d.dataset.requestedTab=initialTab||'mine';
  d.querySelector('[data-close]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
- const status=d.querySelector('.cc-status'),content=d.querySelector('[data-content]');let data=null,tab='mine',busy=false,interval,lastSignature='';
- async function refresh(initial=false){try{const next=await rpc(db,'list');if(!d.isConnected)return;const signature=JSON.stringify(next);const changed=signature!==lastSignature;data=next;lastSignature=signature;if(initial){tab=initialTab==='assign'&&data.can_manage?'assign':data.can_view_all?'track':'mine';setup();}if(initial||changed)draw();status.textContent='';}catch(e){status.textContent=e.message||'Liste yüklenemedi.';}}
+ const status=d.querySelector('.cc-status'),content=d.querySelector('[data-content]');let data=null,legacy=[],tab='mine',busy=false,interval,lastSignature='';
+ async function refresh(initial=false){try{const next=await rpc(db,'list');
+ const older=await db.rpc('club_staff',{p_action:'list'}).then(r=>r.error?[]:(r.data?.tasks||[])).catch(()=>[]);
+ if(!d.isConnected)return;legacy=older.filter(t=>t.area!=='control_list'&&t.assignee===next.user_id&&t.status!=='cancelled');
+ const signature=JSON.stringify([next,legacy]);const changed=signature!==lastSignature;data=next;lastSignature=signature;if(initial){content.querySelector('[data-retry]')?.remove();tab=d.dataset.requestedTab==='assign'&&data.can_manage?'assign':d.dataset.requestedTab==='track'&&(data.can_view_all||data.can_manage)?'track':'mine';setup();}if(initial||changed)draw();status.textContent='';}catch(e){if(!d.isConnected)return;status.textContent='Görevler yüklenemedi. '+(e.message||'Bağlantıyı kontrol et.');if(initial&&!content.querySelector('[data-retry]')){const retry=document.createElement('button');retry.type='button';retry.dataset.retry='';retry.textContent='Yeniden dene';retry.onclick=()=>{retry.remove();status.textContent='Yükleniyor…';void refresh(true);};content.append(retry);}}}
  function setup(){
  content.innerHTML='<div class="cc-tabs"><button type="button" data-tab="mine">Görevlerim</button>'+(data.can_view_all||data.can_manage?'<button type="button" data-tab="track">Görev takibi</button>':'')+(data.can_manage?'<button type="button" data-tab="assign">＋ Görev ver</button>':'')+'</div><div data-panel="assign" hidden></div><div data-panel="list"><label>Durum<select data-filter><option value="all">Tümü</option><option value="open">Bekleyenler</option><option value="done">Tamamlananlar</option></select></label><div data-tasks></div></div>';
  if(data.owner){const button=document.createElement('button');button.type='button';button.className='cc-permission-link';button.textContent='Yetkilendirme';button.onclick=()=>{openControlPermissions(db);};content.querySelector('.cc-tabs').append(button);}
@@ -62,6 +69,11 @@ export function openControlList(db,initialTab=null){
  content.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw();});
  content.querySelector('[data-filter]').onchange=draw;
  }
+ d._selectTab=key=>{
+  d.dataset.requestedTab=key;
+  if(!data)return;
+  tab=key==='assign'&&data.can_manage?'assign':key==='track'&&(data.can_view_all||data.can_manage)?'track':'mine';draw();
+ };
  function draw(){
  content.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
  content.querySelector('[data-panel=assign]').hidden=tab!=='assign';content.querySelector('[data-panel=list]').hidden=tab==='assign';if(tab==='assign')return;
@@ -74,7 +86,13 @@ export function openControlList(db,initialTab=null){
  (t.assignee===data.user_id&&!done(t)?(!read?'<button type="button" data-act="read">OKUDUM</button>':'')+'<label>Sonuç notu (isteğe bağlı)<input data-note maxlength="4000"></label><button type="button" data-act="complete">TAMAMLADIM</button>':'')+
  (data.can_manage&&(data.owner||t.created_by===data.user_id)&&!done(t)?'<details class="cc-edit-checks"><summary>Kontrol maddelerini düzenle</summary><label>Her satıra bir madde<textarea data-edit-items rows="4" maxlength="6000">'+esc((t.check_items||[]).map(x=>x.label).join('\n'))+'</textarea></label><button type="button" data-save-items>MADDELERİ KAYDET</button></details>':'')+
  ((data.owner||data.can_manage&&t.created_by===data.user_id)&&!done(t)?'<button type="button" data-act="cancel">İptal et</button>':'')+'</article>';
- }).join('')||'<p>Bu görünümde görev yok.</p>');
+ }).join('')||(tab==='mine'&&legacy.length?'<p>Kontrol listesinde görev yok. Diğer görevlerin aşağıda.</p>':'<p>Bu görünümde görev yok.</p>'));
+ if(tab==='mine'&&legacy.length){
+  const section=document.createElement('section');section.className='cc-section';
+  section.innerHTML='<h3>Diğer görevlerim</h3>'+legacy.map((t,i)=>'<article class="cc-section"><h4>'+esc(t.title)+'</h4><p>'+esc(t.description||'')+'</p><p>'+esc(({pending:'Bekliyor',working:'Çalışılıyor',submitted:'Onay bekliyor',approved:'Onaylandı',returned:'Düzeltme istendi'})[t.status]||t.status)+'</p><button type="button" data-legacy="'+i+'">Görevi aç</button></article>').join('');
+  root.append(section);
+  section.querySelectorAll('[data-legacy]').forEach(b=>b.onclick=()=>{const task=legacy[Number(b.dataset.legacy)];d.close();window.dispatchEvent(new CustomEvent('mksk-open-legacy-task',{detail:task.id}));});
+ }
  root.querySelectorAll('[data-save-items]').forEach(button=>button.onclick=async()=>{
  if(busy)return;const card=button.closest('article'),idx=[...root.querySelectorAll('article')].indexOf(card),t=rows[idx],items=[...new Set(card.querySelector('[data-edit-items]').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
  if(items.length>30||items.some(x=>x.length>200)){status.textContent='En fazla 30 madde, her biri 200 karakter olabilir.';return;}
