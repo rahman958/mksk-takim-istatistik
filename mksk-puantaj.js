@@ -71,7 +71,7 @@ export function openPuantaj({db,season,month=null,archive=false}){
    '<form class="pj-period-form"><label>Oyuncu<select name="player_id" required>'+option('','Oyuncu seç','')+roster.map(p=>option(p.id,p.name,'')).join('')+'</select></label>'+
    '<label>Durum<select name="status">'+option('injured','Sakat','injured')+option('frozen','Kaydı donuk','injured')+'</select></label>'+
    '<label>Başlangıç<input name="starts_on" type="date" required></label><label>Bitiş<input name="ends_on" type="date" required></label><button class="pj-primary">Dönemi ekle</button></form>'+
-   '<div data-period-list>'+periods.map(p=>'<div class="pj-period"><span>'+esc(p.name)+' · '+esc(STATES[p.status][1])+'<br>'+dateText(p.starts_on)+' – '+dateText(p.ends_on)+'</span><button type="button" data-del-period="'+esc(p.id)+'">Kaldır</button></div>').join('')+'</div></details>';
+   '<div data-period-list>'+periods.filter(p=>showFormer||active.has(p.player_id)).map(p=>'<div class="pj-period"><span>'+esc(p.name)+' · '+esc(STATES[p.status][1])+'<br>'+dateText(p.starts_on)+' – '+dateText(p.ends_on)+'</span><button type="button" data-del-period="'+esc(p.id)+'">Kaldır</button></div>').join('')+'</div></details>';
   body.querySelector('[data-former]').onchange=e=>{showFormer=e.target.checked;draw();};
   body.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;archiveMode=false;void load();});
   body.querySelector('[data-month]')?.addEventListener('change',e=>{currentMonth=e.target.value;archiveMode=false;void load();});
