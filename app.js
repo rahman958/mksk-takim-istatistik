@@ -1,3 +1,4 @@
+import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
 import {syncReportShare} from './report-share-policy.js?v=20261228-permission-1';
@@ -32,7 +33,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261228-alerts-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openPuantaj} from './mksk-puantaj.js?v=20261228-status-mobile-1';
+import {openPuantaj} from './mksk-puantaj.js?v=20261229-sync-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
@@ -405,7 +406,7 @@ start();
 
 import './navigation.js?v=20261226-stable-clock-1';
 
-import './club-leaves.js?v=20261228-stable-1';
+import './club-leaves.js?v=20261229-sync-1';
 
 // Admin-only read-only player preview. Authentication and database roles stay unchanged.
 window.MKSK_OPEN_PLAYER_PREVIEW=async function(id){
@@ -2907,3 +2908,6 @@ var reportHomeShowBase=show;
 show=function(id){var result=reportHomeShowBase(id);if(id==='admin-view')mountPuantajSummary();return result;};
 var reportHomeApplyBase=staffApply;
 staffApply=function(){var result=reportHomeApplyBase();mountPuantajSummary();return result;};
+
+var playerCaseShowBase=show;
+show=function(id){var result=playerCaseShowBase(id);if((id==='admin-view'||id==='player-view')&&supabase)installPlayerNameCase(supabase);return result;};
