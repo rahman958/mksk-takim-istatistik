@@ -2344,7 +2344,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
-    task_overdue:['Geciken görevi aç',item=>{if(!staffState?.owner)throw Error('Kulüp sahibi yetkisi gerekiyor.');return openOverdueTask(supabase,item.source_key,()=>void openStaffPanel());}],
+    task_overdue:['Geciken görevi aç',item=>openOverdueTask(supabase,item.source_key,()=>void openStaffPanel())],
     task: ['Görevleri aç', () => openControlList(supabase)],
     message: ['Mesajları aç', () => setDashboardPage('messages')],
     correction: ['Talepleri aç', () => setDashboardPage('corrections')],
