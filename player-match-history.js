@@ -1,3 +1,4 @@
+import {shareButton} from './statistics-share.js?v=20261228-share-all-1';
 // Read-only, season-filtered player match history.
 const normal = s => String(s ?? '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').trim();
 const dateText = d => d ? String(d).slice(0,10).split('-').reverse().join('.') : 'Tarih yok';
@@ -77,6 +78,7 @@ export function openPlayerMatchHistory(db, currentSeason) {
       box.append(node('p',rows.length+' kayıtlı maç satırı · Tarih sırasıyla','pmh-note'));
       if (duplicateDates.size) box.append(node('p','Aynı tarihte birden fazla kayıt var; satırları kontrol et.','pmh-note'));
       if (!rows.length) box.append(node('p','Bu dönemde tarihli maç kaydı bulunamadı.','pmh-note'));
+      if(rows.length)box.append(shareButton('OYUNCU MAÇ GEÇMİŞİ',()=>['MECİDİYE KARAHİSAR SPOR KULÜBÜ','OYUNCU MAÇ GEÇMİŞİ · '+p.full_name,scope||'Tüm sezonlar',...rows.map(r=>[dateText(r.date),r.opponent,'Gol '+valueText(r.goals),'Asist '+valueText(r.assists),'Puan '+valueText(r.points),'Yenilen gol '+valueText(r.conceded),r.award==null?'':'Maçın adamı '+(Number(r.award)>0?'Evet':'Hayır')].filter(Boolean).join(' · '))].join('\n')));
       for (const r of rows) {
         const item=node('article',null,'pmh-match');
         item.append(node('strong',dateText(r.date)+' · '+(r.opponent||'Rakip belirtilmedi')));
