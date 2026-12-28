@@ -1669,6 +1669,7 @@ var openClubEmail;
     }
   }));
 
+  if(staffCan('puantaj'))addMenuButton(quick,'MKSK PUANTAJ','AYLIK VE SEZONLUK KATILIM ÇİZELGESİ','calendar-check',()=>openClubPuantaj());
   const canPlan=mode=>{const row=planningModes.find(x=>x[0]===mode);return !!row&&(staffCan(row[2])||(mode==='changes'&&staffCan('lineup'))||(mode==='check'&&staffCan('matches'))||(mode==='fair'&&(staffCan('lineup')||staffCan('analytics'))));};
   const planRows=planningModes.filter(([id])=>canPlan(id));
   if(planRows.length){const planning=section(box,'MAÇ VE KULÜP PLANLAMA','clipboard-list');for(const [id,label] of planRows)addMenuButton(planning,label.toLocaleUpperCase('tr-TR'),'AÇ VE İNCELE','clipboard-list',()=>window.MKSK_OPEN_CLUB_PLANNING(id));}
