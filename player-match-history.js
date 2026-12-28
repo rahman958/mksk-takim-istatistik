@@ -1,4 +1,4 @@
-import {shareButton} from './statistics-share.js?v=20261228-share-all-1';
+import {shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 // Read-only, season-filtered player match history.
 const normal = s => String(s ?? '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').trim();
 const dateText = d => d ? String(d).slice(0,10).split('-').reverse().join('.') : 'Tarih yok';
