@@ -1,3 +1,4 @@
+import {canReportShare} from './report-share-policy.js?v=20261228-permission-1';
 let brand=null;
 function loadBrand(){if(brand)return;const img=new Image();brand=img;img.src='./güncel logo.jfif';}
 function visible(n){if(!(n instanceof Element))return true;const s=getComputedStyle(n);return !n.hidden&&s.display!=='none'&&s.visibility!=='hidden'&&n.getClientRects().length>0;}
@@ -27,6 +28,7 @@ function canvasPages(text,title){
  return pages.map((page,index)=>{const c=document.createElement('canvas');c.width=900;c.height=Math.max(380,165+page.length*34);const x=c.getContext('2d');x.fillStyle='#f0f6fa';x.fillRect(0,0,c.width,c.height);x.fillStyle='#173b60';x.fillRect(0,0,900,110);x.fillStyle='#62d1ce';x.fillRect(0,106,900,5);x.fillStyle='#fff';const hasLogo=brand?.complete&&brand.naturalWidth>0;if(hasLogo){x.save();x.beginPath();x.arc(58,55,34,0,Math.PI*2);x.clip();x.drawImage(brand,24,21,68,68);x.restore();}const left=hasLogo?110:36;x.font='bold 23px Arial';x.fillText('MECİDİYE KARAHİSAR SPOR KULÜBÜ',left,37,780-left);x.font='bold 22px Arial';x.fillText(String(title).slice(0,53),left,78,780-left);x.fillStyle='#173b60';x.font='24px Arial';page.forEach((line,i)=>x.fillText(line,40,151+i*34,820));x.font='16px Arial';x.fillStyle='#176675';x.fillText('MKSK 2008 · '+(index+1)+' / '+pages.length,40,c.height-16);return c;});
 }
 export function openExport(root,title='MKSK Rapor',initialText=null){
+ if(!canReportShare())return;
  style();const previous=document.querySelector('.mksk-export-dialog[open]');if(previous)return;
  const d=document.createElement('dialog');d.className='mksk-export-dialog';d.dataset.exportUi='true';
  d.innerHTML='<h2>PAYLAŞ / İNDİR</h2><p>Paylaşmadan önce içeriği kontrol edip düzenleyebilirsin.</p><label>Metin<textarea data-text></textarea></label><div class="me-actions"><button type="button" data-preview>Görseli hazırla</button><button type="button" data-textdl>Metni indir</button><button type="button" data-copy>Metni kopyala</button></div><div data-image hidden><label>Görsel sayfası <select data-page></select></label><canvas></canvas><div class="me-actions"><button type="button" data-png>Görseli indir</button><button type="button" data-share>Görseli paylaş</button></div></div><div class="me-actions"><button type="button" data-wa>WhatsApp’ta metni paylaş</button><button type="button" data-close>Kapat ×</button></div><p role="status"></p>';
@@ -46,14 +48,14 @@ export function installExportTools(){
  style();loadBrand();let frame=0;
  for(const [id,anchor] of [['admin-view','.admin-heading'],['player-view','.welcome']]){
   const root=document.getElementById(id);if(!root||root.querySelector('[data-screen-export]'))continue;
-  const b=document.createElement('button');b.type='button';b.className='mksk-export-launch';b.dataset.exportUi='true';b.dataset.screenExport='true';b.textContent='EKRANI PAYLAŞ / İNDİR';
+  const b=document.createElement('button');b.type='button';b.className='mksk-export-launch';b.dataset.exportUi='true';b.dataset.reportShare='true';b.dataset.screenExport='true';b.textContent='EKRANI PAYLAŞ / İNDİR';
   b.onclick=()=>openExport(root,(root.querySelector('h2,h1')?.textContent||'MKSK Ekranı').trim().slice(0,70));
   const head=root.querySelector(anchor);if(head)head.after(b);else root.prepend(b);
  }
  function scan(){frame=0;for(const d of document.querySelectorAll('dialog[open]')){
   if(d.dataset.exportUi||d.classList.contains('ol-required')||d.matches('[id*=login],[id*=password],[id*=permission],[id*=recovery]')||d.querySelector('input[type=password]')||d.querySelector(':scope > [data-export-ui]'))continue;
   const h=d.querySelector('h2,h3,header');if(!h)continue;
-  const b=document.createElement('button');b.type='button';b.className='mksk-export-launch';b.dataset.exportUi='true';b.textContent='PAYLAŞ / İNDİR';b.onclick=()=>openExport(d,(d.querySelector('h2,h3')?.textContent||'MKSK Rapor').trim().slice(0,70));
+  const b=document.createElement('button');b.type='button';b.className='mksk-export-launch';b.dataset.exportUi='true';b.dataset.reportShare='true';b.textContent='PAYLAŞ / İNDİR';b.onclick=()=>openExport(d,(d.querySelector('h2,h3')?.textContent||'MKSK Rapor').trim().slice(0,70));
   const header=d.querySelector(':scope > header');if(header)header.after(b);else d.prepend(b);
  }}
  const observer=new MutationObserver(records=>{if(records.some(r=>r.type==='attributes'&&r.target.tagName==='DIALOG'||r.type==='childList'&&Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.tagName==='DIALOG'||n.querySelector?.('dialog'))))&&!frame)frame=requestAnimationFrame(scan);});
