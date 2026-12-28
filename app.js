@@ -1,5 +1,5 @@
 import {installExportTools} from './report-export.js?v=20261227-stable-2';
-import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-stable-1';
+import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-suggestions-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
@@ -13,19 +13,19 @@ import {openOfficialLetters,installOfficialLetterDelivery} from './official-lett
 import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreakText} from './score-summary.js?v=20261130-result-series-1';
 import {openClubRules} from './club-rules.js?v=20261128-club-rules-1';
 import {installDialogScrollGuards} from './dialog-scroll.js?v=20261227-stable-1';
-import {initSelfPlayerCard} from './player-card.js?v=20261224-roster-window-2';
+import {initSelfPlayerCard} from './player-card.js?v=20261227-participation-1';
 import {openVisualCenter} from './visual-center.js?v=20261125-mobile-audit-1';
 import {openCenteredSection,installCenteredStyle,positiveLeaders} from './centered-flow.js?v=20261124-centered-content-2';
 import {openLiveMatch} from './live-match.js?v=20261227-stable-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261227-history-tab-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261227-system-updates-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
-import { initPlayerHub } from './player-hub.js?v=20261227-removed-label-1';
+import { initPlayerHub } from './player-hub.js?v=20261227-participation-1';
 import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261227-planning-2';
-import {initSeasonOverview} from './season-overview.js?v=20261227-stable-1';
+import {initSeasonOverview} from './season-overview.js?v=20261227-participation-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261227-keeper-center-1';
 
@@ -2326,6 +2326,14 @@ const refreshAdminNotifications = installPlayerNotifications({
     }
   }],
   destinations: {
+    system_update:['Yeniliği aç',item=>{
+      const key=String(item?.source_key||'').split(':')[1];
+      const modes=['smart','history','check','fair','opponent','alternative','handover'];
+      if(modes.includes(key)&&window.MKSK_CAN_PLANNING?.(key)){void window.MKSK_OPEN_CLUB_PLANNING(key);return;}
+      if(key==='share'&&staffCan('analytics')){openClubMonthlyReport();return;}
+      const d=document.createElement('dialog');d.className='mksk-release-info';d.style.cssText='width:min(420px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid #6793a6;border-radius:14px;background:#eef5fa;color:#173b60;padding:16px;box-sizing:border-box';
+      const h=document.createElement('h2');h.textContent=item?.title||'Sistem güncellemesi';const p=document.createElement('p');p.textContent=item?.detail||'';const b=document.createElement('button');b.type='button';b.textContent='Kapat ×';b.onclick=()=>d.close();d.append(h,p,b);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+    }],
     celebration:['Kutlamalarımı aç',()=>openCelebrationHistory({db:supabase})],
     monthly_archive:['Aylık arşivi aç',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()})],
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
