@@ -1,7 +1,7 @@
 import {specialAnalyses,bindSpecial} from './special-analyses.js?v=20261226-advanced-1';
 import {bindScouting} from './scouting-reports.js?v=20261224-scout-1';
 import {mountPlayerSelection} from './player-selection.js?v=20261224-compact-1';
-import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261226-special-1';
+import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261227-clear-reports-1';
 import {installReportSharing} from './report-sharing.js?v=20261226-footer-1';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
 const monthFmt=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -352,10 +352,13 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
       const available=new Set(blocks.map(node=>node.dataset.reportSection));
       if(section!=='all'&&!available.has(section))section=available.has('overview')?'overview':[...available][0];
       sections.hidden=available.size<=1;
-      sections.innerHTML='<label>Rapor bölümü<select data-section-select>'+Object.entries(sectionNames).filter(([key])=>key==='all'||available.has(key)).map(([key,label])=>'<option value="'+key+'" '+(key===section?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+      const groups=[['Başlangıç',['overview','all']],['Kaleciler',['keeper']],['Oyuncular',['players','performance','stability','contribution']],['Takım ve maçlar',['results','partners','comeback','opponents','chemistry','alternatives','dependency','goal_links','special']]];
+      const hints={overview:'Takımın seçilen dönemdeki genel durumu.',keeper:'Her kalecinin maçlarını, yediği golleri ve puanını ayrı aç.',players:'Oyuncuların kayıtlı istatistikleri.',performance:'Oyuncu bazında performans değerlendirmesi.',stability:'Son maç puanlarının ne kadar değiştiğini gösterir.',contribution:'Gol ve asist katkılarının dağılımı.',results:'Galibiyet, beraberlik ve mağlubiyet karşılaştırması.',partners:'Aynı maçlarda oynayan oyuncular.',comeback:'Aradan sonra sahaya dönen oyuncular.',all:'Mevcut tüm rapor bölümlerini açar.'};
+      sections.innerHTML='<label>Rapor bölümü<select data-section-select>'+groups.map(([label,keys])=>{const visible=keys.filter(key=>sectionNames[key]&&(key==='all'||available.has(key)));return visible.length?'<optgroup label="'+label+'">'+visible.map(key=>'<option value="'+key+'" '+(key===section?'selected':'')+'>'+sectionNames[key]+'</option>').join('')+'</optgroup>':'';}).join('')+'</select></label>'+(available.has('keeper')?'<button type="button" data-keeper-shortcut aria-pressed="'+(section==='keeper')+'">KALECİ RAPORLARI</button>':'')+'<p class="report-section-help">'+(hints[section]||'Seçilen rapor bölümünü gösterir.')+'</p>';
+      sections.querySelector('[data-keeper-shortcut]')?.addEventListener('click',()=>{section='keeper';apply();});
       function apply(){
         blocks.forEach(node=>{node.hidden=section!=='all'&&node.dataset.reportSection!==section;if(!node.hidden&&node.tagName==='DETAILS'&&!node.hasAttribute('data-group-player'))node.open=true;});
-        const picker=sections.querySelector('[data-section-select]');if(picker)picker.value=section;
+        const picker=sections.querySelector('[data-section-select]');if(picker)picker.value=section;const help=sections.querySelector('.report-section-help');if(help)help.textContent=hints[section]||'Seçilen rapor bölümünü gösterir.';const keeperButton=sections.querySelector('[data-keeper-shortcut]');if(keeperButton)keeperButton.setAttribute('aria-pressed',String(section==='keeper'));
         sharing.invalidate();
       }
       sections.onchange=event=>{if(!event.target.matches('[data-section-select]'))return;section=event.target.value;apply();};
