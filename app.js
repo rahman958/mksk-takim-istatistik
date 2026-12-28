@@ -1,4 +1,3 @@
-import {mountReportScreen} from './report-screen.js?v=20261228-screen-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
 import {syncReportShare} from './report-share-policy.js?v=20261228-permission-1';
 import {openSeasonFinalReport} from './season-final-report.js?v=20261228-share-permission-1';
@@ -32,7 +31,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261228-alerts-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openPuantaj} from './mksk-puantaj.js?v=20261228-screen-1';
+import {openPuantaj} from './mksk-puantaj.js?v=20261228-compact-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
@@ -690,8 +689,8 @@ var hubMoreOpen={};
 function openTaskAssignment(id=null){if(!staffCan('messages'))return;return openOfficialLetters({db:supabase,assignment:true,recipientPlayer:id,managerIds:Object.keys(accountRoles).filter(key=>accountRoles[key]==='admin')});}
 function openClubPuantaj(month=null,season=selectedSeason,archive=false){if(!staffCan('puantaj')){el('admin-message').textContent='Puantaj yetkin kapalı.';return;}return openPuantaj({db:supabase,season,month,archive});}
 function mountPuantajSummary(){
+ document.getElementById('mksk-report-screen')?.remove();
  if(!staffState||window.MKSK_PLAYER_PREVIEW||el('admin-view')?.classList.contains('hidden'))return;
- mountReportScreen({db:supabase,userId:staffState.user_id,openPuantaj:(m,s)=>openClubPuantaj(m,s,true),openGeneral:(m,s)=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess(),initialPeriod:{month:m,season:s}})});
  if(staffCan('puantaj')&&!window.__mkskPuantajDeepLink&&new URLSearchParams(location.search).get('bolum')==='puantaj'){window.__mkskPuantajDeepLink=true;setTimeout(()=>openClubPuantaj(),300);}
 }
 function hubQuickActions(){var nav=el('dashboard-nav'),bar=el('admin-quick-actions');if(!nav)return;if(!bar){bar=document.createElement('section');bar.id='admin-quick-actions';bar.className='hub-fast-actions';el('admin-menu-groups')?.before(bar);}var defs=[['player-center','roster','OYUNCU İŞLEMLERİ','Oyuncu seç ve düzenle'],['control-list','control_list','YÖNETİCİ KONTROL LİSTESİ','Görev ata ve takip et'],['task','messages','GÖREV VER','Yöneticiye tebliğ gönder'],['match','matches','MAÇ İŞLE','Oyuncu verilerini toplu gir'],['lineup','lineup','KADRO OLUŞTUR','Maç kadrosunu hazırla'],['puantaj','puantaj','MKSK PUANTAJ','Katılım çizelgesi ve aylık rapor']].filter(d=>d[0]==='control-list'||staffCan(d[1]));void syncControlBanner(supabase,!!staffState);bar.hidden=!defs.length;mountPuantajSummary();var sig=JSON.stringify(defs);if(bar.dataset.renderSignature===sig)return;bar.dataset.renderSignature=sig;bar.innerHTML='<p>HIZLI İŞLEMLER</p><div>'+defs.map(d=>'<button type="button" data-fast-action="'+d[0]+'"><strong>'+d[2]+'</strong><small>'+d[3]+'</small></button>').join('')+'</div>';bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{var kind=b.dataset.fastAction;if(kind==='puantaj'){openClubPuantaj();return;}if(kind==='control-list'){openControlList(supabase,'assign');return;}if(kind==='player-center'){void playerHubInstance?.openDirectory('active',null,true);return;}if(kind==='task'){void openTaskAssignment();return;}if(!staffCan(kind==='match'?'matches':'lineup'))return;var target=Array.from(nav.querySelectorAll('button')).find(n=>!n.hidden&&(kind==='match'?(n.dataset.clubTool==='match'||/^MAÇI TOPLU İŞLE/.test(n.textContent.trim().toLocaleUpperCase('tr-TR'))):(n.dataset.page==='lineups'||/^KADRO OLUŞTUR/.test(n.textContent.trim().toLocaleUpperCase('tr-TR')))));if(!target){el('admin-message').textContent='Bu bölüm henüz yüklenmedi. Sayfayı yenileyip tekrar dene.';return;}hubAdminGroup='match';hubMakeBar(true);target.click();});}
