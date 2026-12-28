@@ -1649,6 +1649,7 @@ var openClubEmail;
   const planRows=planningModes.filter(([id])=>canPlan(id));
   if(planRows.length){const planning=section(box,'MAÇ VE KULÜP PLANLAMA','clipboard-list');for(const [id,label] of planRows)addMenuButton(planning,label.toLocaleUpperCase('tr-TR'),'AÇ VE İNCELE','clipboard-list',()=>window.MKSK_OPEN_CLUB_PLANNING(id));}
   const reports=section(box,'RAPORLAR VE ANALİZLER','chart-column');
+  if(staffCan('history'))addMenuButton(reports,'REKOR YÖNETİMİ','REKOR EKLE, DÜZENLE VE ÖNERİLERİ İNCELE','trophy',()=>window.MKSK_OPEN_CLUB_PLANNING('history'));
   if(staffCan('analytics'))addMenuButton(reports,'GENEL RAPOR','TAKIM VE OYUNCU ANALİZLERİ','chart-column',()=>openClubMonthlyReport());
   if(supabase)void supabase.rpc('club_monthly_archive_access').then(({data,error})=>{
     if(!error&&data?.allowed&&reports.isConnected){
