@@ -28,7 +28,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261228-share-permission-1';
 import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
-import { matchCards } from './match-cards.js?v=20261227-planning-2';
+import { matchCards } from './match-cards.js?v=20261228-alerts-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
@@ -2845,8 +2845,9 @@ function smartAlertContext(){
  return {db:supabase,season:()=>selectedSeason,can:staffCan,owner:()=>!!staffState?.owner,
  active:()=>!!staffState&&!window.MKSK_PLAYER_PREVIEW&&el('admin-view')?.classList.contains('hidden')===false,
  openRoute:async(route,row)=>{
-  if(route==='matches'&&staffCan('matches')){await matchCards.open('saved');return;}
-  if(route==='history'&&(staffCan('matches')||staffCan('statistics'))){await openPlayerMatchHistory(supabase,selectedSeason);return;}
+  if(route==='matches'&&staffCan('matches')){await matchCards.openRecord(row);return;}
+  if(route==='history'&&staffCan('matches')){await matchCards.openRecord(row);return;}
+  if(route==='history'&&staffCan('statistics')){await openPlayerMatchHistory(supabase,selectedSeason);return;}
   if(route==='penalties'&&staffCan('penalties')){simpleActivate(simplePick('penalties'));return;}
   if(route==='task'){await openOverdueTask(supabase,row.id,()=>void openStaffPanel());return;}
   throw Error('Bu bölüme erişim yetkin yok.');
