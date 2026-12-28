@@ -17,7 +17,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261130-live-summary-2';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261227-stable-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20261227-history-tab-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261227-removed-label-1';
@@ -2304,6 +2304,8 @@ const refreshAdminNotifications = installPlayerNotifications({
   active: () => !window.MKSK_PLAYER_PREVIEW && el('admin-view')?.classList.contains('hidden') === false,
   tableName: 'club_admin_notifications',
   scope: 'admin',
+  canHistory:()=>staffCan('history'),
+  openHistory:()=>window.clubToolOpen?.('history'),
   extraSources: [{
     tableName:'club_player_notifications',label:'Oyuncu Profilim',
     destinations:{
