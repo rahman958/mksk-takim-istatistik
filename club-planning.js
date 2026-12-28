@@ -136,7 +136,7 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
     };main.querySelector('[data-lineup]').onchange=draw;draw();return;
    }
    if(mode==='fair'){
-    const {renderFairBoard}=await import('./fair-board.js?v=20261227-stable-1');
+    const {renderFairBoard}=await import('./fair-board.js?v=20261227-suggestions-1');
     if(ticket!==token||!d.open)return;
     await renderFairBoard({main,cache,season,esc,role,date,readNote,writeNote,say,playerName});return;
    }
