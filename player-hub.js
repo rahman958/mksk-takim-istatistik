@@ -1,4 +1,4 @@
-import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-all-1';
+import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
 import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
