@@ -1,7 +1,7 @@
 import {specialAnalyses,bindSpecial} from './special-analyses.js?v=20261226-advanced-1';
 import {bindScouting} from './scouting-reports.js?v=20261224-scout-1';
 import {mountPlayerSelection} from './player-selection.js?v=20261224-compact-1';
-import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261227-clear-reports-1';
+import {personalAnalytics,managementAnalytics,installAnalyticsStyles,teamTotals,playerGames} from './report-analytics.js?v=20261227-keeper-center-1';
 import {installReportSharing} from './report-sharing.js?v=20261226-footer-1';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
 const monthFmt=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'});
