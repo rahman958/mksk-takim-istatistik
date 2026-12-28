@@ -1,3 +1,4 @@
+import {openStatisticsShare,shareButton} from './statistics-share.js?v=20261228-share-all-1';
 import {performanceCards} from './performance-cards.js?v=20261224-performance-1';
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n=v=>v==null||v===''||typeof v==='boolean'||!Number.isFinite(Number(v))?null:Number(v);
@@ -51,6 +52,7 @@ export async function openMonthlyArchive(db,{openAuthorization=null}={}){
   main.hidden=false;const a=main.querySelector('[data-a]'),b=main.querySelector('[data-b]'),out=main.querySelector('[data-output]'),picker=main.querySelector('[data-picker]');
   list.forEach((r,i)=>{a.add(new Option(label(r.month)+' · '+r.season,String(i)));b.add(new Option(label(r.month)+' · '+r.season,String(i)));});a.value=String(Math.min(1,list.length-1));b.value='0';
   let view='team',compare=false,selected=new Set(),players=[],revision=0,cache=new Map();
+  let currentShare='';const share=shareButton('AYLIK ARŞİV',()=>currentShare);out.before(share);share.hidden=true;
   const compareButton=main.querySelector('[data-compare]'),former=picker.querySelector('[data-former]');
   const fetchData=async i=>{const r=list[Number(i)],k=key(r);if(!cache.has(k))cache.set(k,await rpc('club_monthly_archive_get',{p_season:r.season,p_month:r.month}));return cache.get(k);};
   function drawPicker(){const box=picker.querySelector('.ma-choices'),top=box.scrollTop,query=picker.querySelector('input').value.toLocaleLowerCase('tr-TR');box.replaceChildren();for(const p of players){if(!p.full_name.toLocaleLowerCase('tr-TR').includes(query))continue;const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=selected.has(p.id);c.onchange=()=>{c.checked?selected.add(p.id):selected.delete(p.id);void render();};l.append(c,document.createTextNode(p.full_name+(p.former?' · Eski kadro':'')));box.append(l);}box.scrollTop=top;}
@@ -66,20 +68,27 @@ export async function openMonthlyArchive(db,{openAuthorization=null}={}){
     players=[...map.values()].sort((x,y)=>Number(!!x.former)-Number(!!y.former)||x.full_name.localeCompare(y.full_name,'tr'));
     const metricTable=(metrics,x,y)=>compare?table(metrics,x,y,la,lb):singleTable(metrics,y,lb);
     picker.hidden=view!=='players';drawPicker();main.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.view===view)));
+    const metricText=(metrics,x,y)=>metrics.map(([label,k])=>label+': '+(compare?f(x[k])+' → ':'')+f(y[k])).join(' · ');
+    const heading='MECİDİYE KARAHİSAR SPOR KULÜBÜ\nAYLIK ARŞİV · '+(compare?la+' / ':'')+lb;
     if(view==='team'){
-     const ta=team(ga),tb=team(gb);
+     const ta=team(ga),tb=team(gb);currentShare=heading+'\nTAKIM RAPORU\n'+metricText(teamMetrics,ta,tb);
      out.innerHTML='<section class="ma-card"><h3>'+(compare?'TAKIM KARŞILAŞTIRMASI':'TAKIM RAPORU')+'</h3>'+metricTable(teamMetrics,ta,tb)+'<p>Skor kaydı olan maçlar sonuç oranına dahil edilir.</p></section>'+
      '<details><summary>'+esc(lb)+' · Takım maçları</summary>'+(gb.length?gb.map(g=>'<p>'+esc(String(g.match_date).split('-').reverse().join('.'))+' · '+esc(g.opponent)+' · '+(score(g)?f(g.our_score)+'–'+f(g.opponent_score):'Skor eksik')+'</p>').join(''):'<p>Maç kaydı yok.</p>')+'</details>';
     }else{
      const rows=players.map(p=>({p,x:player(ga,p.id),y:player(gb,p.id)})).filter(r=>!selected.size||selected.has(r.p.id));
+     currentShare=heading+'\nOYUNCU RAPORLARI\n'+rows.map(({p,x,y})=>p.full_name+'\n'+metricText(playerMetrics,x,y)).join('\n\n');
      out.innerHTML='<p>'+rows.length+' oyuncu gösteriliyor · Güncel kadro '+roster.length+' kişi · Seçili dönemlerde '+playedIds.size+' farklı oyuncunun maç kaydı var.</p><p>Ayrıntı için isme dokun.</p>'+rows.map(({p,x,y})=>'<details data-archive-player="'+esc(p.id)+'"><summary>'+esc(p.full_name)+' · '+y.matches+' maç</summary>'+metricTable(playerMetrics,x,y)+'<p>'+esc(note(x,y))+'</p><p>Puanlı maç '+x.rated+' → '+y.rated+'</p></details>').join('');
     }
-    if(view==='players')out.querySelectorAll('[data-archive-player]').forEach(node=>node.addEventListener('toggle',()=>{
+    share.hidden=false;
+    if(view==='players')out.querySelectorAll('[data-archive-player]').forEach(node=>{
+     const id=node.dataset.archivePlayer,p=players.find(x=>x.id===id),x=player(ga,id),y=player(gb,id);
+     node.append(shareButton('OYUNCU AYLIK RAPORU',()=>heading+'\n'+p.full_name+'\n'+metricText(playerMetrics,x,y)));
+     node.addEventListener('toggle',()=>{
      if(!node.open)return;out.querySelectorAll('[data-archive-player][open]').forEach(other=>{if(other!==node)other.open=false;});if(node.dataset.loaded)return;node.dataset.loaded='1';
      const id=node.dataset.archivePlayer,p=players.find(x=>x.id===id);
      const rows=gs=>gs.flatMap(g=>entries(g).filter(x=>x.player_id===id).map(x=>({...g,...x,status:'OYNADI'})));
      node.insertAdjacentHTML('beforeend',performanceCards(rows(gb),[],p,null));
-    }));
+    });});
     status.textContent='Arşiv kayıtları gösteriliyor. Eksik değerler — olarak görünür.';
    }catch(error){status.textContent=error.message||'Arşiv yüklenemedi.';}
   }
