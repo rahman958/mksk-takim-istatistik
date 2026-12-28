@@ -22,9 +22,10 @@ function blocks(root){
 export function installReportSharing(host,{content,title,subtitle,status}){
  const toolbar=document.createElement('details');toolbar.className='ra-share-tools';toolbar.dataset.shareControls='';
  toolbar.innerHTML='<summary>PAYLAŞ / İNDİR</summary><div class="ra-export-options"><button type="button" data-export="whatsapp">WHATSAPP</button><button type="button" data-export="share">PAYLAŞ</button><button type="button" data-export="image">GÖRSELİ İNDİR</button><button type="button" data-export="print">PDF / YAZDIR</button></div>';
+ toolbar.dataset.reportShare='true';
  const preview=document.createElement('div');preview.className='ra-export-pages';preview.hidden=true;
  content.before(toolbar);content.after(preview);
- const footer=document.createElement('section');footer.className='ra-share-footer';footer.dataset.shareControls='';
+ const footer=document.createElement('section');footer.className='ra-share-footer';footer.dataset.reportShare='true';footer.dataset.shareControls='';
  const logoUrl=new URL('./güncel logo.jfif',import.meta.url).href;
  footer.style.cssText='margin:18px 0 8px;padding:12px;border:1px solid #9bb8c9;border-radius:12px;background:#e9f2f7;color:#173957';
  footer.innerHTML='<div style="display:flex;align-items:center;gap:9px;margin-bottom:9px"><img alt="MKSK kulüp logosu" style="width:36px;height:36px;object-fit:contain;border-radius:50%"><strong style="font-size:14px">RAPORU PAYLAŞ</strong></div><div class="ra-export-options"><button type="button" data-footer="whatsapp">WHATSAPP</button><button type="button" data-footer="share">PAYLAŞ</button><button type="button" data-footer="image">GÖRSELİ İNDİR</button><button type="button" data-footer="print">PDF / YAZDIR</button></div>';
@@ -61,7 +62,7 @@ export function installReportSharing(host,{content,title,subtitle,status}){
   }
   await finish();return pages;
  }
- async function exportReport(share){
+ async function exportReport(share){if(window.MKSK_REPORT_SHARE_ALLOWED?.()!==true)return;
   const buttons=[...toolbar.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);status.textContent='Rapor görselleri hazırlanıyor…';clear();const ticket=generation;
   try{
    const files=await images();
@@ -75,7 +76,7 @@ export function installReportSharing(host,{content,title,subtitle,status}){
  }
 
  // WhatsApp receives only the report currently selected in the viewer.
- function whatsappReport(){
+ function whatsappReport(){if(window.MKSK_REPORT_SHARE_ALLOWED?.()!==true)return;
   const items=blocks(content).filter(b=>b.text).map(b=>b.text);
   if(!items.length){status.textContent='Paylaşılacak rapor bulunamadı.';return;}
   const raw='MECİDİYE KARAHİSAR SPOR KULÜBÜ · MKSK 2008\n'+title()+'\n'+subtitle()+'\n\n'+items.join('\n');
