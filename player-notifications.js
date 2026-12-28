@@ -177,7 +177,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
     if (!results || !dialog.open) return;
     const items=results.flatMap(result=>(result.data||[]).map(item=>({...item,source:result.source})));
     items.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||String(b.id).localeCompare(String(a.id)));
-    status.textContent=results.some(result=>result.error)?'Bazı bildirimler yüklenemedi.':items.length?'':unreadOnly.checked?'Okunmamış bildirimin yok.':'Henüz bildirimin yok.';
+    const statusText=results.some(result=>result.error)?'Bazı bildirimler yüklenemedi.':items.length?'':unreadOnly.checked?'Okunmamış bildirimin yok.':'Henüz bildirimin yok.';if(status.textContent!==statusText)status.textContent=statusText;
     const signature=JSON.stringify([items,limit,unreadOnly.checked,sourcePicker.value]);
     if(list.dataset.renderSignature===signature)return;
     list.dataset.renderSignature=signature;list.replaceChildren();
