@@ -1,15 +1,16 @@
+import {mountReportScreen} from './report-screen.js?v=20261228-screen-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
 import {syncReportShare} from './report-share-policy.js?v=20261228-permission-1';
 import {openSeasonFinalReport} from './season-final-report.js?v=20261228-share-permission-1';
 import {mountMenuLayouts} from './menu-layout.js?v=20261228-stable-1';
 import {installExportTools} from './report-export.js?v=20261228-share-permission-1';
 import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-records-1';
-import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
+import {openDataControl} from './data-control.js?v=20261228-scope-1';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261228-share-permission-1';
 import {installCelebrationDisplay,openCelebrationComposer,openCelebrationHistory} from './celebrations.js?v=20261225-celebration-dates-2';
 import {mountApplicationLink} from './app-link.js?v=20261225-linked-1';
 import {openControlList,syncControlBanner,openOverdueTask} from './manager-control-list.js?v=20261228-task-open-1';
-import {openMonthlyArchive} from './monthly-archive.js?v=20261228-share-permission-1';
+import {openMonthlyArchive} from './monthly-archive.js?v=20261228-screen-1';
 import {openPurgeBin} from './purge-center.js?v=20261224-bulk-purge-1';
 import { initDefenseCenter } from './defense-center.js?v=20261228-stable-1';
 import './player-picker.js?v=20261130-selection-1';
@@ -31,7 +32,7 @@ import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
 import { matchCards } from './match-cards.js?v=20261228-alerts-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
-import {openPuantaj} from './mksk-puantaj.js?v=20261228-puantaj-1';
+import {openPuantaj} from './mksk-puantaj.js?v=20261228-screen-1';
 import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
@@ -687,19 +688,11 @@ var hubFinalCss=document.createElement('style');hubFinalCss.textContent='body:ha
 // Consistent contrast and compact secondary menus.
 var hubMoreOpen={};
 function openTaskAssignment(id=null){if(!staffCan('messages'))return;return openOfficialLetters({db:supabase,assignment:true,recipientPlayer:id,managerIds:Object.keys(accountRoles).filter(key=>accountRoles[key]==='admin')});}
-function openClubPuantaj(month=null){if(!staffCan('puantaj')){el('admin-message').textContent='Puantaj yetkin kapalı.';return;}return openPuantaj({db:supabase,season:selectedSeason,month});}
+function openClubPuantaj(month=null,season=selectedSeason,archive=false){if(!staffCan('puantaj')){el('admin-message').textContent='Puantaj yetkin kapalı.';return;}return openPuantaj({db:supabase,season,month,archive});}
 function mountPuantajSummary(){
- var bar=el('admin-quick-actions'),old=el('mksk-puantaj-summary');if(!staffCan('puantaj')){old?.remove();return;}if(!bar||old)return;
- var box=document.createElement('section');box.id='mksk-puantaj-summary';box.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:8px 0 14px;border:1px solid #8db0bd;border-radius:12px;background:#e1eff1;color:#173b56';
- var info=document.createElement('div'),label=document.createElement('strong'),stats=document.createElement('small');label.textContent='Aylık MKSK Puantaj';label.style.fontSize='13px';stats.style.cssText='display:block;font-size:12px;margin-top:3px';info.append(label,stats);
- var b=document.createElement('button');b.type='button';b.textContent='Raporu aç';b.style.cssText='font:inherit;font-size:12px;font-weight:700;background:#176e78;color:white;border:0;border-radius:8px;padding:8px 12px';b.onclick=()=>openClubPuantaj(box.dataset.month||null);box.append(info,b);bar.after(box);
- var refreshSummary=async()=>{if(!box.isConnected||document.visibilityState!=='visible')return;try{
-  var r=await supabase.rpc('club_puantaj',{p_action:'archives',p_data:{season:selectedSeason}});if(r.error||!r.data?.length)return;
-  var month=r.data[0].month;box.dataset.month=month;label.textContent='Son aylık puantaj · '+new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'T12:00:00Z'));
-  var q=await supabase.rpc('club_puantaj',{p_action:'archive',p_data:{season:selectedSeason,month}});if(q.error||!q.data)return;
-  var people=q.data.players||[],played=people.reduce((n,p)=>n+(p.counts.played||0),0),unknown=people.reduce((n,p)=>n+(p.counts.unknown||0),0);
-  stats.textContent=(q.data.matches||[]).length+' maç · '+played+' katılım · '+unknown+' eksik bilgi'+(r.data[0].dirty?' · Güncelleme bekliyor':'');
- }catch{}};void refreshSummary();var timer=setInterval(()=>{if(!box.isConnected){clearInterval(timer);return;}void refreshSummary();},900000);
+ if(!staffState||window.MKSK_PLAYER_PREVIEW||el('admin-view')?.classList.contains('hidden'))return;
+ mountReportScreen({db:supabase,userId:staffState.user_id,openPuantaj:(m,s)=>openClubPuantaj(m,s,true),openGeneral:(m,s)=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess(),initialPeriod:{month:m,season:s}})});
+ if(staffCan('puantaj')&&!window.__mkskPuantajDeepLink&&new URLSearchParams(location.search).get('bolum')==='puantaj'){window.__mkskPuantajDeepLink=true;setTimeout(()=>openClubPuantaj(),300);}
 }
 function hubQuickActions(){var nav=el('dashboard-nav'),bar=el('admin-quick-actions');if(!nav)return;if(!bar){bar=document.createElement('section');bar.id='admin-quick-actions';bar.className='hub-fast-actions';el('admin-menu-groups')?.before(bar);}var defs=[['player-center','roster','OYUNCU İŞLEMLERİ','Oyuncu seç ve düzenle'],['control-list','control_list','YÖNETİCİ KONTROL LİSTESİ','Görev ata ve takip et'],['task','messages','GÖREV VER','Yöneticiye tebliğ gönder'],['match','matches','MAÇ İŞLE','Oyuncu verilerini toplu gir'],['lineup','lineup','KADRO OLUŞTUR','Maç kadrosunu hazırla'],['puantaj','puantaj','MKSK PUANTAJ','Katılım çizelgesi ve aylık rapor']].filter(d=>d[0]==='control-list'||staffCan(d[1]));void syncControlBanner(supabase,!!staffState);bar.hidden=!defs.length;mountPuantajSummary();var sig=JSON.stringify(defs);if(bar.dataset.renderSignature===sig)return;bar.dataset.renderSignature=sig;bar.innerHTML='<p>HIZLI İŞLEMLER</p><div>'+defs.map(d=>'<button type="button" data-fast-action="'+d[0]+'"><strong>'+d[2]+'</strong><small>'+d[3]+'</small></button>').join('')+'</div>';bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{var kind=b.dataset.fastAction;if(kind==='puantaj'){openClubPuantaj();return;}if(kind==='control-list'){openControlList(supabase,'assign');return;}if(kind==='player-center'){void playerHubInstance?.openDirectory('active',null,true);return;}if(kind==='task'){void openTaskAssignment();return;}if(!staffCan(kind==='match'?'matches':'lineup'))return;var target=Array.from(nav.querySelectorAll('button')).find(n=>!n.hidden&&(kind==='match'?(n.dataset.clubTool==='match'||/^MAÇI TOPLU İŞLE/.test(n.textContent.trim().toLocaleUpperCase('tr-TR'))):(n.dataset.page==='lineups'||/^KADRO OLUŞTUR/.test(n.textContent.trim().toLocaleUpperCase('tr-TR')))));if(!target){el('admin-message').textContent='Bu bölüm henüz yüklenmedi. Sayfayı yenileyip tekrar dene.';return;}hubAdminGroup='match';hubMakeBar(true);target.click();});}
 var hubCompactFilterBase=hubFilter;hubFilter=function(admin){hubCompactFilterBase(admin);if(!admin)return;var nav=el('dashboard-nav');if(!nav)return;var group=hubAdminGroup,core={players:['roster','statistics','penalties','player_info'],manage:['staff','messages','visits'],archive:['team_history','season_awards','season_archive','settings']},basic=core[group],extra=[];nav.querySelectorAll('button').forEach(n=>{var advanced=!!basic&&!n.hidden&&hubAdminKey(n)===group&&!basic.includes(n.dataset.page||'')&&!n.classList.contains('active');if(advanced)extra.push(n);n.classList.toggle('hub-extra-hidden',advanced&&!hubMoreOpen[group]);});var more=el('admin-menu-more');if(!more){more=document.createElement('button');more.id='admin-menu-more';more.type='button';more.className='hub-more-toggle';nav.after(more);}more.hidden=!extra.length;more.setAttribute('aria-expanded',String(!!hubMoreOpen[group]));more.textContent=hubMoreOpen[group]?'DİĞER İŞLEMLERİ GİZLE':'DİĞER İŞLEMLER · '+extra.length;more.onclick=()=>{hubMoreOpen[group]=!hubMoreOpen[group];hubFilter(true);};hubQuickActions();};
@@ -2906,3 +2899,9 @@ async function canDismissManager(id){
  if(!staffCan('manager_dismiss')||!staffCan('roster')||accountRoles[id]!=='admin'||!staffState?.user_id)return false;
  try{const r=await supabase.from('profiles').select('player_id').eq('id',staffState.user_id).maybeSingle();return !r.error&&!!r.data&&r.data.player_id!==id;}catch{return false;}
 }
+
+/* Monthly reports stay on the administrator home screen until acknowledged. */
+var reportHomeShowBase=show;
+show=function(id){var result=reportHomeShowBase(id);if(id==='admin-view')mountPuantajSummary();return result;};
+var reportHomeApplyBase=staffApply;
+staffApply=function(){var result=reportHomeApplyBase();mountPuantajSummary();return result;};
