@@ -1,4 +1,4 @@
-import {mountQuickOrder} from './quick-order.js?v=20261227-shared-1';
+import {mountMenuLayouts} from './menu-layout.js?v=20261227-sections-1';
 import {installExportTools} from './report-export.js?v=20261227-stable-2';
 import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-records-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
@@ -1646,7 +1646,7 @@ var openClubEmail;
       if(domain==='rekorlar'||domain==='raporlar'){openClubMonthlyReport();return;}
     }
   }));
-  mountQuickOrder({section:quick,db:supabase,owner:!!staffState?.owner});
+
   const canPlan=mode=>{const row=planningModes.find(x=>x[0]===mode);return !!row&&(staffCan(row[2])||(mode==='changes'&&staffCan('lineup'))||(mode==='check'&&staffCan('matches'))||(mode==='fair'&&(staffCan('lineup')||staffCan('analytics'))));};
   const planRows=planningModes.filter(([id])=>canPlan(id));
   if(planRows.length){const planning=section(box,'MAÇ VE KULÜP PLANLAMA','clipboard-list');for(const [id,label] of planRows)addMenuButton(planning,label.toLocaleUpperCase('tr-TR'),'AÇ VE İNCELE','clipboard-list',()=>window.MKSK_OPEN_CLUB_PLANNING(id));}
@@ -1681,6 +1681,7 @@ var openClubEmail;
   if(staffCan('purge_records'))addMenuButton(manage,'KALICI SİLME MERKEZİ','SİLİNMİŞ VE İPTAL EDİLMİŞ KAYITLAR','trash-2',()=>openPurgeBin(supabase));
   const all=section(box,'DİĞER BÖLÜMLER','layout-grid');
   addMenuButton(all,'TÜM BÖLÜMLER','GEÇMİŞ, YEDEK VE DİĞER İŞLEMLER','menu',function(){simpleCatalog(true,this);});
+  mountMenuLayouts({host:box,db:supabase,owner:!!staffState?.owner});
   window.lucide?.createIcons({attrs:{width:22,height:22}});
  };
  var sectionedPlayerBase=simplePlayerShell;
