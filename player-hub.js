@@ -149,6 +149,23 @@ export function initPlayerHub(api){
    const note=document.createElement('p');note.className='hub-context-note';note.textContent='Bütün işlemler '+p.full_name+' için açılır. Alt pencereden dönünce bu dosya açık kalır.';actions.before(note);
    const danger=document.createElement('section');danger.className='hub-danger';danger.innerHTML='<h3>Takımdan çıkarma</h3><p>Oyuncu aktif listeden kaldırılır; geçmiş kayıtları korunur.</p><button type="button">TAKIMDAN ÇIKAR</button><p role="status"></p>';danger.hidden=!allowed('roster');box.append(danger);
    danger.querySelector('button').onclick=async event=>{if(!confirm(p.full_name+' takımdan çıkarılsın mı? Aktif listelerde görünmez. Silinen Oyuncular bölümünden geri alınabilir.'))return;const b=event.currentTarget;b.disabled=true;try{if(!allowed('roster'))throw Error('Oyuncu yönetimi yetkin kapalı.');const q=await db.rpc('club_archive_player',{target_player:id,restore_player:false});if(q.error)throw q.error;await api.changed?.();d.close();document.dispatchEvent(new Event('mksk-player-directory-refresh'));}catch(error){danger.querySelector('[role=status]').textContent='Çıkarılamadı: '+error.message;b.disabled=false;}};
+   if(api.owner()&&api.canDismiss?.(id)){
+    const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='GÖREVDEN AL';dismiss.className='hub-manager-dismiss';
+    dismiss.style.cssText='margin:6px 0 6px 8px;background:#943b50;color:white;-webkit-text-fill-color:white;border:1px solid #943b50;min-height:44px;border-radius:9px;padding:8px 12px;font-weight:700';
+    const status=danger.querySelector('[role=status]');
+    danger.querySelector('button').after(dismiss);
+    dismiss.onclick=async()=>{
+     if(!api.owner()||!api.canDismiss?.(id))return;
+     if(!confirm(p.full_name+' görevden alınsın mı? Yönetici işlem yetkileri kapanır. Oyuncu takımda kalır.'))return;
+     dismiss.disabled=true;
+     try{
+      const q=await db.rpc('club_dismiss_manager',{p_player:id});if(q.error)throw q.error;
+      dismiss.remove();status.textContent='Görevden alındı. Yönetici yetkileri kapatıldı; oyuncu takımda kaldı.';
+      document.dispatchEvent(new Event('mksk-player-directory-refresh'));
+      try{await api.changed?.();}catch{/* The dismissal was already saved. */}
+     }catch(error){status.textContent='Görevden alınamadı: '+(error.message||'Yeniden dene.');dismiss.disabled=false;}
+    };
+   }
    installDossierActions(d,p.full_name);
    const overview=box.querySelector('.hub-season-overview');
    const detail=box.querySelector('.hub-season-detail');
