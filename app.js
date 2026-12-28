@@ -1,4 +1,4 @@
-import {installExportTools} from './report-export.js?v=20261227-stable-1';
+import {installExportTools} from './report-export.js?v=20261227-stable-2';
 import {openClubPlanning,planningModes} from './club-planning.js?v=20261227-stable-1';
 import {openDataControl} from './data-control.js?v=20261227-auto-control-3';
 import {openPlayerMatchHistory} from './player-match-history.js?v=20261227-award-1';
