@@ -3,7 +3,7 @@ const norm=v=>String(v??'').trim().toLocaleUpperCase('tr-TR').normalize('NFD').r
 const num=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v);
 const date=v=>v?String(v).slice(0,10).split('-').reverse().join('.'):'—';
 export const planningModes=[
- ['smart','Akıllı Kadro Önerisi','lineup'],['changes','Oyuncu Değişiklik Planı','live_match'],
+ ['smart','Akıllı Kadro Önerisi','lineup'],
  ['history','Kulüp Tarihi','history'],['check','Maç Öncesi Kontrol','lineup'],
  ['fair','Kadro Adalet Takibi','matches'],['opponent','Rakip Dosyası','tactics'],
  ['alternative','Alternatif Kadro','lineup'],['handover','Yönetici Devir Dosyası','messages']
@@ -24,7 +24,7 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
  const allowed=m=>{const row=planningModes.find(x=>x[0]===m);return !!row&&(can(row[2])||(m==='changes'&&can('lineup'))||(m==='check'&&can('matches'))||(m==='fair'&&(can('lineup')||can('analytics'))));};
  if(!allowed(mode)||!db)return;
  styles();const d=document.createElement('dialog');d.className='club-plan';
- d.innerHTML='<header><h2>MAÇ VE KULÜP PLANLAMA</h2><button type="button" data-close>Kapat ×</button></header><nav class="cp-tabs"></nav><p class="cp-status" role="status"></p><main></main>';
+ d.innerHTML='<header><h2>'+esc(planningModes.find(x=>x[0]===mode)?.[1]||'Planlama')+'</h2><button type="button" data-close>Kapat ×</button></header><p class="cp-status" role="status"></p><main></main>';
  document.body.append(d);d.showModal();d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();
  const nav=d.querySelector('nav'),main=d.querySelector('main'),status=d.querySelector('.cp-status');
  let token=0,cache=null,activeMode=mode,planRow=null,ctx=context;
@@ -37,20 +37,21 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
  const select=(id,opts)=>'<select data-'+id+'>'+opts+'</select>';
  const option=(v,t)=>'<option value="'+esc(v)+'">'+esc(t)+'</option>';
  const snapshot=()=>ctx?.lineup||window.MKSK_CURRENT_LINEUP?.()||cache?.lineups?.[0]||null;
- const playerName=id=>name(cache?.players||[],id);
+ const playerName=id=>name(cache?.allNames||cache?.players||[],id);
  const keyFor=(date,opp)=>String(date||'')+' · '+norm(opp);
- function tabs(){nav.replaceChildren();for(const [id,label] of planningModes){if(!allowed(id))continue;const b=button(label,()=>{activeMode=id;planRow=null;ctx=null;void render();});b.setAttribute('aria-pressed',String(id===activeMode));if(id===activeMode)b.style.background='#11736f';nav.append(b);}}
+ function tabs(){}
  async function getData(){
   if(cache)return cache;
   const requests=[
    db.from('players').select('id,full_name,jersey_number,position,status,joined_at,join_year,team_left_on,access_disabled').is('archived_at',null).is('team_left_on',null).order('full_name'),
    db.from('club_match_entries').select('id,match_date,opponent,our_score,opponent_score,player_entries,count_team_match').eq('season',season).is('cancelled_at',null).order('match_date'),
    db.from('match_lineups').select('*').eq('season',season).order('updated_at',{ascending:false}).limit(100),
-   db.from('player_penalties').select('player_id,total_matches,served_matches,cancelled').eq('season',season)
+   db.from('player_penalties').select('player_id,total_matches,served_matches,cancelled').eq('season',season),
+   db.from('players').select('id,full_name').order('full_name')
   ];
   const results=await Promise.all(requests.map(x=>Promise.resolve(x).catch(e=>({error:e}))));
   if(results[0].error&&['smart','alternative','check','fair','changes'].includes(activeMode))throw Error('Oyuncu listesi için erişim yok veya bağlantı kurulamadı.');
-  return cache={players:results[0].data||[],matches:results[1].data||[],lineups:results[2].data||[],penalties:results[3].data||[],matchError:!!results[1].error,lineupError:!!results[2].error,penaltyError:!!results[3].error};
+  return cache={players:results[0].data||[],matches:results[1].data||[],lineups:results[2].data||[],penalties:results[3].data||[],allNames:results[4].data||[],matchError:!!results[1].error,lineupError:!!results[2].error,penaltyError:!!results[3].error};
  }
  function appearances(id){return (cache?.matches||[]).filter(g=>Array.isArray(g.player_entries)&&g.player_entries.some(e=>e.player_id===id));}
  function eligible(p){
@@ -128,32 +129,16 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
      if(!(x.positions||[]).some(s=>role(s.role)==='GK'&&s.player_id))issues.push('Kaleci seçilmedi');
      ids.filter(id=>!cache.players.some(p=>p.id===id&&eligible(p))).forEach(id=>issues.push(playerName(id)+' uygunluk kontrolü gerekli'));
      out.innerHTML=rows([['Rakip',x.opponent||'—'],['Tarih',date(x.match_date)],['Saat',x.match_time||'—'],['Saha',x.venue||'—'],['Seçili ilk kadro',ids.length]])+
-      (issues.length?'<div class="cp-warning">'+issues.map(esc).join('<br>')+'</div>':'<p>Kadro alanlarında eksik görünmüyor.</p>')+'<p>Oyuncu onayı ve saha rezervasyonu ayrıca kontrol edilmeli.</p>';
+      (issues.length?'<div class="cp-warning">'+issues.map(esc).join('<br>')+'</div>':'<p>Kadro alanlarında eksik görünmüyor.</p>')+
+      '<h4>İLK KADRO</h4>'+((x.positions||[]).length?rows(x.positions.map((slot,i)=>[(i+1)+' · '+(slot.role||'Mevki'),slot.player_id?playerName(slot.player_id):'Boş'])):'<p>Kadro yok.</p>')+
+      '<h4>YEDEKLER</h4>'+((x.bench||[]).length?rows(x.bench.map((id,i)=>[(i+1)+'. yedek',playerName(id)])):'<p>Yedek seçilmedi.</p>')+
+      '<p>Oyuncu onayı ve saha rezervasyonu ayrıca kontrol edilmeli.</p>';
     };main.querySelector('[data-lineup]').onchange=draw;draw();return;
    }
    if(mode==='fair'){
-    const sorted=cache.players.map(p=>{let games=appearances(p.id),since=p.joined_at?String(p.joined_at).slice(0,10):null;let eligibleGames=cache.matches.filter(g=>g.count_team_match&&(!since||g.match_date>=since));games=games.filter(g=>!since||g.match_date>=since);return {p,games,eligibleGames};}).sort((a,b)=>a.games.length-b.games.length);
-    main.innerHTML='<h3>KADRO ADALET TAKİBİ</h3><p>Yalnız kayıtlı maç katılımları. İzin ve kadro dışı durumları eksikse oynama fırsatı kesin hesaplanamaz.</p>'+
-     (cache.matchError?'<p class="cp-warning">Maç kayıtlarına erişilemiyor.</p>':'')+rows(sorted.map(r=>[r.p.full_name,r.games.length+' / '+r.eligibleGames.length+' uygun tarihli takım maçı · son 5 maçta '+r.games.filter(g=>cache.matches.filter(x=>x.count_team_match).slice(-5).includes(g)).length]))+
-     '<p class="cp-muted">Kesin giriş tarihi varsa öncesi sayılmaz. Yalnız giriş yılı biliniyorsa başlangıç haftası belirsizdir.</p>';return;
-   }
-   if(mode==='changes'){
-    main.innerHTML='<h3>OYUNCU DEĞİŞİKLİK PLANI</h3>'+lineupPicker(l)+'<div data-note></div>';
-    const draw=()=>{const x=selectedLineup(),key=keyFor(x?.match_date,x?.opponent),host=main.querySelector('[data-note]');
-     if(!x?.match_date||!x?.opponent){host.innerHTML='<p>Tarihi ve rakibi olan bir kadro seç.</p>';return;}
-     const fieldIds=ctx?.field||x.positions?.map(p=>p.player_id).filter(Boolean)||[],bench=x.bench||[],all=[...new Set([...fieldIds,...bench,...(ctx?.roster||[]).map(p=>p.id)])];
-     const opts=option('','Oyuncu seç')+all.map(id=>option(id,playerName(id))).join('');
-     void noteEditor('changes',key,host,payload=>{
-      const entries=Array.isArray(payload.entries)?payload.entries:[];
-      setTimeout(()=>{if(!host.isConnected)return;const form=host.querySelector('form');if(!form)return;
-       const list=form.querySelector('[data-entries]');let draft=entries.slice();
-       const drawList=()=>{list.innerHTML=rows(draft.map(v=>[playerName(v.out)+' → '+playerName(v.into),v.note||'Plan']));draft.forEach((v,i)=>{const b=button('Kaldır',()=>{draft.splice(i,1);drawList();});list.append(b);});};
-       form.querySelector('[data-add]').onclick=()=>{const out=form.querySelector('[data-out]').value,into=form.querySelector('[data-in]').value;if(!out||!into||out===into){say('Farklı iki oyuncu seç.');return;}draft.push({out,into,note:form.querySelector('[data-note-text]').value.slice(0,200)});drawList();};
-       form.readPayload=()=>({entries:draft});drawList();
-      },0);
-      return '<p>'+esc(date(x.match_date)+' · '+x.opponent)+'</p>'+field('Çıkacak',select('out',opts))+field('Girecek',select('in',opts))+field('Not', '<input data-note-text maxlength="200" placeholder="Örn. 2. yarı">')+'<button type="button" data-add>Plana ekle</button><div data-entries></div>';
-     });
-    };main.querySelector('[data-lineup]').onchange=draw;draw();return;
+    const {renderFairBoard}=await import('./fair-board.js?v=20261227-stable-1');
+    if(ticket!==token||!d.open)return;
+    await renderFairBoard({main,cache,season,esc,role,date,readNote,writeNote,say,playerName});return;
    }
    if(mode==='opponent'){
     const opponents=[...new Set(cache.matches.map(g=>g.opponent).filter(Boolean))].sort();
@@ -167,7 +152,7 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
     const seasons=r.data?.seasons||[];
     const scored=cache.matches.filter(g=>num(g.our_score)!==null&&num(g.opponent_score)!==null);
     let streak=0,best=0;for(const g of scored){streak=num(g.our_score)>num(g.opponent_score)?streak+1:0;best=Math.max(best,streak);}
-    main.innerHTML='<h3>KULÜP TARİHİ</h3><h4>Sezonlar</h4>'+rows(seasons.map(s=>[s.season,s.archived?'Arşiv':'Güncel']))+
+    main.innerHTML='<h3>KULÜP TARİHİ</h3><section class="cp-row" style="background:linear-gradient(125deg,#173b60,#146d76);color:white"><small>2023–2024 · KULÜP REKORU</small><h3 style="color:white">🏆 24 MAÇ YENİLMEME SERİSİ</h3><strong style="font-size:24px">24 MAÇ</strong><p>Üst üste yenilmeden tamamlanan 24 maç. Bildirilen duruma göre rekor hâlâ kırılamadı.</p></section><h4>Sezonlar</h4>'+rows(seasons.map(s=>[s.season,s.archived?'Arşiv':'Güncel']))+
      '<h4>'+esc(season)+' · Kayıtlı maçlardan</h4>'+rows([['En uzun galibiyet serisi',scored.length?best+' maç':'Veri yok'],['Skorlu maç',scored.length]])+
      '<p class="cp-muted">Seri yalnız yüklenen skorlu maçlar üzerinden hesaplanır. Eksik maçlar sonucu etkileyebilir.</p><h4>Maç zaman çizelgesi</h4>'+
      rows(cache.matches.slice().reverse().map(g=>[date(g.match_date)+' · '+(g.opponent||'Rakip'),g.our_score==null||g.opponent_score==null?'—':g.our_score+' – '+g.opponent_score]));return;
