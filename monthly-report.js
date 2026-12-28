@@ -113,6 +113,15 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
 
     const reportPalette=document.createElement('style');
     reportPalette.textContent=`
+      .monthly-report .report-heading-tools{border:1px solid #a7c9d3;background:#e4f2f4;border-radius:10px;padding:10px;margin:10px 0;min-width:0}
+      .monthly-report .report-heading-tools strong{font-size:14px;color:#194b61;overflow-wrap:anywhere}
+      .monthly-report .report-heading-tools p{font-size:12px;margin:4px 0}
+      .monthly-report .report-heading-tools .report-heading-index{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+      .monthly-report .report-heading-index button{background:#d5e8ef!important;color:#17445a!important;border:1px solid #a8c5d1!important;border-radius:8px!important;font-size:11px!important;padding:5px 7px!important;white-space:normal!important}
+      .monthly-report .report-heading-tools div{display:flex;gap:6px;flex-wrap:wrap}
+      .monthly-report .report-heading-tools button{font-size:12px!important;min-height:34px!important;padding:6px 9px!important}
+      .monthly-report [data-roster-detail] .ra-analysis details>summary,.monthly-report [data-report] .ra-analysis details>summary{font-size:15px!important;line-height:1.4!important;overflow-wrap:anywhere}
+
       .monthly-report .report-roster-cards{display:grid;gap:10px;min-width:0}
       .monthly-report .report-roster-cards h3,.monthly-report .report-roster-cards p{margin:0;overflow-wrap:anywhere}
       .monthly-report .report-roster-person{border:1px solid #bfd3df;background:#f5f9fc;border-radius:12px;padding:12px;min-width:0}
@@ -157,6 +166,19 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     const forPlayer=(rows,id)=>player?rows:playerGames(rows,id);
     const refresh=document.createElement('button');refresh.type='button';refresh.textContent='GÜNCEL VERİLERİ YENİLE';refresh.className='report-refresh';body.querySelector('[data-report]').before(refresh);
     refresh.onclick=async()=>{if(refresh.disabled)return;refresh.disabled=true;status.textContent='Güncel kadro ve maç kayıtları yükleniyor…';try{const next=await load();if(!dialog.open)return;({games,players,teamMonths={},overview=null,goalLinks=null,special=null}=next);allPlayers=players.slice();const ids=selection?.update(allPlayers)??null;syncSelection(ids);if(view==='selected'&&!ids)view='group';const selected=month.value,available=[...new Set(games.map(monthKey))].filter(key=>/^\d{4}-\d{2}$/.test(key)).sort().reverse();months=available;body.querySelector('[data-month-mode]').disabled=!available.length;month.replaceChildren(...available.map(key=>new Option(monthLabel(key),key)));if(available.includes(selected))month.value=selected;if(!available.length){month.add(new Option('Aylık maç kaydı yok',''));allSeason=true;}month.disabled=!available.length;render();status.textContent='Güncel kadro ve kayıtlarla yenilendi.';}catch(error){status.textContent='Yenilenemedi. '+error.message;}finally{refresh.disabled=false;}};
+    function decoratePlayerHeadings(root){
+      if(!root||root.querySelector(':scope > [data-player-heading-tools]'))return;
+      const details=[...root.querySelectorAll('details')];
+      const tools=document.createElement('div');tools.dataset.playerHeadingTools='';tools.className='report-heading-tools';
+      tools.innerHTML='<strong>OYUNCUNUN TÜM RAPOR BAŞLIKLARI</strong><p>Başlığa dokunarak ayrıntısını açabilirsin.</p><div><button type="button" data-head-open>TÜMÜNÜ AÇ</button><button type="button" data-head-close>AYRINTILARI KAPAT</button></div>';
+      const headings=[...root.querySelectorAll('h3, summary')].filter(h=>!h.parentElement.closest('summary')&&!h.closest('[data-player-heading-tools]')&&(!h.parentElement.parentElement?.closest('details')||h.parentElement.tagName==='DETAILS'&& !h.parentElement.parentElement.closest('details')));
+      const index=document.createElement('div');index.className='report-heading-index';
+      headings.forEach(h=>{const label=h.textContent.trim().split(/\s+/).join(' ');if(!label||label.length>90)return;const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(h.parentElement.tagName==='DETAILS')h.parentElement.open=true;h.scrollIntoView({block:'nearest',behavior:'smooth'});};index.append(b);});
+      tools.append(index);
+      tools.querySelector('[data-head-open]').onclick=()=>details.forEach(d=>d.open=true);
+      tools.querySelector('[data-head-close]').onclick=()=>details.forEach(d=>d.open=false);
+      root.prepend(tools);
+    }
     function groupReport(current,previous,isSeason){
       const ids=selection?.get(),roster=view==='selected'?allPlayers.filter(p=>ids?.has(p.id)):allPlayers;
       const wrap=document.createElement('section');wrap.className='report-player-browser report-roster-cards';
@@ -173,6 +195,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
         const p=roster.find(p=>String(p.id)===node.dataset.rosterId);if(!p)return;
         const now=forPlayer(current,p.id),prev=forPlayer(previous,p.id);
         target.innerHTML=personalAnalytics(now,prev,isSeason?teamTotals(current):teamMonth(current),p.keeper,{history:forPlayer(games,p.id),month:isSeason?null:month.value,players:[p],overview});
+        decoratePlayerHeadings(target);
         target.dataset.ready='1';
       }
       const cards=[...wrap.querySelectorAll('[data-roster-id]')];
@@ -351,6 +374,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
       const selectionHost=body.querySelector('[data-report-selection]');if(selectionHost)selectionHost.hidden=view!=='selected';
       renderContent();
       if(view==='group'||view==='selected'){sections.hidden=true;body.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));return;}
+      if(view==='player'){sections.hidden=true;body.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));decoratePlayerHeadings(out);return;}
       if(view==='team'&&allSeason&&!player)organizeSpecial();
       if(view==='team'&&allSeason&&!player)bindSpecial(out,{players:allPlayers,games,goalLinks,special,canEdit:canEditGoalLinks,save:canEditGoalLinks?async(id,links)=>{await saveGoalLinks(id,links);await refresh.onclick();}:null});
       if(view==='team')bindScouting(out,{games:allSeason?games:games.filter(g=>monthKey(g)===month.value),players,allPlayers,goalLinks,save:canEditGoalLinks?async(id,links)=>{await saveGoalLinks(id,links);await refresh.onclick();}:null});
