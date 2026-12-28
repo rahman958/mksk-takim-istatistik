@@ -1,4 +1,4 @@
-import {matchCards} from './match-cards.js?v=20261128-lineup-start-1';
+import {matchCards} from './match-cards.js?v=20261227-planning-2';
 import {renderLineupPoster} from './lineup-poster.js?v=20261124-lineup-designs-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 import {readTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
