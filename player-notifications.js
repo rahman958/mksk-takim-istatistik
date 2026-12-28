@@ -1,5 +1,5 @@
 import { formatClubDatesInText } from './club-date.js?v=20261114-date-format-1';
-export function installPlayerNotifications({ db, active, openMessage, tableName = 'club_player_notifications', scope = 'player', destinations = {}, extraSources = [] }) {
+export function installPlayerNotifications({ db, active, openMessage, tableName = 'club_player_notifications', scope = 'player', destinations = {}, extraSources = [], canHistory = null, openHistory = null }) {
   const sources = [{tableName,label:scope==='admin'?'Yönetici':'Oyuncu Profilim',destinations,openMessage},...extraSources];
   const button = document.createElement('button');
   button.type = 'button';
@@ -52,6 +52,63 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   clearAll.type='button';clearAll.textContent='Tümünü sil';
   controls.append(clearAll);
   status.before(controls);
+  let historyMode=false,historyRequest=0,historyLimit=30;
+  const historyPanel=document.createElement('section');historyPanel.className='notification-history';historyPanel.hidden=true;
+  const historyList=document.createElement('div');historyList.className='notification-history-list';
+  const historyStatus=document.createElement('p');historyStatus.setAttribute('role','status');
+  const historyMore=document.createElement('button');historyMore.type='button';historyMore.textContent='Daha eski kayıtlar';
+  const historyFull=document.createElement('button');historyFull.type='button';historyFull.textContent='Tam geçmişi aç';
+  if(!document.getElementById('notification-history-style')){
+    const style=document.createElement('style');style.id='notification-history-style';style.textContent='.mksk-notifications [hidden]{display:none!important}.notification-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.notification-tabs button[aria-pressed=true]{background:#176d78!important;color:white!important}.notification-history-list{display:grid;gap:8px}.notification-history-list article{border:1px solid #94b6c7;border-radius:10px;padding:10px;background:rgba(135,185,202,.12);overflow-wrap:anywhere}.notification-history-list article strong,.notification-history-list article small{display:block;margin-bottom:5px}.notification-history-list article div{font-size:13px;line-height:1.4}.notification-history>button{margin:8px 6px 0 0}';document.head.append(style);
+  }
+  const tabs=document.createElement('div');tabs.className='notification-tabs';tabs.hidden=true;
+  const inboxTab=document.createElement('button');inboxTab.type='button';inboxTab.textContent='Bildirimler';
+  const historyTab=document.createElement('button');historyTab.type='button';historyTab.textContent='Değişiklik geçmişi';
+  tabs.append(inboxTab,historyTab);status.before(tabs);list.after(historyPanel);
+  historyPanel.append(historyStatus,historyList,historyMore,historyFull);
+  function historyAllowed(){return scope==='admin'&&typeof canHistory==='function'&&canHistory();}
+  function updateTabs(){
+    tabs.hidden=!historyAllowed();
+    if(historyMode&&!historyAllowed())historyMode=false;
+    controls.hidden=historyMode;list.hidden=historyMode;status.hidden=historyMode;historyPanel.hidden=!historyMode;
+    inboxTab.setAttribute('aria-pressed',String(!historyMode));historyTab.setAttribute('aria-pressed',String(historyMode));
+  }
+  const historyFields={full_name:'Ad soyad',jersey_number:'Forma',position:'Mevki',status:'Durum',birth_date:'Doğum tarihi',joined_at:'Takıma giriş',join_year:'Giriş yılı',team_left_on:'Ayrılış',matches:'Maç',goals:'Gol',assists:'Asist',points:'Puan',goals_conceded:'Yenilen gol',man_of_match:'Maçın adamı',total_matches:'Ceza maçı',served_matches:'Çekilen ceza',reason:'Neden',body:'Rapor',title:'Başlık',match_date:'Maç tarihi',our_score:'Takım skoru',opponent_score:'Rakip skoru',opponent:'Rakip',player_tasks:'Taktik görevleri',positions:'Kadro',bench:'Yedekler'};
+  const historyTables={players:'Oyuncu bilgileri',player_season_stats:'Sezon istatistikleri',club_season_summary:'Takım özeti',player_penalties:'Ceza',player_report_history:'Yönetici raporu',match_lineups:'Kadro',club_management_contacts:'Yönetim iletişim'};
+  function simpleValue(v){if(v==null)return '—';if(typeof v==='boolean')return v?'Evet':'Hayır';if(typeof v==='object')return 'Ayrıntı var';const t=String(v);if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(t))return 'Kayıt bağlantısı';return formatClubDatesInText(t.slice(0,180));}
+  async function loadHistory(){
+    if(!historyAllowed()||!historyMode||!dialog.open||!db())return;
+    const request=++historyRequest;historyStatus.textContent='Geçmiş yükleniyor…';historyMore.disabled=true;
+    try{
+      const r=await db().from('club_change_history').select('id,created_at,actor_name,player_id,table_name,operation,changed_fields,old_data,new_data').is('hidden_at',null).order('id',{ascending:false}).limit(historyLimit+1);
+      if(r.error)throw r.error;
+      if(request!==historyRequest||!historyAllowed()||!historyMode||!dialog.open)return;
+      let names=new Map();
+      const ids=[...new Set((r.data||[]).map(x=>x.player_id).filter(Boolean))];
+      if(ids.length){try{const nr=await db().from('players').select('id,full_name').in('id',ids);if(!nr.error)names=new Map((nr.data||[]).map(x=>[x.id,x.full_name]));}catch{}}
+      if(request!==historyRequest||!historyAllowed()||!historyMode||!dialog.open)return;
+      historyList.replaceChildren();
+      for(const item of (r.data||[]).slice(0,historyLimit)){
+        const row=document.createElement('article'),title=document.createElement('strong'),meta=document.createElement('small');
+        title.textContent=(historyTables[item.table_name]||'Kulüp kaydı')+' · '+(item.operation==='INSERT'?'Eklendi':item.operation==='DELETE'?'Silindi':'Güncellendi');
+        meta.textContent=(item.actor_name||'Sistem')+' · '+date.format(new Date(item.created_at))+(names.has(item.player_id)?' · '+names.get(item.player_id):'');row.append(title,meta);
+        for(const key of (item.changed_fields||[]).filter(k=>Object.hasOwn(historyFields,k))){
+          const line=document.createElement('div');line.textContent=historyFields[key]+' · '+simpleValue(item.old_data?.[key])+' → '+simpleValue(item.new_data?.[key]);row.append(line);
+        }
+        historyList.append(row);
+      }
+      historyStatus.textContent=historyList.children.length?'':'Kayıt bulunamadı veya erişim iznin yok.';
+      historyMore.hidden=(r.data||[]).length<=historyLimit;
+    }catch{if(request===historyRequest)historyStatus.textContent='Değişiklik geçmişi yüklenemedi. Yetkini kontrol et.';}
+    finally{if(request===historyRequest)historyMore.disabled=false;}
+  }
+  inboxTab.onclick=()=>{historyMode=false;historyRequest++;updateTabs();void refresh();};
+  historyTab.onclick=()=>{if(!historyAllowed())return;historyMode=true;historyLimit=30;updateTabs();void loadHistory();};
+  historyMore.onclick=()=>{historyLimit+=30;void loadHistory();};
+  historyFull.onclick=()=>{if(!historyAllowed())return;dialog.close();openHistory?.();};
+  historyFull.hidden=typeof openHistory!=='function';
+  updateTabs();
+
   async function removeNotifications(source,id,all=false){
     const result=await db().rpc('club_delete_notifications',{
       p_scope:all?(scope==='admin'?'both':'player'):(source.tableName==='club_admin_notifications'?'admin':'player'),
@@ -87,8 +144,10 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   };
 
   close.onclick = () => dialog.close();
+  dialog.addEventListener('close',()=>{historyRequest++;historyMode=false;historyList.replaceChildren();updateTabs();});
   async function refresh() {
     const request = ++revision;
+    updateTabs();
     button.hidden = !active() || !db();
     if(!button.hidden)void refreshTeamCount();
     else {teamFetched=0;queueMicrotask(()=>{if(!toolbar.querySelector('.mksk-notification-bell:not([hidden])'))team.hidden=true;});}
@@ -197,7 +256,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
 
   button.onclick = () => {
     if (!active() || dialog.open) return;
-    limit = 30;
+    limit = 30;historyMode=false;historyRequest++;updateTabs();
     sourcePicker.value='';unreadOnly.checked=false;markAll.disabled=true;
     delete list.dataset.renderSignature;list.replaceChildren();
     status.textContent = 'Bildirimler yükleniyor…';
