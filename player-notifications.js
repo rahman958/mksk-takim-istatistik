@@ -1,5 +1,5 @@
 import { formatClubDatesInText } from './club-date.js?v=20261114-date-format-1';
-export function installPlayerNotifications({ db, active, openMessage, tableName = 'club_player_notifications', scope = 'player', destinations = {}, extraSources = [], canHistory = null, openHistory = null }) {
+export function installPlayerNotifications({ db, active, openMessage, tableName = 'club_player_notifications', scope = 'player', destinations = {}, extraSources = [], canHistory = null, openHistory = null, openSmartAlerts = null }) {
   const sources = [{tableName,label:scope==='admin'?'Yönetici':'Oyuncu Profilim',destinations,openMessage},...extraSources];
   const button = document.createElement('button');
   button.type = 'button';
@@ -52,6 +52,10 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   clearAll.type='button';clearAll.textContent='Tümünü sil';
   controls.append(clearAll);
   status.before(controls);
+  if(scope==='admin'&&typeof openSmartAlerts==='function'){
+    const smart=document.createElement('button');smart.type='button';smart.textContent='🔔 Akıllı Uyarılar'+(window.__mkskSmartAlertCount?' · '+window.__mkskSmartAlertCount:'');
+    smart.onclick=()=>{dialog.close();openSmartAlerts();};controls.append(smart);
+  }
   let historyMode=false,historyRequest=0,historyLimit=30;
   const historyPanel=document.createElement('section');historyPanel.className='notification-history';historyPanel.hidden=true;
   const historyList=document.createElement('div');historyList.className='notification-history-list';
