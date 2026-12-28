@@ -78,6 +78,6 @@ export function initDefenseCenter(api){
  }
  function mount(){if(api.mode()!=='admin'||!canSend())return;document.querySelectorAll('#admin-penalties .penalty-item[data-penalty]').forEach(card=>{if(card.querySelector('.defense-request-button'))return;const b=document.createElement('button');b.type='button';b.className='defense-request-button';b.textContent='SAVUNMA İSTE';b.onclick=()=>void requestForm(card.dataset.penalty);card.append(b);});}
  let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount();});}).observe(document.body,{childList:true,subtree:true});
- setInterval(()=>void refresh(),25000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+ setInterval(()=>void refresh(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
  return {open,requestForm,refresh,mount};
 }
