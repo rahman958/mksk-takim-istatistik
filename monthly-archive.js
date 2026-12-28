@@ -33,7 +33,7 @@ function note(a,b){
  if(a.assistRate!==null&&b.assistRate!==null)parts.push('Asist / maç '+f(a.assistRate)+' → '+f(b.assistRate)+'.');
  return parts.join(' ')||'Karşılaştırmalı yorum için yeterli kayıt yok.';
 }
-export async function openMonthlyArchive(db,{openAuthorization=null}={}){
+export async function openMonthlyArchive(db,{openAuthorization=null,initialPeriod=null}={}){
  if(!db||document.querySelector('.monthly-archive[open]'))return;
  const dialog=document.createElement('dialog');dialog.className='monthly-archive';
  dialog.innerHTML='<header><div><small>MKSK · RAPOR MERKEZİ</small><h2>AYLIK ARŞİV</h2></div><button type="button" data-close>Kapat ×</button></header><p role="status">Arşiv yükleniyor…</p><div data-main hidden></div>';
@@ -50,7 +50,7 @@ export async function openMonthlyArchive(db,{openAuthorization=null}={}){
   main.innerHTML='<p>Bir ay seç veya iki ayı karşılaştır.</p><div class="ma-tabs"><button type="button" data-compare aria-pressed="false">Ay karşılaştır</button></div><div class="ma-periods"><label data-first hidden>İlk ay<select data-a></select></label><label><span data-b-label>Rapor ayı</span><select data-b></select></label></div><div class="ma-tabs"><button type="button" data-view="team">Takım raporu</button><button type="button" data-view="players">Oyuncu raporları</button></div><details data-picker hidden><summary>Oyuncu seç (isteğe bağlı)</summary><input type="search" placeholder="Oyuncu ara" aria-label="Oyuncu ara"><label><input type="checkbox" data-former> Dönemde oynayan eski oyuncuları da göster</label><div class="ma-choices"></div><button type="button" data-all>Herkesi göster</button></details><div data-output></div>'+
    (access.manage?'<details data-settings><summary>Arşiv ayarları</summary><p>Bildirim ve erişim izinleri Yetkilendirme ekranından yönetilir.</p><button type="button" data-auth>Yetkilendirmeye git</button><button type="button" data-refresh>Seçili ay arşivini güncelle</button></details>':'');
   main.hidden=false;const a=main.querySelector('[data-a]'),b=main.querySelector('[data-b]'),out=main.querySelector('[data-output]'),picker=main.querySelector('[data-picker]');
-  list.forEach((r,i)=>{a.add(new Option(label(r.month)+' · '+r.season,String(i)));b.add(new Option(label(r.month)+' · '+r.season,String(i)));});a.value=String(Math.min(1,list.length-1));b.value='0';
+  list.forEach((r,i)=>{a.add(new Option(label(r.month)+' · '+r.season,String(i)));b.add(new Option(label(r.month)+' · '+r.season,String(i)));});a.value=String(Math.min(1,list.length-1));b.value=String(Math.max(0,list.findIndex(r=>initialPeriod&&r.season===initialPeriod.season&&r.month===initialPeriod.month)));
   let view='team',compare=false,selected=new Set(),players=[],revision=0,cache=new Map();
   let currentShare='';const share=shareButton('AYLIK ARŞİV',()=>currentShare);out.before(share);share.hidden=true;
   const compareButton=main.querySelector('[data-compare]'),former=picker.querySelector('[data-former]');
