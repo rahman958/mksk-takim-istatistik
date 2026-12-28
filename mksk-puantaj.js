@@ -26,11 +26,11 @@ function modalEdit(title,html,submit){
  d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('[type=submit]'),msg=f.querySelector('.pj-status');b.disabled=true;try{await submit(new FormData(f));d.close();}catch(err){msg.textContent=err.message;b.disabled=false;}};
  d.showModal();return d;
 }
-export function openPuantaj({db,season,month=null}){
+export function openPuantaj({db,season,month=null,archive=false}){
  installStyle();
  const old=document.querySelector('.pj-dialog');if(old){old.close();old.remove();}
  const d=document.createElement('dialog');d.className='pj-dialog';document.body.append(d);
- let currentMonth=month||today().slice(0,7)+'-01',mode='month',report=null,archives=[],periods=[],roster=[],archiveMode=false,seq=0;
+ let currentMonth=month||today().slice(0,7)+'-01',mode='month',report=null,archives=[],periods=[],roster=[],archiveMode=archive,seq=0;
  const seasons=Array.isArray(season)?season:[season];const chosen=seasons[0]||'2026-2027';
  d.innerHTML='<header class="pj-head"><div><small>MECİDİYE KARAHİSAR SPOR KULÜBÜ</small><h2>MKSK PUANTAJ</h2></div><button type="button" data-close>Kapat ×</button></header><main class="pj-body"></main>';
  const body=d.querySelector('main');d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();
@@ -43,7 +43,14 @@ export function openPuantaj({db,season,month=null}){
  function draw(){
   if(!report)return;
   const matches=report.matches||[],players=report.players||[];
-  body.innerHTML='<div class="pj-tabs"><button type="button" data-mode="month" aria-pressed="'+(mode==='month')+'">Aylık</button><button type="button" data-mode="season" aria-pressed="'+(mode==='season')+'">Sezon geneli</button></div>'+
+  const newcomers=roster.filter(p=>{
+   if(!p.joined_at)return false;
+   const d=String(p.joined_at).slice(0,10);
+   if(mode==='month')return d.slice(0,7)===currentMonth.slice(0,7);
+   const y=Number(chosen.split('-')[0]);return (Number(d.slice(0,4))===y&&Number(d.slice(5,7))>=7)||(Number(d.slice(0,4))===y+1&&Number(d.slice(5,7))<7);
+  });
+  const newSection=newcomers.length?'<section class="pj-card"><h3>Yeni katılan oyuncular</h3>'+newcomers.map(p=>'<div class="pj-player"><div><strong>'+esc(p.name)+'</strong><small>Giriş: '+esc(dateText(p.joined_at))+'</small></div><strong>'+(p.first_match_number?esc(p.first_match_number)+'. maçtan itibaren':'Tarihe göre')+'</strong></div>').join('')+'</section>':'';
+  body.innerHTML=newSection+'<div class="pj-tabs"><button type="button" data-mode="month" aria-pressed="'+(mode==='month')+'">Aylık</button><button type="button" data-mode="season" aria-pressed="'+(mode==='season')+'">Sezon geneli</button></div>'+
    '<div class="pj-controls">'+(mode==='month'?'<label>Rapor ayı<select data-month>'+monthOptions()+'</select></label>':'')+
    (mode==='month'&&archives.some(a=>a.month===currentMonth)?'<button type="button" data-archive>'+(archiveMode?'Güncel veriye dön':'Arşiv raporunu aç')+'</button>':'')+
    (mode==='month'&&currentMonth<today().slice(0,7)+'-01'?'<button type="button" data-refresh-archive>Arşivi güncelle</button>':'')+'</div>'+
@@ -83,7 +90,7 @@ export function openPuantaj({db,season,month=null}){
  async function load(keepPeriod=false){
   const token=++seq;body.innerHTML='<p role="status">Puantaj yükleniyor…</p>';
   try{
-   const [r,a,p,people]=await Promise.all([call(db,archiveMode?'archive':'view',{season:chosen,month:mode==='month'?currentMonth:null}),call(db,'archives',{season:chosen}),call(db,'periods'),call(db,'players')]);
+   const [r,a,p,people]=await Promise.all([call(db,archiveMode?'archive':'view',{season:chosen,month:mode==='month'?currentMonth:null}),call(db,'archives',{season:chosen}),call(db,'periods'),call(db,'players',{season:chosen})]);
    if(token!==seq||!d.isConnected)return;report=r;archives=a;periods=p;roster=people;draw();if(keepPeriod)body.querySelector('[data-period-box]').open=true;
   }catch(e){if(token!==seq)return;body.innerHTML='<p role="alert">'+esc(e.message)+'</p><button type="button">Tekrar dene</button>';body.querySelector('button').onclick=()=>void load();}
  }
