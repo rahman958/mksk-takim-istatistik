@@ -1,4 +1,4 @@
-import {installClubAssistant} from './club-assistant.js?v=20261229-date-year-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-match-assistant-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -2914,6 +2914,48 @@ var playerCaseShowBase=show;
 show=function(id){var result=playerCaseShowBase(id);if((id==='admin-view'||id==='player-view')&&supabase)installPlayerNameCase(supabase);return result;};
 
 
+
+function mkskAssistantPrepareAction(text){
+ const n=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+ const parts=text.split('|').map(x=>x.trim()),head=parts[0].match(/^(.+?)\s*:\s*(.+)$/s);if(!head)return null;
+ const kind=n(head[1]),name=head[2].trim(),message=['mesaj gonder','mesaj yaz'].includes(kind),penalty=['ceza isle','ceza ver'].includes(kind);
+ const leave=['izin ver','izin isle','sakat isaretle','kaydi donuk isaretle'].includes(kind);
+ if(!message&&!penalty&&!leave)return null;
+ if(!mkskAssistantAdmin()||!staffCan(message?'messages':leave?'leaves':'penalties'))return {summary:'Bu işlem için yönetici yetkin yok.'};
+ if(message&&(parts.length!==2||!parts[1]||parts[1].length>2000))return {summary:'Mesaj gönder: Ad Soyad | Mesaj metni şeklinde yaz.'};
+ const isoDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
+ if(leave&&(parts.length<3||parts.length>4||!isoDate(parts[1])||!isoDate(parts[2])||parts[2]<parts[1]||(parts[3]||'').length>500))return {summary:'İzin ver: Ad Soyad | 2026-12-30 | 2027-01-02 | Açıklama şeklinde yaz.'};
+ const count=Number(parts[1]);
+ if(penalty&&(parts.length!==3||!Number.isInteger(count)||count<1||count>100||!parts[2]||parts[2].length>2000))return {summary:'Ceza işle: Ad Soyad | Maç sayısı | Ceza nedeni şeklinde yaz.'};
+ return {summary:leave?name+' · '+head[1]+' · '+parts[1]+' – '+parts[2]+(parts[3]?' · '+parts[3]:''):message?'Mesaj alıcısı: '+name+' · Mesaj: '+parts[1]:'Ceza: '+name+' · '+count+' maç · Neden: '+parts[2],
+  run:async()=>{
+   if(!mkskAssistantAdmin()||!staffCan(message?'messages':leave?'leaves':'penalties'))throw Error('İşlem yetkin kapatılmış.');
+   let form;
+   if(leave){
+    const r=await supabase.from('players').select('full_name').is('archived_at',null).is('team_left_on',null).eq('full_name',name.toLocaleUpperCase('tr-TR'));
+    if(r.error)throw r.error;if(r.data.length!==1)throw Error('Aktif oyuncu tek kayda eşleşmedi. Tam adı kontrol et.');
+    const nav=document.querySelector('#dashboard-nav [data-leave-nav]');if(!nav)throw Error('İzin ekranı açılamadı.');
+    nav.click();form=[...document.querySelectorAll('.leave-panel:not([hidden]) form')].find(f=>f.elements.person_name);
+    if(!form)throw Error('İzin formu açılamadı.');
+    form.elements.person_kind.value='player';form.elements.person_name.value=r.data[0].full_name;
+    form.elements.attendance_status.value=kind==='sakat isaretle'?'injured':kind==='kaydi donuk isaretle'?'frozen':'leave';
+    form.elements.starts_on.value=parts[1];form.elements.ends_on.value=parts[2];form.elements.public_reason.value=parts[3]||'';
+   }
+   else if(message){setDashboardPage('messages');await cmMessages(true);form=document.querySelector('#admin-inbox .cm-compose');}
+   else{setDashboardPage('penalties');await penaltiesPanel(true);form=document.querySelector('#admin-penalties .new-penalty');}
+   if(!form)throw Error('İşlem ekranı açılamadı.');
+   if(!leave){
+   const select=form.elements[message?'player':'player_id'],matches=[...select.options].filter(o=>o.value&&n(o.textContent)===n(name));
+   if(matches.length!==1)throw Error('Oyuncu tam adıyla tek bir kayda eşleşmedi. Adı kontrol et.');
+   select.value=matches[0].value;
+   if(message){form.elements.body.value=parts[1];form.elements.reply.value='';}
+   else{form.elements.reason.value=parts[2];form.elements.total_matches.value=String(count);}
+   }
+   if(!form.reportValidity())throw Error('Eksik işlem bilgisi var.');
+   form.closest('details')?.setAttribute('open','');form.requestSubmit();form.scrollIntoView({block:'center'});
+  }};
+}
+
 function mkskAssistantAdmin(){return activeRole==='admin'&&!window.MKSK_PLAYER_PREVIEW&&!el('admin-view')?.classList.contains('hidden');}
 function mkskAssistantTargets(){
  const admin=mkskAssistantAdmin(),rows=simpleNative(admin);
@@ -2945,5 +2987,5 @@ async function mkskAssistantReply(q){
  }
  return null;
 }
-var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
-var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:mkskAssistantPrepareAction,openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:mkskAssistantPrepareAction,openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
