@@ -2914,7 +2914,6 @@ var playerCaseShowBase=show;
 show=function(id){var result=playerCaseShowBase(id);if((id==='admin-view'||id==='player-view')&&supabase)installPlayerNameCase(supabase);return result;};
 
 
-import {installClubAssistant} from './club-assistant.js?v=20261229-assistant-1';
 function mkskAssistantAdmin(){return activeRole==='admin'&&!window.MKSK_PLAYER_PREVIEW&&!el('admin-view')?.classList.contains('hidden');}
 function mkskAssistantTargets(){
  const admin=mkskAssistantAdmin(),rows=simpleNative(admin);
