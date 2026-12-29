@@ -41,6 +41,17 @@ function colorPreferences(){
 function season(){return $('#season-select')?.value||'2026-2027';}
 // Only the current roster and match metadata cross into live tracking, never private duties.
 window.MKSK_CURRENT_LINEUP=()=>draft&&window.MKSK_CAN_LINEUP?.()?{id:draft.id,season:draft.season,title:draft.title,match_date:draft.match_date,match_time:draft.match_time,venue:draft.venue,opponent:draft.opponent,positions:draft.positions.map(({player_id,role})=>({player_id,role})),bench:[...(draft.bench||[])]}:null;
+window.MKSK_ASSISTANT_LINEUP=async(size,names)=>{
+ if(!window.MKSK_CAN_LINEUP?.()||!layouts[size])throw Error('Kadro yetkin yok veya kişi sayısı geçersiz.');
+ await data();
+ const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').trim();
+ const ids=names.map(name=>{const hits=roster.filter(p=>available(p)&&norm(p.full_name)===norm(name));if(hits.length!==1)throw Error(name+' tek bir aktif oyuncuya eşleşmedi.');return hits[0].id;});
+ if(ids.length!==size||new Set(ids).size!==size)throw Error('Oyuncu sayısı veya tekrarlar hatalı.');
+ if(dirty&&!confirm('Mevcut kaydedilmemiş kadro taslağı bırakılsın mı?'))return;
+ draft=blank(size);draft.positions.forEach((p,i)=>p.player_id=ids[i]);dirty=true;
+ if(!panel)throw Error('Kadro ekranı hazır değil.');
+ form();panel.querySelector('.lineup-editor').requestSubmit();
+};
 function blank(size=8){return {id:null,season:season(),title:size+' KİŞİLİK KADRO',size,match_date:'',match_time:'',venue:'',opponent:'',positions:layouts[size].map(([role,x,y])=>({role,x,y,player_id:''})),bench:[],player_tasks:{}};}
 function who(id){return roster.find(p=>p.id===id);}
 function available(p){return !p.access_disabled&&!p.team_left_on;}
