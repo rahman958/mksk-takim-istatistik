@@ -1,3 +1,4 @@
+import {installClubAssistant} from './club-assistant.js?v=20261229-assistant-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -2911,3 +2912,32 @@ staffApply=function(){var result=reportHomeApplyBase();mountPuantajSummary();ret
 
 var playerCaseShowBase=show;
 show=function(id){var result=playerCaseShowBase(id);if((id==='admin-view'||id==='player-view')&&supabase)installPlayerNameCase(supabase);return result;};
+
+
+import {installClubAssistant} from './club-assistant.js?v=20261229-assistant-1';
+function mkskAssistantAdmin(){return activeRole==='admin'&&!window.MKSK_PLAYER_PREVIEW&&!el('admin-view')?.classList.contains('hidden');}
+function mkskAssistantTargets(){
+ const admin=mkskAssistantAdmin(),rows=simpleNative(admin);
+ const targets=rows.filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains('own-admin-return')&&!b.classList.contains('own-profile-launch')&&(!admin||!b.dataset.page||staffPageAllowed(b.dataset.page))).map(b=>({label:b.textContent.trim(),key:b.dataset.page||b.dataset.clubTool||'',open:()=>b.click()}));
+ if(admin){targets.push({label:'Veri girişi · Maç, gol, asist ve puan',key:'data_entry',open:()=>simpleActivate(simplePick('data_entry'))});}
+ else{for(const [key,label] of [['hub_profile','Profilim'],['stats','İstatistiklerim'],['hub_team','Takımım'],['manager_messages','Mesajlarım'],['staff_tasks','Görevlerim']]){if(key==='staff_tasks'&&!profileStaffData?.enabled&&!(profileStaffData?.tasks||[]).length)continue;targets.push({key,label,open:()=>setPlayerPage(key)});}}
+ return targets;
+}
+async function mkskAssistantReply(q){
+ if(!supabase||!activeRole)return null;
+ if(!/(kac|toplam|istatistik|gol|asist|mac sayisi|puan)/.test(q)||/\b(ekle|sil|duzenle|ac|goster|gecen)\b|son [0-9]/.test(q))return null;
+ const admin=mkskAssistantAdmin(),season=selectedSeason;
+ if(!admin&&/(benim|kac golum|kac macim|asistim|istatistiklerim|ben )/.test(q)&&!window.MKSK_PLAYER_PREVIEW){
+  const id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;if(!id)return null;
+  const r=await supabase.from('players').select('full_name,player_season_stats(season,matches,goals,assists,goals_conceded)').eq('id',id).single();if(r.error)throw r.error;
+  const st=(r.data.player_season_stats||[]).find(x=>x.season===season);return st?season+' · '+r.data.full_name+' · '+st.matches+' maç, '+st.goals+' gol, '+st.assists+' asist, '+(st.goals_conceded||0)+' yenilen gol.':'Bu sezonda istatistik kaydın yok.';
+ }
+ if(admin&&staffCan('analytics')&&/(gol lider|en cok gol|gol kralligi|asist lider|en cok asist)/.test(q)){
+  let all=[];for(let i=0;;i+=500){const r=await supabase.from('players').select('full_name,player_season_stats(season,goals,assists)').is('archived_at',null).is('team_left_on',null).order('id').range(i,i+499);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<500)break;}
+  const field=/asist/.test(q)?'assists':'goals',vals=all.map(p=>({name:p.full_name,n:Number((p.player_season_stats||[]).find(x=>x.season===season)?.[field]||0)})),max=Math.max(0,...vals.map(x=>x.n));
+  return max?season+' · '+vals.filter(x=>x.n===max).map(x=>x.name).join(', ')+' · '+max+' '+(field==='goals'?'gol':'asist'):'Bu sezonda ilgili kayıt bulunamadı.';
+ }
+ return null;
+}
+var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply});return r;};
+var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply});return r;};
