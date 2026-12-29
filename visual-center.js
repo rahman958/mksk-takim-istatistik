@@ -97,7 +97,7 @@ export function renderVisual({kind,data,playerId,gameId,month,metric='goals',log
  return c;
 }
 
-export async function openVisualCenter({db,season,can,initialKind=null}){
+export async function openVisualCenter({db,season,can,initialKind=null,initialPlayer=null,initialGame=null,initialMetric=null,initialMonth=null}){
  if(!can('visual_center'))return;
  if(document.querySelector('.visual-center[open]'))return;
  const d=document.createElement('dialog');d.className='visual-center';
@@ -114,6 +114,11 @@ export async function openVisualCenter({db,season,can,initialKind=null}){
    q('[data-player]').replaceChildren(...data.players.map(p=>new Option(p.full_name,p.id)));
    q('[data-game]').replaceChildren(...data.games.map(m=>new Option((m.match_date||'TARİH YOK').split('-').reverse().join('.')+' · '+m.opponent,m.id)));
    const months=[...new Set(data.games.filter(m=>m.match_date).map(m=>m.match_date.slice(0,7)))].sort().reverse();q('[data-month]').replaceChildren(new Option('SEZON GENELİ','season'),...months.map(m=>new Option(new Date(m+'-01T12:00:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric'}),m)));
+   if(initialPlayer&&[...q('[data-player]').options].some(o=>o.value===initialPlayer))q('[data-player]').value=initialPlayer;
+   if(initialGame&&[...q('[data-game]').options].some(o=>o.value===initialGame))q('[data-game]').value=initialGame;
+   if(initialMetric&&['goals','assists'].includes(initialMetric))q('[data-metric]').value=initialMetric;
+   if(initialMonth&&[...q('[data-month]').options].some(o=>o.value===initialMonth))q('[data-month]').value=initialMonth;
+   initialPlayer=initialGame=initialMetric=initialMonth=null;
    ['player','game','month','metric'].forEach(name=>q('[data-'+name+'-label]').hidden=!({player:['player','transfer'],game:['match'],month:['monthly'],metric:['leaders']}[name].includes(key)));
    render();
   }catch(e){if(closed||ticket!==own)return;status('Açılamadı: '+e.message);q('[data-retry]').hidden=false;}
