@@ -13,8 +13,11 @@ export function installClubAssistant(options){
  async function search(){
   const raw=norm(input.value);results.replaceChildren();if(!raw)return;
   if(options.reply){try{const reply=await options.reply(raw);if(reply){answer(reply);return;}}catch{answer('Veriye erişemedim. Yetkini ve bağlantını kontrol et.');return;}}
-  const direct=options.targets().find(t=>t.key==='general_report'||t.key==='personal_report');
-  if(direct&&/^(genel )?rapor(lar|lari|u)?( ac| goster)?$/.test(raw)){answer('Rapor ekranı açılıyor.');d.close();direct.open();return;}
+  const available=options.targets();
+  const visualKey=/^(takim listesi|takim listesi gorseli|takim gorseli)( ac| goster)?$/.test(raw)?'visual_roster':/^(gorseller|gorsel merkezi|gorselleri ac|gorsel merkezi ac)$/.test(raw)?'visual_center':null;
+  const visual=visualKey&&available.find(t=>t.key===visualKey);if(visual){answer('Güncel sezonun görseli açılıyor.');d.close();void visual.open();return;}
+  const direct=available.find(t=>t.key==='general_report'||t.key==='personal_report');
+  if(direct&&/^(genel )?rapor(lar|lari|u|um|umu|umun)?( ac| goster)?$/.test(raw)){answer('Rapor ekranı açılıyor.');d.close();direct.open();return;}
   let query=raw.replace(/\brapor(?:lari|lar|u)\b/g,'rapor');for(const [a,b] of aliases)if(query.includes(a))query+=' '+b;
   const noise=new Set([...stop,'olan','olur','bak','bakalim','istiyorum','eder','misin','miyim','hakkinda','bilgi','ver','gorebilir','gorebilirim','icin','sonuclar','benzer']);
   const words=[...new Set(query.split(' ').filter(w=>w.length>2&&!noise.has(w)))];
@@ -23,6 +26,8 @@ export function installClubAssistant(options){
   const targets=options.targets().filter(x=>x&&x.label&&typeof x.open==='function');
   const ranked=targets.map(t=>{const label=norm(t.label+' '+(t.key||'')),terms=label.split(' ');let score=0;for(const w of words){const a=stem(w);let best=0;for(const term of terms){const b=stem(term);if(w===term||a===b)best=Math.max(best,5);else if(a.length>=3&&b.startsWith(a))best=Math.max(best,3);else if(a.length>=5&&b.length>=4&&distance(a,b)<=2)best=Math.max(best,2);}score+=best;}return {...t,score};}).filter(t=>t.score>=2).sort((a,b)=>b.score-a.score).slice(0,8);
   if(!ranked.length){answer('Bu komut için erişilebilir bir bölüm bulamadım. Bölüm adını yazmayı dene.');return;}
+  const openIntent=/(^| )(ac|goster|gir|git)$/.test(raw);
+  if(openIntent&&ranked[0].score>=10&&(!ranked[1]||ranked[0].score>=ranked[1].score+5)){answer('İlgili bölüm açılıyor.');d.close();ranked[0].open();return;}
   answer('Söylediğine en yakın bölümler bunlar. Açmak istediğine dokun.');
   for(const t of ranked){const b=document.createElement('button');b.type='button';b.textContent=t.label+' →';b.onclick=()=>{d.close();t.open();};results.append(b);}
  }
