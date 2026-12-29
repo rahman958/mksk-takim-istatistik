@@ -1,4 +1,4 @@
-import {mountMatchText} from './match-text.js?v=20261227-inline-scores-2';
+import {mountMatchText,parseMatchText} from './match-text.js?v=20261229-assistant-1';
 import {auditMatchData} from './match-data-audit.js?v=20261227-season-info-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 /* Match-card centre: one clear place to add, inspect and remove match cards. */
@@ -325,6 +325,37 @@ let matchOpenRequest=0;
 export const matchCards = {
   canStartFromLineup(){return !!entryConfig.can?.('matches');},
   openFromLineup:startLineupMatch,
+  async openText(text){
+    if(!entryConfig.can?.('matches'))throw Error('Maç işleme yetkin yok.');
+    await this.open('new');
+    const form=cardDialog?.querySelector('.mcc-new form'),input=form?.querySelector('.mcc-text-import textarea');
+    if(!cardDialog?.open||!input)throw Error('Maç ekranı hazırlanamadı. Tekrar dene.');
+    const panel=input.closest('details');
+    if(input.value.trim()&&input.value!==text&&!confirm('Maç metni taslağını değiştirmek istiyor musun?'))return;
+    panel.open=true;input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}));
+    panel.querySelector('[data-text-read]').click();
+    panel.scrollIntoView({block:'start'});
+    let fast=panel.querySelector('[data-assistant-save]');if(!fast){fast=document.createElement('button');fast.type='button';fast.dataset.assistantSave='1';panel.append(fast);}
+    fast.textContent='KONTROL ET VE KAYDET';fast.hidden=false;
+    fast.onclick=()=>{
+      if(!entryConfig.can?.('matches')||savingMatch)return;
+      const checked=parseMatchText(input.value,people),v=checked.meta;
+      if(checked.issues.length||!v.date||!v.opponent||v.our==null||v.against==null||!checked.entries.length||checked.entries.reduce((n,e)=>n+(e.goals||0),0)!==v.our){
+        panel.querySelector('.mcc-text-status').textContent='Tarih, rakip, iki skor, oyuncu eşleşmeleri ve gol toplamını tamamla. Sonra metni yeniden kontrol et.';return;
+      }
+      if(form.querySelector('.mcc-player')||form.elements.opponent.value.trim()||Number(form.elements.our.value)||Number(form.elements.against.value)){panel.querySelector('.mcc-text-status').textContent='Mevcut taslağı korumak için önce taslağı temizle veya bilgileri taslağa aktar seçeneğini kullan.';return;}
+      const missing=checked.entries.filter(e=>e.points==null).length;
+      if(!confirm(v.date+' · MKSK '+v.our+'–'+v.against+' '+v.opponent+'\\n'+checked.entries.length+' oyuncu. '+(missing?missing+' oyuncunun puanı yok. ':'')+'\\nSezon istatistiklerine eklenerek kaydedilsin mi?'))return;
+      delete form.dataset.matchDirty;
+      panel.querySelector('[data-text-read]').click();
+      panel.querySelector('[data-text-apply]').click();
+      if(!form.querySelector('.mcc-player.selected'))return;
+      form.elements.count.checked=true;
+      form.requestSubmit();
+      const review=form.querySelector('.mcc-check'),commit=form.querySelector('.mcc-commit');
+      if(!review.hidden&&!commit.disabled)commit.click();
+    };
+  },
   async openRecord(row){
     await this.open('saved');
     if(!cardDialog?.open)throw Error('Maç ekranı açılamadı.');
