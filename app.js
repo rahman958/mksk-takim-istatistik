@@ -1,4 +1,4 @@
-import {installClubAssistant} from './club-assistant.js?v=20261229-report-clock-2';
+import {installClubAssistant} from './club-assistant.js?v=20261229-visual-search-3';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -21,7 +21,7 @@ import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreak
 import {openClubRules} from './club-rules.js?v=20261128-club-rules-1';
 import {installDialogScrollGuards} from './dialog-scroll.js?v=20261227-stable-1';
 import {initSelfPlayerCard} from './player-card.js?v=20261227-participation-1';
-import {openVisualCenter} from './visual-center.js?v=20261125-mobile-audit-1';
+import {openVisualCenter} from './visual-center.js?v=20261229-roster-3';
 import {openCenteredSection,installCenteredStyle,positiveLeaders} from './centered-flow.js?v=20261124-centered-content-2';
 import {openLiveMatch} from './live-match.js?v=20261229-compact-red-2';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
@@ -2918,6 +2918,11 @@ function mkskAssistantAdmin(){return activeRole==='admin'&&!window.MKSK_PLAYER_P
 function mkskAssistantTargets(){
  const admin=mkskAssistantAdmin(),rows=simpleNative(admin);
  const targets=rows.filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains('own-admin-return')&&!b.classList.contains('own-profile-launch')&&(!admin||!b.dataset.page||staffPageAllowed(b.dataset.page))).map(b=>({label:b.textContent.trim(),key:b.dataset.page||b.dataset.clubTool||'',open:()=>b.click()}));
+ if(admin&&staffCan('visual_center')){
+  const showVisual=async kind=>{try{const y=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Istanbul',year:'numeric'}).format(new Date())),month=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Istanbul',month:'numeric'}).format(new Date())),start=y-(month<7?1:0);const r=await supabase.from('club_season_summary').select('season').order('season',{ascending:false});if(r.error)throw r.error;const current=(r.data||[]).find(x=>Number(x.season.split('-')[0])<=start)?.season;if(!current)throw Error('Güncel sezon bulunamadı.');await openVisualCenter({db:supabase,season:()=>current,can:staffCan,initialKind:kind});}catch(e){alert(e.message||'Görsel Merkezi açılamadı.');}};
+  targets.push({key:'visual_center',label:'Görsel Merkezi · Görseller',open:()=>showVisual(null)});
+  if(staffCan('visual_roster'))targets.push({key:'visual_roster',label:'Takım Listesi Görseli · Güncel sezon',open:()=>showVisual('roster')});
+ }
  if(admin&&staffCan('analytics'))targets.push({key:'general_report',label:'Genel Rapor · Takım ve oyuncu analizleri',open:()=>openClubMonthlyReport(false)});
  if(!admin&&!window.MKSK_PLAYER_PREVIEW)targets.push({key:'personal_report',label:'Oyuncu Raporum · Kişisel analizler',open:()=>openClubMonthlyReport(true)});
  if(admin){targets.push({label:'Veri girişi · Maç, gol, asist ve puan',key:'data_entry',open:()=>simpleActivate(simplePick('data_entry'))});}
