@@ -1,4 +1,4 @@
-import {mountMatchText,parseMatchText} from './match-text.js?v=20261229-assistant-1';
+import {mountMatchText,parseMatchText} from './match-text.js?v=20261229-assistant-2';
 import {auditMatchData} from './match-data-audit.js?v=20261227-season-info-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 /* Match-card centre: one clear place to add, inspect and remove match cards. */
@@ -340,8 +340,8 @@ export const matchCards = {
     fast.onclick=()=>{
       if(!entryConfig.can?.('matches')||savingMatch)return;
       const checked=parseMatchText(input.value,people),v=checked.meta;
-      if(checked.issues.length||!v.date||!v.opponent||v.our==null||v.against==null||!checked.entries.length||checked.entries.reduce((n,e)=>n+(e.goals||0),0)!==v.our){
-        panel.querySelector('.mcc-text-status').textContent='Tarih, rakip, iki skor, oyuncu eşleşmeleri ve gol toplamını tamamla. Sonra metni yeniden kontrol et.';return;
+      if(!/oynayanlar|kadro/i.test(input.value)||checked.issues.length||!v.date||!v.opponent||v.our==null||v.against==null||!checked.entries.length||checked.entries.reduce((n,e)=>n+(e.goals||0),0)!==v.our){
+        panel.querySelector('.mcc-text-status').textContent='Tarih, rakip, iki skor, oynayanlar listesi, oyuncu eşleşmeleri ve gol toplamını tamamla. Sonra metni yeniden kontrol et.';return;
       }
       if(form.querySelector('.mcc-player')||form.elements.opponent.value.trim()||Number(form.elements.our.value)||Number(form.elements.against.value)){panel.querySelector('.mcc-text-status').textContent='Mevcut taslağı korumak için önce taslağı temizle veya bilgileri taslağa aktar seçeneğini kullan.';return;}
       const missing=checked.entries.filter(e=>e.points==null).length;
