@@ -2,6 +2,8 @@ const norm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(
 const iso=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&Number.isFinite(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
 const fields={'gol':'goals','asist':'assists','mac':'matches','mac sayisi':'matches','yenilen gol':'goals_conceded','macin adami':'man_of_match','genel basari':'general_success_override'};
 const commands={
+ 'sezon kapat':['settings','Eski sezon YYYY-YYYY | Yeni sezon YYYY-YYYY'],
+ 'sezonu kapat':['settings','Eski sezon YYYY-YYYY | Yeni sezon YYYY-YYYY'],
  'oyuncu ekle':['roster','Ad Soyad | Forma no (boş olabilir) | Mevki | Doğum YYYY-MM-DD | Giriş YYYY-MM-DD'],
  'oyuncu cikar':['roster','Ad Soyad'],
  'davet olustur':['roster','Ad Soyad'],
@@ -46,6 +48,10 @@ export function createSystemAssistant(api){
   const args=[h[2].trim(),...parts.slice(1)];
   const invalid=()=>({summary:h[1]+': '+cmd[1]});
   if(args.some(x=>x.length>2000)||!args[0])return invalid();
+  if(['sezon kapat','sezonu kapat'].includes(key)){
+   const season=x=>/^\d{4}-\d{4}$/.test(x||'')&&Number(x.slice(5))===Number(x.slice(0,4))+1;
+   if(args.length!==2||!season(args[0])||!season(args[1])||args[0].slice(5)!==args[1].slice(0,4))return invalid();
+  }
   if(key==='oyuncu ekle'&&(args.length!==5||!args[2]||!iso(args[3])||!iso(args[4])||args[3]>args[4]||(args[1]!==''&&(!/^\d+$/.test(args[1])||+args[1]>999))))return invalid();
   if(['oyuncu cikar','davet olustur','kadro yayimla','ceza kaldir','canli mac bitir'].includes(key)&&args.length!==1)return invalid();
   if(key==='istatistik duzelt'&&(args.length!==3||!fields[norm(args[1])]||!/^\d+(\.\d+)?$/.test(args[2])||+args[2]>100000||(norm(args[1])==='genel basari'&&+args[2]>100)||(norm(args[1])!=='genel basari'&&!Number.isInteger(+args[2]))))return invalid();
@@ -57,7 +63,7 @@ export function createSystemAssistant(api){
   if(key==='mac istatistik duzelt'&&(args.length!==4||!iso(args[1])||!['gol','asist','yenilen gol'].includes(norm(args[2]))||!/^\d+$/.test(args[3])||+args[3]>1000))return invalid();
   if(['gorsel hazirla','gorsel indir','gorsel paylas'].includes(key)&&(args.length>2||!['takim listesi','oyuncu karti','mac sonucu','aylik rapor','gol kralligi','asist kralligi','yeni transfer'].includes(norm(args[0]))))return invalid();
   if(key==='puantaj duzelt'&&(args.length!==3||!iso(args[1])||!['oynadi','gelmedi','izinli','sakat','cezali','kaydi donuk'].includes(norm(args[2]))))return invalid();
-  return {summary:h[1]+' · '+args.join(' · ')+(key==='istatistik duzelt'?' · Sezon toplamı değişecek.':key==='oyuncu cikar'?' · Aktif listeden çıkarılır, geçmiş korunur.':key==='canli mac bitir'?' · Canlı maç özeti tamamlanır.':'') ,run:()=>{
+  return {summary:h[1]+' · '+args.join(' · ')+(['sezon kapat','sezonu kapat'].includes(key)?' · Eski sezon arşivlenir, sezon sonu raporu saklanır ve yeni sezon oluşturulur.':key==='istatistik duzelt'?' · Sezon toplamı değişecek.':key==='oyuncu cikar'?' · Aktif listeden çıkarılır, geçmiş korunur.':key==='canli mac bitir'?' · Canlı maç özeti tamamlanır.':'') ,run:()=>{
    if(!api.admin()||!api.can(cmd[0]))throw Error('İşlem yetkin kapatılmış.');
    return api.run(key,args,fields[norm(args[1])]);
   }};
