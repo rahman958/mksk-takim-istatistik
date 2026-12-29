@@ -1,4 +1,4 @@
-import {installClubAssistant} from './club-assistant.js?v=20261229-match-assistant-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-manager-actions-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
