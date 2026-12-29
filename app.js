@@ -1,4 +1,5 @@
-import {installClubAssistant} from './club-assistant.js?v=20261229-manager-actions-1';
+import {createAssistantExtensions} from './assistant-extended.js?v=20261229-extended-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-extended-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -21,7 +22,7 @@ import {gradePairHtml,formatMatchGrade,winStreakValue,winStreakNote,resultStreak
 import {openClubRules} from './club-rules.js?v=20261128-club-rules-1';
 import {installDialogScrollGuards} from './dialog-scroll.js?v=20261227-stable-1';
 import {initSelfPlayerCard} from './player-card.js?v=20261227-participation-1';
-import {openVisualCenter} from './visual-center.js?v=20261229-roster-3';
+import {openVisualCenter} from './visual-center.js?v=20261229-assistant-routes-1';
 import {openCenteredSection,installCenteredStyle,positiveLeaders} from './centered-flow.js?v=20261124-centered-content-2';
 import {openLiveMatch} from './live-match.js?v=20261229-compact-red-2';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
@@ -35,9 +36,9 @@ import { matchCards } from './match-cards.js?v=20261229-assistant-text-2';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openPuantaj} from './mksk-puantaj.js?v=20261229-visual-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261228-share-permission-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261229-assistant-routes-1';
 
-function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null){
+function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null,initialRoute=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
   if(personal ? !id||window.MKSK_PLAYER_PREVIEW : !staffCan('analytics'))return;
   const keeper=position=>['GK','KL','KALECI'].includes(positionGroup({position}));
@@ -58,7 +59,7 @@ function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null
     const [linkResult,specialResult,comparisonResult]=await Promise.all([supabase.rpc('club_goal_links_get',{p_season:season}),supabase.rpc('club_special_report_data',{p_season:season}),supabase.rpc('club_special_season_comparison',{p_season:season})]);
     return {special:specialResult.error?null:{...specialResult.data,comparison:comparisonResult.error?null:comparisonResult.data},goalLinks:linkResult.error?null:linkResult.data,overview:result.data?.overview||null,games:result.data?.games||[],players:prioritizeClubPlayers(result.data?.players||[]).map(p=>({...p,keeper:keeper(p.position)||Number(p.season_stats?.goals_conceded)>0}))};
   }
-  return openMonthlyReport({load,season,openArchive:()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()}),archiveAccess:async()=>{const r=await supabase.rpc('club_monthly_archive_access');return !r.error&&r.data?.allowed;},canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,allowSelection:staffCan('report_selection')||staffCan('analytics')});
+  return openMonthlyReport({load,season,openArchive:()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()}),archiveAccess:async()=>{const r=await supabase.rpc('club_monthly_archive_access');return !r.error&&r.data?.allowed;},canEditGoalLinks:!personal&&staffCan('matches'),saveGoalLinks:async(id,links)=>{const r=await supabase.rpc('club_goal_links_set',{p_match:id,p_links:links});if(r.error)throw r.error;},player:personal,formatDate:clubDate,initialPlayer,inlineRoot,lockedPlayer:!!inlineRoot&&!personal,initialMonth,initialRoute,allowSelection:staffCan('report_selection')||staffCan('analytics')});
 }
 var config=window.MKSK_CONFIG;
 var supabase=null;
@@ -2957,6 +2958,92 @@ function mkskAssistantPrepareAction(text){
 }
 
 function mkskAssistantAdmin(){return activeRole==='admin'&&!window.MKSK_PLAYER_PREVIEW&&!el('admin-view')?.classList.contains('hidden');}
+
+const assistantNorm=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+async function assistantWait(get){
+ for(let i=0;i<100;i++){const value=get();if(value)return value;await new Promise(r=>setTimeout(r,100));}
+ throw Error('İlgili ekran hazırlanamadı. Yetkini ve bağlantını kontrol et.');
+}
+function assistantSelect(select,name){
+ const options=[...select.options].filter(o=>o.value&&assistantNorm(o.textContent)===assistantNorm(name));
+ if(options.length!==1)throw Error('Kişi tek bir kayda eşleşmedi. Tam adını yaz.');
+ select.value=options[0].value;return options[0];
+}
+async function assistantPlayers(){
+ let rows=[];for(let i=0;;i+=500){const r=await supabase.from('players').select('id,full_name').is('archived_at',null).is('team_left_on',null).order('id').range(i,i+499);if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<500)return rows;}
+}
+async function assistantVisual({kind,player,metric}){
+ if(!mkskAssistantAdmin()||!staffCan('visual_center'))throw Error('Görsel yetkin yok.');
+ const r=await supabase.from('club_season_summary').select('season').order('season',{ascending:false});if(r.error)throw r.error;
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en',{timeZone:'Europe/Istanbul',year:'numeric',month:'numeric'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+ const start=Number(parts.year)-(Number(parts.month)<7?1:0),season=(r.data||[]).find(x=>Number(x.season.split('-')[0])<=start)?.season;
+ if(!season)throw Error('Güncel sezon bulunamadı.');
+ await openVisualCenter({db:supabase,season:()=>season,can:staffCan,initialKind:kind,initialPlayer:player,initialMetric:metric});
+}
+async function assistantExecute(cmd){
+ if(!mkskAssistantAdmin())throw Error('Yönetici yetkin yok.');
+ const {name,parts,task,letter,grant,revoke,lineup,tactic}=cmd;
+ if(task){
+  openControlList(supabase,'assign');
+  const f=await assistantWait(()=>document.querySelector('#cc-dialog[open] [data-panel=assign] form[data-form]'));
+  assistantSelect(f.elements.assignee,name);f.elements.title.value=parts[1];f.elements.description.value=parts[2]||'';if(parts[3])f.elements.due_on.value=parts[3];
+  if(!f.reportValidity())throw Error('Görev bilgilerini kontrol et.');f.requestSubmit();return;
+ }
+ if(letter){
+  if(!staffCan('messages'))throw Error('Tebliğ yetkin yok.');
+  await openOfficialLetters({db:supabase});
+  const f=await assistantWait(()=>document.querySelector('#official-letters-dialog[open] .ol-form'));
+  assistantSelect(f.elements.recipient,name);f.elements.recipient.dispatchEvent(new Event('change',{bubbles:true}));
+  f.elements.kind.value='Diğer';f.elements.title.value=parts[1];f.elements.body.value=parts[2];
+  if(!f.reportValidity())throw Error('Tebliğ bilgilerini kontrol et.');f.querySelector('[data-send]').click();return;
+ }
+ if(grant||revoke){
+  if(!staffState?.owner)throw Error('Yetki değiştirmek için ana yönetici olmalısın.');
+  await openStaffPanel();const select=await assistantWait(()=>document.querySelector('.staff-person'));
+  assistantSelect(select,name);select.dispatchEvent(new Event('change',{bubbles:true}));
+  const f=await assistantWait(()=>document.querySelector('.staff-permission-form form'));
+  const key=Object.keys(staffLabels).find(k=>assistantNorm(k)===assistantNorm(parts[1])||assistantNorm(staffLabels[k])===assistantNorm(parts[1]));
+  if(!key||key==='manager_dismiss')throw Error('İşlem alanı bulunamadı. Yetki ekranındaki tam başlığı kullan.');
+  const box=[...f.querySelectorAll('[data-area]')].find(b=>b.dataset.area===key);if(!box)throw Error('Bu alan düzenlenemiyor.');
+  if(grant&&!f.elements.enabled.checked){f.querySelectorAll('[data-area]').forEach(b=>b.checked=false);f.elements.enabled.checked=true;}
+  box.checked=grant;f.requestSubmit();return;
+ }
+ if(lineup){
+  if(!staffCan('lineup')||!window.MKSK_ASSISTANT_LINEUP)throw Error('Kadro yetkin yok.');
+  simpleActivate(simplePick('lineup'));await window.MKSK_ASSISTANT_LINEUP(Number(name),parts[1].split(',').map(x=>x.trim()));return;
+ }
+ if(tactic){
+  if(!staffCan('tactics')||!window.MKSK_OPEN_TACTICS)throw Error('Taktik yetkin yok.');
+  await window.MKSK_OPEN_TACTICS();
+  const dlg=await assistantWait(()=>document.querySelector('dialog[open] [data-command]')?.closest('dialog'));
+  const input=dlg.querySelector('[data-command]');input.value=parts[1];input.dispatchEvent(new Event('input',{bubbles:true}));dlg.querySelector('[data-build]').click();
+  if(!dlg.querySelector('[data-command-result]')?.textContent.includes('Uygulanacak plan:'))throw Error('Bazı taktik talimatları anlaşılamadı. Açılan tahtada kontrol et.');
+  dlg.querySelector('[data-field=name]').value=name;
+  dlg.querySelector('[data-action=save]').click();return;
+ }
+}
+let assistantExtensions=null;
+function getAssistantExtensions(){
+ if(assistantExtensions)return assistantExtensions;
+ assistantExtensions=createAssistantExtensions({
+  admin:mkskAssistantAdmin,personal:()=>activeRole==='player'&&!window.MKSK_PLAYER_PREVIEW,
+  can:k=>mkskAssistantAdmin()&&(k==='owner'?!!staffState?.owner:k==='tasks'?true:staffCan(k)),
+  players:assistantPlayers,visual:assistantVisual,execute:assistantExecute,
+  share:async(name,format)=>{
+   if(!mkskAssistantAdmin()||!staffCan('report_share')||!staffCan('analytics'))throw Error('Rapor paylaşma yetkin yok.');
+   const routes=await getAssistantExtensions().discover(name+' raporu aç');
+   if(routes.length)await routes[0].open();
+   else if(['genel rapor','takim ozeti','sezon geneli'].includes(assistantNorm(name)))await openClubMonthlyReport(false);
+   else throw Error('Rapor bulunamadı. Önce rapor adını kontrol et.');
+   const toolbar=await assistantWait(()=>document.querySelector('.monthly-report[open] .ra-share-tools'));
+   const key=format==='gorsel'?'image':format==='pdf'?'print':'whatsapp';
+   const b=toolbar.querySelector('[data-export='+key+']');if(!b||b.disabled)throw Error('Bu paylaşım biçimi için yetkin yok.');
+   toolbar.open=true;b.click();
+  },
+  report:(id,route)=>openClubMonthlyReport(!mkskAssistantAdmin(),id,null,null,route)
+ });return assistantExtensions;
+}
+
 function mkskAssistantTargets(){
  const admin=mkskAssistantAdmin(),rows=simpleNative(admin);
  const targets=rows.filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains('own-admin-return')&&!b.classList.contains('own-profile-launch')&&(!admin||!b.dataset.page||staffPageAllowed(b.dataset.page))).map(b=>({label:b.textContent.trim(),key:b.dataset.page||b.dataset.clubTool||'',open:()=>b.click()}));
@@ -2987,5 +3074,5 @@ async function mkskAssistantReply(q){
  }
  return null;
 }
-var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:mkskAssistantPrepareAction,openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
-var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:mkskAssistantPrepareAction,openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
