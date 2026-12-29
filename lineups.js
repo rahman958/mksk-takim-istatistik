@@ -1,4 +1,4 @@
-import {matchCards} from './match-cards.js?v=20261227-planning-2';
+import {matchCards} from './match-cards.js?v=20261229-system-1';
 import {renderLineupPoster} from './lineup-poster.js?v=20261124-lineup-designs-1';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
 import {readTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
@@ -185,3 +185,31 @@ function showLineupPoster(editCanvas){
 
 
 window.MKSK_APPLY_PLANNING_LINEUP=ids=>{if(!draft||!window.MKSK_CAN_LINEUP?.())throw Error('Kadro yetkisi yok.');if(ids.length!==draft.positions.length||new Set(ids).size!==ids.length||ids.some(id=>!who(id)||!available(who(id))))throw Error('Oyuncu seçimini kontrol et.');const old=draft.positions.map(p=>p.player_id).filter(Boolean);draft.positions.forEach((p,i)=>p.player_id=ids[i]);draft.bench=[...new Set([...(draft.bench||[]),...old])].filter(id=>!ids.includes(id));dirty=true;if(panel?.querySelector('.lineup-editor'))form();};
+
+window.MKSK_ASSISTANT_EDIT_LINEUP=async(kind,args)=>{
+ if(!window.MKSK_CAN_LINEUP?.())throw Error('Kadro yetkin yok.');
+ if(dirty)throw Error('Kaydedilmemiş kadro taslağını önce kaydet veya kapat.');
+ await open();await data();
+ const norm=v=>String(v||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').trim();
+ const matches=saved.filter(x=>norm(x.title)===norm(args[0]));
+ if(matches.length!==1)throw Error('Kadro başlığı tek kayda eşleşmedi.');
+ draft=structuredClone(matches[0]);dirty=false;panel.hidden=false;form();
+ if(kind==='kadro yayimla'){
+  if(!draft.match_date||!draft.match_time)throw Error('Yayım için maç tarihi ve saati gerekli.');
+  panel.querySelector('.lineup-publish').click();return;
+ }
+ const find=n=>{const p=roster.filter(x=>available(x)&&norm(x.full_name)===norm(n));if(p.length!==1)throw Error(n+' tek aktif oyuncuya eşleşmedi.');return p[0].id;};
+ if(kind==='kadro oyuncu degistir'){
+  const old=find(args[1]),next=find(args[2]),index=draft.positions.findIndex(p=>p.player_id===old);
+  if(index<0||old===next)throw Error('Çıkan oyuncu ilk kadroda bulunamadı.');
+  const benchIndex=(draft.bench||[]).indexOf(next);
+  if(draft.positions.some(p=>p.player_id===next))throw Error('Giren oyuncu zaten ilk kadroda.');
+  draft.positions[index].player_id=next;
+  if(benchIndex>=0)draft.bench[benchIndex]=old;else (draft.bench??=[]).push(old);
+ }else if(kind==='kadro yedek ekle'){
+  const id=find(args[1]);if(draft.positions.some(p=>p.player_id===id)||(draft.bench||[]).includes(id))throw Error('Oyuncu zaten kadroda.');
+  (draft.bench??=[]).push(id);
+ }else throw Error('Kadro işlemi tanınmadı.');
+ dirty=true;form();await save({preventDefault(){},target:panel.querySelector('.lineup-editor')});
+ if(dirty)throw Error('Kadro kaydedilmedi. Kadro ekranındaki uyarıyı kontrol et.');
+};
