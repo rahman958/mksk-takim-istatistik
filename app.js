@@ -1,4 +1,4 @@
-import {installClubAssistant} from './club-assistant.js?v=20261229-assistant-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-report-clock-2';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -2918,6 +2918,8 @@ function mkskAssistantAdmin(){return activeRole==='admin'&&!window.MKSK_PLAYER_P
 function mkskAssistantTargets(){
  const admin=mkskAssistantAdmin(),rows=simpleNative(admin);
  const targets=rows.filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains('own-admin-return')&&!b.classList.contains('own-profile-launch')&&(!admin||!b.dataset.page||staffPageAllowed(b.dataset.page))).map(b=>({label:b.textContent.trim(),key:b.dataset.page||b.dataset.clubTool||'',open:()=>b.click()}));
+ if(admin&&staffCan('analytics'))targets.push({key:'general_report',label:'Genel Rapor · Takım ve oyuncu analizleri',open:()=>openClubMonthlyReport(false)});
+ if(!admin&&!window.MKSK_PLAYER_PREVIEW)targets.push({key:'personal_report',label:'Oyuncu Raporum · Kişisel analizler',open:()=>openClubMonthlyReport(true)});
  if(admin){targets.push({label:'Veri girişi · Maç, gol, asist ve puan',key:'data_entry',open:()=>simpleActivate(simplePick('data_entry'))});}
  else{for(const [key,label] of [['hub_profile','Profilim'],['stats','İstatistiklerim'],['hub_team','Takımım'],['manager_messages','Mesajlarım'],['staff_tasks','Görevlerim']]){if(key==='staff_tasks'&&!profileStaffData?.enabled&&!(profileStaffData?.tasks||[]).length)continue;targets.push({key,label,open:()=>setPlayerPage(key)});}}
  return targets;
