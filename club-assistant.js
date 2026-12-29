@@ -20,6 +20,16 @@ export function installClubAssistant(options){
  async function search(){
   if(options.openMatchText&&/\bMKSK\s*:?\s*\d/i.test(input.value)&&/gol|skor|asist|puan/i.test(input.value)){answer('Maç metni bulundu. MAÇ METNİNİ İŞLE ile kontrol ekranını aç.');return;}
   const raw=norm(input.value);results.replaceChildren();if(!raw)return;
+  if(/^(neler yapabilirsin|ne yapabilirsin|yardim|komutlar|yetkilerim)$/.test(raw)){
+   answer('Yetkine açık bölümler aşağıda. Mesaj, izin ve ceza için örnek komutlar: Mesaj gönder: Ad Soyad | Metin · İzin ver: Ad Soyad | 2026-12-30 | 2027-01-02 | Açıklama · Ceza işle: Ad Soyad | 2 | Neden');
+   for(const t of options.targets()){const b=document.createElement('button');b.type='button';b.textContent=t.label+' →';b.onclick=()=>{d.close();t.open();};results.append(b);}return;
+  }
+  if(options.prepareAction){
+   let action;try{action=await options.prepareAction(input.value.trim());}catch(e){answer(e.message||'İşlem hazırlanamadı.');return;}
+   if(action){answer(action.summary);if(!action.run)return;
+    const b=document.createElement('button');b.type='button';b.textContent='ONAYLA VE UYGULA';b.onclick=async()=>{if(!confirm(action.summary+'\\nBu işlemi uygulamak istiyor musun?'))return;b.disabled=true;try{await action.run();d.close();}catch(e){answer(e.message||'İşlem tamamlanamadı.');b.disabled=false;}};results.append(b);return;
+   }
+  }
   if(options.reply){try{const reply=await options.reply(raw);if(reply){answer(reply);return;}}catch{answer('Veriye erişemedim. Yetkini ve bağlantını kontrol et.');return;}}
   const available=options.targets();
   const visualKey=/^(takim listesi|takim listesi gorseli|takim gorseli)( ac| goster)?$/.test(raw)?'visual_roster':/^(gorseller|gorsel merkezi|gorselleri ac|gorsel merkezi ac)$/.test(raw)?'visual_center':null;
