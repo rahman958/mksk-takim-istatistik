@@ -1,6 +1,6 @@
-import {createSystemAssistant} from './assistant-system.js?v=20261229-system-1';
+import {createSystemAssistant} from './assistant-system.js?v=20261229-system-2';
 import {createAssistantExtensions} from './assistant-extended.js?v=20261229-extended-1';
-import {installClubAssistant} from './club-assistant.js?v=20261229-system-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-system-2';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -3152,6 +3152,19 @@ function assistantInviteDisplay(name,token){
 async function assistantSystemRun(kind,args,field){
  if(!mkskAssistantAdmin())throw Error('Yönetici yetkin yok.');
  const requireArea=k=>{if(!staffCan(k))throw Error('Bu işlem için yetkin kapalı.');};
+ if(kind==='sezon kapat'||kind==='sezonu kapat'){
+  requireArea('settings');
+  if(args[0]!==selectedSeason)throw Error('Önce kapatılacak sezonu seç.');
+  const q=await supabase.from('club_season_summary').select('season').in('season',args);
+  if(q.error)throw q.error;
+  if(!(q.data||[]).some(x=>x.season===args[0]))throw Error('Eski sezon bulunamadı.');
+  if((q.data||[]).some(x=>x.season===args[1]))throw Error('Yeni sezon zaten var. Mevcut arşivi sezon sonu raporundan kontrol et.');
+  const r=await supabase.from('club_season_summary').insert({season:args[1],matches:0});
+  if(r.error)throw r.error;
+  await setupSeasons(true);
+  el('season-controls')?.insertAdjacentHTML('beforeend','<p>Yeni sezon oluşturuldu. Önceki sezon arşivlendi. Yeni sezona geçmek için listeden seç.</p>');
+  return;
+ }
  if(kind==='oyuncu ekle'){
   requireArea('roster');openTransferEntry();
   const f=await assistantWait(()=>document.querySelector('#transfer-center[open] #add-player-form')||document.querySelector('dialog[open] #add-player-form'));
