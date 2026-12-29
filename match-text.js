@@ -18,7 +18,8 @@ export function parseMatchText(text,players,choices={}){
   const isoDate=line.match(/\b(20\d{2})-(\d{2})-(\d{2})\b/);if(isoDate){const dt=new Date(isoDate[0]+'T12:00:00Z');if(Number.isFinite(dt.getTime())&&dt.toISOString().slice(0,10)===isoDate[0])result.meta.date=isoDate[0];else issue('Tarih geçersiz: '+isoDate[0]);line=line.replace(isoDate[0],'').trim();}
   const date=line.match(/\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b/);if(date){const [,d,m,y]=date,iso=y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0');const dt=new Date(iso+'T12:00:00Z');if(Number.isFinite(dt.getTime())&&dt.toISOString().slice(0,10)===iso)result.meta.date=iso;else issue('Tarih geçersiz: '+date[0]);line=line.replace(date[0],'').trim();}
   const time=line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*[-–]\s*(?:[01]?\d|2[0-3])[:.][0-5]\d)?\b/);if(time){result.meta.time=time[1].padStart(2,'0')+':'+time[2];line=line.replace(time[0],'').trim();}
-  if(!line)continue;
+  line=line.replace(/^(?:TAR[İI]H|SAAT)\s*:\s*/i,'').replace(/^[\s·|,;–-]+|[\s·|,;–-]+$/g,'').trim();
+  if(!line||/^(?:TAR[İI]H|SAAT)\s*:?$/i.test(line))continue;
   if(/^SAHA\s*:/i.test(line))continue;
   const both=line.match(/^MKSK\s*:?\s*(\d{1,3})\s*[-–:]\s*(\d{1,3})(?:\s+(.+))?$/i);if(both){result.meta.our=Number(both[1]);result.meta.against=Number(both[2]);if(both[3])result.meta.opponent=both[3].trim();continue;}
   // Accept a named opponent on its own line or both team scores on one line.
