@@ -356,6 +356,23 @@ export const matchCards = {
       if(!review.hidden&&!commit.disabled)commit.click();
     };
   },
+  async assistantCorrect(name,date,field,value){
+    if(entryConfig.can&&!entryConfig.can('matches'))throw Error('Maç düzenleme yetkin yok.');
+    if(document.querySelector('.mcc-detail-dialog[open]'))throw Error('Açık maç düzenlemesini önce kapat.');
+    await this.open('saved');
+    const matches=latestCards.filter(c=>c.match_date===date);
+    if(matches.length!==1)throw Error('Bu tarihte tek maç bulunamadı. Kayıtlı maçlardan kontrol et.');
+    const p=people.filter(p=>norm(p.full_name)===norm(name));
+    if(p.length!==1)throw Error('Oyuncu tek kayda eşleşmedi.');
+    const entry=(matches[0].player_entries||[]).find(e=>e.player_id===p[0].id);
+    if(!entry)throw Error('Oyuncu bu maç kartında yok. Önce katılımı kontrol et.');
+    showDetail(matches[0]);
+    const d=document.querySelector('.mcc-detail-dialog[open]'),row=[...d.querySelectorAll('.mcc-player')].find(x=>x.dataset.person===p[0].id);
+    if(!row)throw Error('Oyuncu düzenleme satırı bulunamadı.');
+    const input=row.querySelector('[data-field="'+field+'"]');if(!input)throw Error('Bu maç alanı düzenlenemiyor.');
+    input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));
+    d.querySelector('form').requestSubmit();
+  },
   async openRecord(row){
     await this.open('saved');
     if(!cardDialog?.open)throw Error('Maç ekranı açılamadı.');
