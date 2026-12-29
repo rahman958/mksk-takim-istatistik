@@ -42,6 +42,19 @@ export function initQuickEntry(api){
  function setup(){const admin=document.getElementById('admin-view');if(!admin||admin.classList.contains('hidden'))return;document.querySelectorAll('#roster-list .name-row[data-player]').forEach(row=>{if(api.openPlayer){row.querySelector('.quick-player-entry')?.remove();return;}let b=row.querySelector('.quick-player-entry');if(!b){b=document.createElement('button');b.type='button';b.className='quick-player-entry';b.textContent='OYUNCU VERİLERİ';b.onclick=e=>{e.stopPropagation();open(row.dataset.player);};(row.querySelector('.name-actions')||row).appendChild(b);}b.hidden=!allowed();});}
  let queued=false;new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;setup();});}}).observe(document.body,{childList:true,subtree:true});setup();
  window.MKSK_OPEN_TEAM_TOTALS=()=>open(null,'team');
- return {open,setup};
+ async function assistantSet(id,key,value){
+  if(!api.can('statistics')||!quickFields.some(([k])=>k===key&&areaFor(k)==='statistics'))throw Error('İstatistik yetkin yok.');
+  if(dialog?.open&&dirty)throw Error('Açık ekranda kaydedilmemiş değişiklikler var.');
+  await open(id);
+  if(!dialog?.open||current?.id!==id||mode!=='player'||loading)throw Error('Oyuncu istatistikleri açılamadı.');
+  const field=dialog.querySelector('[name="'+key+'"]');if(!field||field.readOnly)throw Error('Bu alan düzenlenemiyor.');
+  if(key==='general_success_override'){const m=dialog.querySelector('.qe-score-mode');m.value='manual';m.dispatchEvent(new Event('change',{bubbles:true}));}
+  field.value=String(value);field.dispatchEvent(new Event('input',{bubbles:true}));
+  if(!dirty){status('Bu değer zaten kayıtlı.');return;}
+  const f=dialog.querySelector('.qe-body form');if(!f?.reportValidity())throw Error('Değeri kontrol et.');
+  await save({preventDefault(){}});
+  if(dirty)throw Error('Değişiklik kaydedilmedi. Açık istatistik ekranını kontrol et.');
+ }
+ return {open,setup,assistantSet};
 }
 
