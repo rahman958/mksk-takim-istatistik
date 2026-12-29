@@ -21,7 +21,7 @@ export function installClubAssistant(options){
   if(options.openMatchText&&/\bMKSK\s*:?\s*\d/i.test(input.value)&&/gol|skor|asist|puan/i.test(input.value)){answer('Maç metni bulundu. MAÇ METNİNİ İŞLE ile kontrol ekranını aç.');return;}
   const raw=norm(input.value);results.replaceChildren();if(!raw)return;
   if(/^(neler yapabilirsin|ne yapabilirsin|yardim|komutlar|yetkilerim)$/.test(raw)){
-   answer('Yetkine açık bölümler aşağıda. Mesaj, izin ve ceza için örnek komutlar: Mesaj gönder: Ad Soyad | Metin · İzin ver: Ad Soyad | 2026-12-30 | 2027-01-02 | Açıklama · Ceza işle: Ad Soyad | 2 | Neden');
+   answer('Yetkine açık bölümler aşağıda. Komut örnekleri: Görev ver: Yönetici | Başlık | Açıklama · Tebliğ gönder: Ad Soyad | Başlık | Metin · Yetki aç: Yönetici | Alan · Taktik oluştur: Plan adı | Talimatlar · Rapor paylaş: İstikrar | WhatsApp · Mesaj gönder: Ad Soyad | Metin · İzin ver: Ad Soyad | 2026-12-30 | 2027-01-02 | Açıklama · Ceza işle: Ad Soyad | 2 | Neden');
    for(const t of options.targets()){const b=document.createElement('button');b.type='button';b.textContent=t.label+' →';b.onclick=()=>{d.close();t.open();};results.append(b);}return;
   }
   if(options.prepareAction){
@@ -29,6 +29,19 @@ export function installClubAssistant(options){
    if(action){answer(action.summary);if(!action.run)return;
     const b=document.createElement('button');b.type='button';b.textContent='ONAYLA VE UYGULA';b.onclick=async()=>{if(!confirm(action.summary+'\\nBu işlemi uygulamak istiyor musun?'))return;b.disabled=true;try{await action.run();d.close();}catch(e){answer(e.message||'İşlem tamamlanamadı.');b.disabled=false;}};results.append(b);return;
    }
+  }
+  if(options.discover){
+   try{
+    const routes=await options.discover(input.value);
+    if(routes.length){
+     if(routes.length===1&&/\b(ac|goster|goruntule)$/.test(raw)){
+      try{await routes[0].open();d.close();}catch(e){answer(e.message||'Bölüm açılamadı.');}return;
+     }
+     answer('İlgili bölüm bulundu.');
+     for(const route of routes){const b=document.createElement('button');b.type='button';b.textContent=route.label+' →';b.onclick=async()=>{try{await route.open();d.close();}catch(e){answer(e.message||'Bölüm açılamadı.');}};results.append(b);}
+     return;
+    }
+   }catch(e){answer(e.message||'Bölüm aranamadı.');return;}
   }
   if(options.reply){try{const reply=await options.reply(raw);if(reply){answer(reply);return;}}catch{answer('Veriye erişemedim. Yetkini ve bağlantını kontrol et.');return;}}
   const available=options.targets();
