@@ -1,5 +1,6 @@
+import {createSystemAssistant} from './assistant-system.js?v=20261229-system-1';
 import {createAssistantExtensions} from './assistant-extended.js?v=20261229-extended-1';
-import {installClubAssistant} from './club-assistant.js?v=20261229-extended-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-system-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -24,15 +25,15 @@ import {installDialogScrollGuards} from './dialog-scroll.js?v=20261227-stable-1'
 import {initSelfPlayerCard} from './player-card.js?v=20261227-participation-1';
 import {openVisualCenter} from './visual-center.js?v=20261229-assistant-routes-1';
 import {openCenteredSection,installCenteredStyle,positiveLeaders} from './centered-flow.js?v=20261124-centered-content-2';
-import {openLiveMatch} from './live-match.js?v=20261229-compact-red-2';
+import {openLiveMatch} from './live-match.js?v=20261229-system-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import { installPlayerNotifications } from './player-notifications.js?v=20261228-ack-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20261228-manager-delegate-1';
-import { initQuickEntry } from './quick-entry.js?v=20261224-roster-window-2';
-import { matchCards } from './match-cards.js?v=20261229-assistant-text-2';
+import { initQuickEntry } from './quick-entry.js?v=20261229-system-1';
+import { matchCards } from './match-cards.js?v=20261229-system-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openPuantaj} from './mksk-puantaj.js?v=20261229-visual-1';
@@ -3074,5 +3075,152 @@ async function mkskAssistantReply(q){
  }
  return null;
 }
-var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
-var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||assistantSystem().action(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||assistantSystem().action(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+
+
+// Assistant commands use the same permission checks and save paths as the corresponding screens.
+function assistantSystem(){
+ return createSystemAssistant({
+  admin:mkskAssistantAdmin,
+  can:k=>mkskAssistantAdmin()&&(k==='owner'?!!staffState?.owner:k==='inbox'?true:staffCan(k)),
+  open:assistantSystemOpen,run:assistantSystemRun
+ });
+}
+async function assistantPerson(name){
+ const rows=await assistantPlayers(),hits=rows.filter(p=>assistantNorm(p.full_name)===assistantNorm(name));
+ if(hits.length!==1)throw Error('Ad, tek bir aktif oyuncuya eşleşmedi. Tam adı kontrol et.');
+ return hits[0];
+}
+async function assistantSystemOpen(screen){
+ if(!mkskAssistantAdmin())throw Error('Yönetici yetkin yok.');
+ const need={transfer:'roster',roster:'roster',statistics:'statistics',live:'live_match',lineup:'lineup',penalties:'penalties',puantaj:'puantaj',archive:'archives',season_report:'archives',records:'history',data:'owner',visual:'visual_center'};
+ if(need[screen]&&(need[screen]==='owner'?!staffState?.owner:screen==='season_report'?( !staffCan('archives')&&!staffCan('analytics')&&!staffCan('settings')):!staffCan(need[screen])))throw Error('Bu bölüme yetkin yok.');
+ switch(screen){
+  case 'transfer':return openTransferEntry();
+  case 'roster':return playerHubInstance?.openDirectory('active',null,true);
+  case 'statistics':return quickEntryApp?.open();
+  case 'live':return openLiveMatch({db:supabase,season:selectedSeason});
+  case 'lineup':return simpleActivate(simplePick('lineup'));
+  case 'penalties':return simpleActivate(simplePick('penalties'));
+  case 'puantaj':return openClubPuantaj();
+  case 'archive':setDashboardPage('season_archive');return openSeasonArchive(true);
+  case 'season_report':return openSeasonFinalReport(supabase,selectedSeason);
+  case 'records':return window.MKSK_OPEN_CLUB_PLANNING('history');
+  case 'visual':return openVisualCenter({db:supabase,season:()=>selectedSeason,can:staffCan});
+  case 'data':return openDataControl({db:supabase,season:()=>selectedSeason,can:staffCan,owner:()=>!!staffState?.owner,openCorrection:(domain,row)=>{
+   if(!staffState?.owner)return;
+   const id=row?.player_id||row?.id;
+   if(domain==='oyuncular'||domain==='giris'||domain==='katilim')return playerHubInstance?.dossier(id);
+   if(domain==='istatistik')return quickEntryApp?.open(id);
+   if(domain==='maclar'||domain==='mac_oyunculari')return matchCards.open('saved');
+   if(domain==='takim')return quickEntryApp?.open(null,'team');
+   if(domain==='kadrolar')return simpleActivate(simplePick('lineup'));
+   if(domain==='cezalar'||domain==='uyarilar')return simpleActivate(simplePick('penalties'));
+   if(domain==='izinler')return simpleActivate(simplePick('leaves'));
+   if(domain==='savunmalar')return defenseCenter.open('admin');
+   if(domain==='gorevler')return openControlList(supabase,'assign');
+   if(domain==='yetkiler')return openManagerAccess();
+   if(domain==='arsiv')return openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()});
+   if(domain==='rekorlar'||domain==='raporlar')return openClubMonthlyReport();
+   throw Error('İlgili düzeltme ekranını Veri Kontrol Merkezi üzerinden aç.');
+  }});
+  case 'notifications':
+  case 'mark_read':{
+   const bell=[...document.querySelectorAll('.mksk-notification-bell')].find(b=>!b.hidden&&b.getClientRects().length);
+   if(!bell)throw Error('Bildirim kutusu bulunamadı.');bell.click();
+   if(screen==='mark_read'){
+    const d=await assistantWait(()=>document.querySelector('.mksk-notifications[open]'));
+    const b=[...d.querySelectorAll('button')].find(x=>assistantNorm(x.textContent)==='tumunu okundu isaretle');
+    if(!b||b.disabled)throw Error('Okunmamış bildirim yok.');b.click();
+   }return;
+  }
+  default:throw Error('Bölüm bulunamadı.');
+ }
+}
+function assistantInviteDisplay(name,token){
+ const d=document.createElement('dialog');d.className='player-hub-dialog';
+ const title=document.createElement('h2');title.textContent='KİŞİSEL DAVET · '+name;
+ const p=document.createElement('p');p.textContent='7 gün geçerli, tek kullanımlık bağlantı. Yalnız ilgili oyuncuyla paylaş.';
+ const input=document.createElement('input');input.readOnly=true;input.value=location.origin+location.pathname+'#davet='+encodeURIComponent(token);input.setAttribute('aria-label','Kişisel davet bağlantısı');input.style.width='100%';
+ const copy=document.createElement('button');copy.type='button';copy.textContent='BAĞLANTIYI KOPYALA';
+ const close=document.createElement('button');close.type='button';close.textContent='KAPAT';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);status.textContent='Bağlantı kopyalandı.';}catch{input.focus();input.select();status.textContent='Seçili bağlantıyı kopyala.';}};
+ close.onclick=()=>d.close();d.append(title,p,input,copy,close,status);document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+}
+async function assistantSystemRun(kind,args,field){
+ if(!mkskAssistantAdmin())throw Error('Yönetici yetkin yok.');
+ const requireArea=k=>{if(!staffCan(k))throw Error('Bu işlem için yetkin kapalı.');};
+ if(kind==='oyuncu ekle'){
+  requireArea('roster');openTransferEntry();
+  const f=await assistantWait(()=>document.querySelector('#transfer-center[open] #add-player-form')||document.querySelector('dialog[open] #add-player-form'));
+  for(const [k,v] of Object.entries({full_name:args[0],jersey_number:args[1],position:args[2],birth_date:args[3],joined_at:args[4]})){
+   const n=f.elements[k];if(!n)throw Error('Transfer formu hazır değil.');n.value=v;n.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  if(!f.reportValidity())throw Error('Transfer bilgilerini kontrol et.');f.requestSubmit();return;
+ }
+ if(kind==='oyuncu cikar'||kind==='davet olustur'){
+  requireArea('roster');const p=await assistantPerson(args[0]);
+  const r=kind==='oyuncu cikar'?await supabase.rpc('club_archive_player',{target_player:p.id,restore_player:false}):await supabase.rpc('create_player_invite',{target_player:p.id});
+  if(r.error)throw r.error;
+  if(kind==='davet olustur'){assistantInviteDisplay(p.full_name,r.data);return;}
+  await refreshClubMetadata();document.dispatchEvent(new Event('mksk-player-directory-refresh'));return;
+ }
+ if(kind==='istatistik duzelt'){
+  requireArea('statistics');const p=await assistantPerson(args[0]);if(!quickEntryApp)throw Error('İstatistik ekranı hazır değil.');
+  await quickEntryApp.assistantSet(p.id,field,Number(args[2]));return;
+ }
+ if(kind==='mac puani duzelt'||kind==='mac istatistik duzelt'){
+  requireArea('matches');const key=kind==='mac puani duzelt'?'points':({gol:'goals',asist:'assists','yenilen gol':'goals_conceded'})[assistantNorm(args[2])];
+  await matchCards.assistantCorrect(args[0],args[1],key,Number(args[kind==='mac puani duzelt'?2:3]));return;
+ }
+ if(kind.startsWith('canli ')){
+  requireArea('live_match');await openLiveMatch({db:supabase,season:selectedSeason,command:[kind,args]});return;
+ }
+ if(kind.startsWith('kadro ')){
+  requireArea('lineup');if(!window.MKSK_ASSISTANT_EDIT_LINEUP)throw Error('Kadro ekranı hazır değil.');
+  await window.MKSK_ASSISTANT_EDIT_LINEUP(kind,args);return;
+ }
+ if(kind==='ceza duzenle'||kind==='ceza kaldir'){
+  requireArea('penalties');const p=await assistantPerson(args[0]);
+  const q=await supabase.from('player_penalties').select('id').eq('player_id',p.id).eq('season',selectedSeason).eq('cancelled',false);
+  if(q.error)throw q.error;if(q.data.length!==1)throw Error('Oyuncunun tek aktif cezası bulunmalı. Disiplin Kurulundan seç.');
+  setDashboardPage('penalties');penaltiesPanel(true);
+  const row=await assistantWait(()=>[...document.querySelectorAll('#admin-penalties [data-penalty]')].find(n=>n.dataset.penalty===q.data[0].id));
+  if(kind==='ceza kaldir'){row.querySelector('.cancel-penalty').click();return;}
+  row.querySelector('.edit-penalty').click();
+  const f=await assistantWait(()=>document.querySelector('dialog[open] .close-penalty')?.closest('dialog')?.querySelector('form'));
+  f.elements.total_matches.value=args[1];f.elements.reason.value=args[2];if(!f.reportValidity())throw Error('Ceza bilgilerini kontrol et.');f.requestSubmit();return;
+ }
+ if(kind==='puantaj duzelt'){
+  requireArea('puantaj');const p=await assistantPerson(args[0]),date=args[1],status=({oynadi:'played',gelmedi:'no_show',izinli:'leave',sakat:'injured',cezali:'suspended','kaydi donuk':'frozen'})[assistantNorm(args[2])];
+  const q=await supabase.rpc('club_puantaj',{p_action:'view',p_data:{season:selectedSeason,month:date.slice(0,7)+'-01'}});
+  if(q.error)throw q.error;
+  const matches=(q.data.matches||[]).filter(m=>String(m.date).slice(0,10)===date),person=(q.data.players||[]).find(x=>x.id===p.id);
+  if(matches.length!==1||!person)throw Error('Bu tarihte tek maç ve oyuncu kaydı bulunmalı.');
+  const period=['leave','injured','frozen'].includes(status);
+  const r=await supabase.rpc('club_puantaj',{p_action:period?'save_period':'save',p_data:period?{player_id:p.id,status,starts_on:date,ends_on:date}:{player_id:p.id,match_id:matches[0].id,status}});
+  if(r.error)throw r.error;window.dispatchEvent(new Event('mksk-attendance-updated'));openClubPuantaj(date.slice(0,7)+'-01');return;
+ }
+ if(kind.startsWith('gorsel ')){
+  requireArea('visual_center');const key=assistantNorm(args[0]),[visual,area,metric]=({
+   'takim listesi':['roster','visual_roster'], 'oyuncu karti':['player','visual_player'],
+   'mac sonucu':['match','visual_match'],'aylik rapor':['monthly','visual_monthly'],
+   'gol kralligi':['leaders','visual_leaders','goals'],'asist kralligi':['leaders','visual_leaders','assists'],
+   'yeni transfer':['transfer','visual_transfer']
+  })[key];requireArea(area);
+  if(kind!=='gorsel hazirla')requireArea('visual_export');
+  const p=args[1]?await assistantPerson(args[1]):null;
+  if(['player','transfer'].includes(visual)&&!p)throw Error('Oyuncu adını da yaz.');
+  if(document.querySelector('.visual-center[open]'))throw Error('Açık görsel merkezini önce kapat.');
+  await assistantVisual({kind:visual,player:p?.id||null,metric:metric||null});
+  if(kind!=='gorsel hazirla'){
+   const d=await assistantWait(()=>document.querySelector('.visual-center[open]'));
+   const b=d.querySelector(kind==='gorsel indir'?'[data-download]':'[data-share]');
+   if(!b||b.disabled)throw Error('Görsel hazır değil. Önizlemeyi kontrol et.');
+   b.click();
+  }return;
+ }
+ throw Error('İşlem tanınmadı.');
+}
