@@ -1,6 +1,7 @@
 import {createSystemAssistant} from './assistant-system.js?v=20261229-system-2';
 import {createAssistantExtensions} from './assistant-extended.js?v=20261229-extended-1';
-import {installClubAssistant} from './club-assistant.js?v=20261229-system-2';
+import {createMenuAssistant} from './assistant-menu.js?v=20261229-menu-1';
+import {installClubAssistant} from './club-assistant.js?v=20261229-menu-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -3057,6 +3058,7 @@ function mkskAssistantTargets(){
  if(!admin&&!window.MKSK_PLAYER_PREVIEW)targets.push({key:'personal_report',label:'Oyuncu Raporum · Kişisel analizler',open:()=>openClubMonthlyReport(true)});
  if(admin){targets.push({label:'Veri girişi · Maç, gol, asist ve puan',key:'data_entry',open:()=>simpleActivate(simplePick('data_entry'))});}
  else{for(const [key,label] of [['hub_profile','Profilim'],['stats','İstatistiklerim'],['hub_team','Takımım'],['manager_messages','Mesajlarım'],['staff_tasks','Görevlerim']]){if(key==='staff_tasks'&&!profileStaffData?.enabled&&!(profileStaffData?.tasks||[]).length)continue;targets.push({key,label,open:()=>setPlayerPage(key)});}}
+ if(admin){for(const t of assistantMenu().targets())if(!targets.some(x=>assistantNorm(x.label)===assistantNorm(t.label)))targets.push(t);}
  return targets;
 }
 async function mkskAssistantReply(q){
@@ -3075,8 +3077,8 @@ async function mkskAssistantReply(q){
  }
  return null;
 }
-var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||assistantSystem().action(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
-var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||assistantSystem().action(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantAdminLoad=loadAdmin;loadAdmin=async function(){var r=await assistantAdminLoad();installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||assistantMenu().action(t)||assistantSystem().action(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
+var assistantPlayerLoad=loadPlayer;loadPlayer=async function(id){var r=await assistantPlayerLoad(id);installClubAssistant({targets:mkskAssistantTargets,reply:mkskAssistantReply,prepareAction:t=>mkskAssistantPrepareAction(t)||assistantMenu().action(t)||assistantSystem().action(t)||getAssistantExtensions().action(t),discover:t=>getAssistantExtensions().discover(t),openMatchText:mkskAssistantAdmin()&&staffCan('matches')?text=>matchCards.openText(text):null});return r;};
 
 
 // Assistant commands use the same permission checks and save paths as the corresponding screens.
@@ -3237,3 +3239,11 @@ async function assistantSystemRun(kind,args,field){
  }
  throw Error('İşlem tanınmadı.');
 }
+
+// Right-menu actions reuse the same controls and permissions as the menu.
+function assistantMenu(){return createMenuAssistant({
+ admin:mkskAssistantAdmin,owner:()=>!!staffState?.owner,wait:assistantWait,
+ native:()=>simpleNative(true).filter(b=>!b.hidden&&!b.disabled&&!b.classList.contains('own-admin-return')&&!b.classList.contains('own-profile-launch')&&(!b.dataset.page||staffPageAllowed(b.dataset.page))).map(b=>({label:b.textContent.trim(),key:b.dataset.page||b.dataset.clubTool||'',open:()=>{if(!b.isConnected||b.hidden||b.disabled||!mkskAssistantAdmin()||(b.dataset.page&&!staffPageAllowed(b.dataset.page)))throw Error('Bölüm veya yetkin değişti.');b.click();}})),
+ openMenu:()=>simpleCatalog(true,null),
+ openTheme:async()=>{if(!document.querySelector('#simple-catalog[open]'))simpleCatalog(true,null);const p=await assistantWait(()=>document.querySelector('#simple-catalog[open] .ma-settings'));p.open=true;p.scrollIntoView({block:'nearest'});return p;}
+});}
