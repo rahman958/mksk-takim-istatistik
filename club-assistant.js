@@ -38,7 +38,7 @@ export function installClubAssistant(options){
     ['Puantaj düzelt','Puantaj düzelt: Ad Soyad | 2026-12-30 | İzinli'],
     ['Görsel hazırla','Görsel hazırla: Oyuncu kartı | Ad Soyad'],
     ['Görsel indir','Görsel indir: Gol krallığı'],['Veri kontrolü','Veri kontrolü aç'],
-    ['Sezon sonu raporu','Sezon sonu raporu aç']
+    ['Sezon sonu raporu','Sezon sonu raporu aç'],['Sezon geçişi','Sezon kapat: 2026-2027 | 2027-2028']
    ];
    for(const [label,example] of examples){const b=document.createElement('button');b.type='button';b.textContent=label+' · ÖRNEK';b.onclick=()=>{input.value=example;input.focus();answer('Örnekteki adları ve değerleri kendi bilgilerinle değiştirip çalıştır.');};results.append(b);}
    for(const t of options.targets()){const b=document.createElement('button');b.type='button';b.textContent=t.label+' →';b.onclick=()=>{d.close();t.open();};results.append(b);}return;
