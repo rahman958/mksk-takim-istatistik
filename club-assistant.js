@@ -23,6 +23,9 @@ export function installClubAssistant(options){
   if(/^(neler yapabilirsin|ne yapabilirsin|yardim|komutlar|yetkilerim)$/.test(raw)){
    answer('Yetkine açık bölümler aşağıda. Komut örnekleri: Görev ver: Yönetici | Başlık | Açıklama · Tebliğ gönder: Ad Soyad | Başlık | Metin · Yetki aç: Yönetici | Alan · Taktik oluştur: Plan adı | Talimatlar · Rapor paylaş: İstikrar | WhatsApp · Mesaj gönder: Ad Soyad | Metin · İzin ver: Ad Soyad | 2026-12-30 | 2027-01-02 | Açıklama · Ceza işle: Ad Soyad | 2 | Neden');
    const examples=[
+    ['Tema uygula','Tema uygula: Canlı şerit'],['Menü rengi','Menü rengi: RAPORLAR VE ANALİZLER | Mor'],
+    ['Menü sırala','Menü sırala: HIZLI İŞLEMLER | GENEL RAPOR, OYUNCU İŞLEMLERİ'],['Tema seçimleri','Tema seçimleri aç'],
+    ['Oyuncu listesi','Oyuncu listesi görünümü: Durum etiketli liste'],
     ['Oyuncu ekle','Oyuncu ekle: Ad Soyad | 7 | OS | 2000-01-01 | 2026-12-30'],
     ['Oyuncu çıkar','Oyuncu çıkar: Ad Soyad'],['Davet oluştur','Davet oluştur: Ad Soyad'],
     ['Sezon istatistiği','İstatistik düzelt: Ad Soyad | Gol | 5'],
