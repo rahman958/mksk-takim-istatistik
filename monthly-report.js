@@ -71,7 +71,7 @@ function playerFocus(old,cur,keeper){
   return cur.rated<2?'Performans eğilimini değerlendirmek için en az iki puanlı maç kaydı gerekiyor.':'İyi giden yönlerini sürdür. Gelecek ay maç başına katkını ve puan ortalamanı yeniden karşılaştır.';
 }
 let monthlyInstance=0;
-export async function openMonthlyReport({load,season,player=false,formatDate,initialPlayer=null,inlineRoot=null,lockedPlayer=false,initialMonth=null,allowSelection=false,canEditGoalLinks=false,saveGoalLinks=null,openArchive=null,archiveAccess=null}){
+export async function openMonthlyReport({load,season,player=false,formatDate,initialPlayer=null,inlineRoot=null,lockedPlayer=false,initialMonth=null,initialRoute=null,allowSelection=false,canEditGoalLinks=false,saveGoalLinks=null,openArchive=null,archiveAccess=null}){
   if(!inlineRoot&&document.querySelector('.monthly-report[open]'))return;
   installAnalyticsStyles();
   const dialog=document.createElement(inlineRoot?'section':'dialog'),titleId='monthly-report-title-'+(++monthlyInstance);
@@ -407,7 +407,7 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
        reportCard('Sezonun Bütün Oyuncu Maçları',played.length?table(['Tarih','Rakip','Gol','Asist','Puan','Maçın adamı',...(chosen.keeper?['Yediği gol']:[])],played.map(g=>[formatDate(g.match_date),g.opponent,display(number(g.goals)),display(number(g.assists)),display(number(g.points)),award(g.man_of_match)>0?'Evet':'—',...(chosen.keeper?[display(number(g.goals_conceded))]:[])])):'<p>Kayıtlı oyuncu maç kartı yok.</p>');
     }
 
-    let section='overview',specialChoice=0;
+    let section=initialRoute?.section||'overview',specialChoice=0;
     const sectionNames={special:'ÖZEL ANALİZLER',overview:'GENEL ÖZET',contribution:'KATKI DAĞILIMI',stability:'İSTİKRAR',keeper:'KALECİLER',results:'GALİBİYET / MAĞLUBİYET',partners:'BİRLİKTE OYNAMA',comeback:'GERİ DÖNÜŞ',players:'OYUNCULAR',performance:'PERFORMANS KARNESİ',chemistry:'UYUM HARİTASI',alternatives:'ALTERNATİF KADRO',dependency:'KADROYA BAĞIMLILIK',goal_links:'GOL / ASİST ORTAKLIĞI',opponents:'RAKİP DOSYASI',all:'TÜMÜNÜ GÖSTER'};
     const sections=document.createElement('nav');sections.className='report-section-tabs';sections.setAttribute('aria-label','Rapor bölümleri');out.before(sections);
     const sectionStyle=document.createElement('style');sectionStyle.textContent='.monthly-report .report-section-tabs{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin:16px 0!important;width:100%;box-sizing:border-box}.monthly-report .report-section-tabs button{display:block!important;width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:13px 16px!important;background:#e8eff8!important;color:#173957!important;-webkit-text-fill-color:#173957!important;border:1px solid #a9bfd5!important;border-radius:10px!important;font-size:16px!important;font-weight:750!important;line-height:1.4!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere}.monthly-report .report-section-tabs button[aria-pressed=true]{background:#245578!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#245578!important;box-shadow:inset 5px 0 #8ed5e6}.monthly-report .report-section-tabs button:focus-visible{outline:3px solid #277eb2;outline-offset:2px}[data-report-section][hidden]{display:none!important}.monthly-report button[data-view=team]{background:#1763a3!important;border:2px solid #1763a3!important}.monthly-report button[data-view=player]{background:#7142a3!important;border:2px solid #7142a3!important}.monthly-report button[data-season-all]{background:#08766f!important;border:2px solid #08766f!important}.monthly-report button[data-view],.monthly-report button[data-season-all]{color:#fff!important;-webkit-text-fill-color:#fff!important;min-height:48px!important;font-weight:800!important;white-space:normal!important}.monthly-report button[data-view][aria-pressed=true],.monthly-report button[data-season-all][aria-pressed=true]{outline:3px solid #193958!important;outline-offset:3px;box-shadow:inset 0 -4px #ffffff77!important}.monthly-report .report-active-scope{padding:12px 14px!important;border:1px solid #91b7cc;border-radius:10px;background:#e3f2f5;color:#153e55!important;-webkit-text-fill-color:#153e55!important;font-weight:800!important}.monthly-report .report-section-scope{font-size:13px!important;line-height:1.5!important;color:#3b546d!important;-webkit-text-fill-color:#3b546d!important;font-weight:700!important;margin:8px 0!important}';dialog.append(sectionStyle);
@@ -503,5 +503,15 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     body.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{view=button.dataset.view;section=view==='team'?'overview':'all';render();});
     dialog.append(reportPalette);
     render();
+    if(initialRoute?.detail){
+      const normalize=t=>String(t||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim();
+      const wanted=normalize(initialRoute.detail);
+      const heading=[...out.querySelectorAll('summary,h3,h4')].find(h=>normalize(h.textContent)===wanted);
+      if(heading){
+        let node=heading.parentElement;
+        while(node&&node!==out){if(node.tagName==='DETAILS')node.open=true;node.hidden=false;node=node.parentElement;}
+        heading.scrollIntoView({block:'nearest'});
+      }
+    }
   }catch(error){status.textContent='Rapor açılamadı. '+error.message;}
 }
