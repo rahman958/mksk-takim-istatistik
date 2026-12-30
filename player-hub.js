@@ -1,3 +1,4 @@
+import {mountPlayerDossierShare} from './player-dossier-share.js?v=20261231-full-dossier-1';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
 import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';
@@ -105,6 +106,7 @@ export function initPlayerHub(api){
    box.innerHTML=`<div class="hub-dossier-identity">
      <img src="güncel logo.jfif" alt="MKSK logosu" width="48" height="48"><h3>${esc(p.full_name)}</h3>
      <p>${[p.jersey_number,p.position?.toLocaleUpperCase('tr-TR')].filter(value=>value!=null&&value!=='').map(esc).join(' · ')}</p>
+     <p><strong>YÖNETİM GÖREVİ:</strong> ${esc(p.management_role||'—')}</p>
    </div>
    <section class="hub-season-overview">
      <label>Sezon<select class="hub-season"></select></label>
@@ -166,6 +168,8 @@ export function initPlayerHub(api){
      }catch(error){status.textContent='Görevden alınamadı: '+(error.message||'Yeniden dene.');dismiss.disabled=false;}
     };
    }
+   d.dataset.exportUi='true';
+   if(!operationsOnly)mountPlayerDossierShare(box.querySelector('.hub-dossier-identity'),{db,player:p,can:allowed,season:api.season()});
    installDossierActions(d,p.full_name);
    const overview=box.querySelector('.hub-season-overview');
    const detail=box.querySelector('.hub-season-detail');
@@ -197,7 +201,7 @@ export function initPlayerHub(api){
          const rating=overview?.players?.[id],avg=rating?.average_rating??null;if(!row&&rating)row={matches:0,goals:0,assists:0};const visibleGrades=box.querySelector('.hub-visible-grades');if(visibleGrades)visibleGrades.innerHTML=gradePairHtml(rating);
          totals.innerHTML=row?fields([['Maç',row.matches],['Gol',row.goals],['Asist',row.assists],['Yenilen Gol',row.goals_conceded??0],['Genel Başarı',rating?.percent==null?'—':rating.percent+'%'],['Son Maç Puanı',formatHubGrade(rating?.last_match_rating)],['Maç Puanı Ortalaması',formatHubGrade(rating?.average_rating)],['İlk sayılacak maç',rating?.join_first_match==null?'—':rating.join_first_match+'. maç'],['Giriş sonrası takım maçı',rating?.eligible_matches??'—'],['Kaçırdığı maç',rating?.missed_matches??'—'],['Katılım oranı',rating?.participation_percent==null?'—':Number(rating.participation_percent).toLocaleString('tr-TR',{maximumFractionDigits:1})+'%']]):'<p>Bu sezonda istatistik kaydı yok.</p>';
          if(rating?.participation_warning){const warning=document.createElement('p');warning.textContent=rating.participation_warning;totals.append(warning);}
-         let shareMatches=[];if(row)totals.append(shareButton('OYUNCU İSTATİSTİKLERİ',()=>playerStatsText({...p,...row,...rating,full_name:p.full_name},selected,shareMatches)));
+         let shareMatches=[];
          detail.innerHTML=row?fields([['Yediği gol',row.goals_conceded],['Maçın adamı',row.man_of_match],['Antrenman',row.attendance_matches],['Antrenman golü',row.attendance_goals],['Antrenman puanı',row.attendance_points]]):'';
          chart.textContent='Puan grafiği yükleniyor…';
          history.textContent='Maç geçmişi yükleniyor…';
