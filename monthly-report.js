@@ -501,7 +501,32 @@ export async function openMonthlyReport({load,season,player=false,formatDate,ini
     month.onchange=()=>{allSeason=false;render();};allButton.onclick=()=>{allSeason=true;render();};
     if(picker)picker.onchange=()=>{picker.dataset.userChosen='1';render();};
     body.querySelectorAll('[data-view]').forEach(button=>button.onclick=()=>{view=button.dataset.view;section=view==='team'?'overview':'all';render();});
-    dialog.append(reportPalette);
+    // Keep wide report tables readable on narrow phones.
+    const mobileTables=document.createElement('style');
+    mobileTables.textContent=`
+    @media(max-width:600px){
+      .monthly-report .mobile-report-wrap{max-width:100%!important;min-width:0!important;overflow:visible!important}
+      .monthly-report table[data-mobile-cards]{display:block!important;width:100%!important;min-width:0!important;border:0!important;table-layout:auto!important}
+      .monthly-report table[data-mobile-cards] thead{display:none!important}
+      .monthly-report table[data-mobile-cards] tbody{display:grid!important;gap:8px!important;width:100%!important}
+      .monthly-report table[data-mobile-cards] tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;padding:10px!important;border:1px solid #b8cddd!important;border-radius:10px!important;background:#f4f8fb!important;box-sizing:border-box!important}
+      .monthly-report table[data-mobile-cards] td{display:block!important;min-width:0!important;padding:5px!important;border:0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:14px!important;text-align:left!important}
+      .monthly-report table[data-mobile-cards] td::before{content:attr(data-label);display:block;font-size:11px;font-weight:700;color:#456078;margin-bottom:3px}
+      .monthly-report table[data-mobile-cards] td:first-child{grid-column:1/-1;font-weight:700!important;border-bottom:1px solid #c8d9e5!important}
+    }`;
+    function markReportTables(){
+      out.querySelectorAll('table').forEach(t=>{
+        const heads=[...t.querySelectorAll('thead th')].map(h=>h.textContent.trim());
+        if(heads.length<4)return;
+        t.setAttribute('data-mobile-cards','');
+        if(t.parentElement!==out)t.parentElement?.classList.add('mobile-report-wrap');
+        t.querySelectorAll('tbody tr').forEach(row=>[...row.cells].forEach((cell,i)=>cell.dataset.label=heads[i]||''));
+      });
+    }
+    const tableObserver=new MutationObserver(markReportTables);
+    tableObserver.observe(out,{childList:true,subtree:true});
+    dialog.addEventListener('close',()=>tableObserver.disconnect(),{once:true});
+    dialog.append(reportPalette,mobileTables);
     render();
     if(initialRoute?.detail){
       const normalize=t=>String(t||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim();
