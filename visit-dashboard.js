@@ -33,6 +33,23 @@ export function mountVisitDashboard(panel,db,getRole){
  .vd-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.vd-filters label{font-size:12px;min-width:0}.vd-filters input,.vd-filters select{width:100%;border:1px solid #a7bdcd;border-radius:7px;padding:8px;background:white;color:#173957}
  .vd-person{border:1px solid #b7ccda;background:#f3f8fb;border-radius:10px;padding:9px;margin:6px 0;font-size:13px}.vd-person summary{cursor:pointer;font-weight:700;color:#173957}.vd-person p{margin:5px 0}.vd-person .vd-meta,.vd-note{font-size:12px;color:#476177}.vd-online{color:#08745a;font-weight:700}.vd-section{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #d4e2ea;padding:5px 0}
  .visit-dashboard>details{border:1px solid #b7ccda;border-radius:9px;padding:9px;margin:8px 0}.visit-dashboard>details>summary{font-weight:700;cursor:pointer}.vd-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:6px 0}.vd-bar i{background:#087f83;height:9px;border-radius:5px;display:block}.vd-bar span{min-width:48px}
+ 
+ #visit-panel{background:#f5f2fa!important;color:#25213e!important;border:1px solid #bcb2d1!important}
+ #visit-panel *{-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+ #visit-panel header{background:#443368!important;color:#fff!important}
+ #visit-panel header *{color:#fff!important}
+ #visit-panel .vd-stat{background:#e5ddf5!important;border-color:#a797c7!important;color:#342451!important}
+ #visit-panel .vd-stat:nth-child(2){background:#d6efeb!important;color:#104d49!important;border-color:#87bcb5!important}
+ #visit-panel .vd-stat:nth-child(3){background:#f8e6d7!important;color:#633a20!important;border-color:#d4b39c!important}
+ #visit-panel .vd-stat b{color:inherit!important}
+ #visit-panel .vd-person,#visit-panel>details{background:#fff!important;border-color:#b7aaca!important;color:#25213e!important}
+ #visit-panel .vd-person summary,#visit-panel>details>summary{background:#eee8f8!important;color:#352357!important;border-radius:6px;padding:6px}
+ #visit-panel .vd-person p,#visit-panel .vd-person strong,#visit-panel .vd-section,#visit-panel .vd-meta,#visit-panel .vd-note,#visit-panel [data-status],#visit-panel .vd-filters label{color:#353049!important}
+ #visit-panel .vd-online{color:#006b50!important}
+ #visit-panel button{background:#48336c!important;color:#fff!important}
+ #visit-panel input,#visit-panel select,#visit-panel option{background:#fff!important;color:#25213e!important;border-color:#9d8eb6!important}
+ #visit-panel .vd-bar i{background:#67508e!important}
+ #visit-panel .vd-section{border-color:#d5cce2!important}
  `;panel.append(css);
  const $=s=>panel.querySelector(s);let people=[],sessions=[],events=[],busy=false;
  const render=()=>{
@@ -44,8 +61,8 @@ export function mountVisitDashboard(panel,db,getRole){
   $('[data-people]').innerHTML=rows.map(p=>{const counts=new Map();p.sections.forEach(e=>counts.set(e.section,(counts.get(e.section)||0)+1));const seconds=p.visits.reduce((n,s)=>n+(s.active_seconds||0),0);return '<details class="vd-person"><summary>'+esc(p.full_name)+(online(p)?' <span class="vd-online">● Çevrimiçi</span>':'')+'</summary><p>'+esc(p.role==='admin'?'Yönetici':p.role==='player'?'Oyuncu':'Hesap bağlı değil')+' · '+p.visits.length+' giriş</p><p class="vd-meta">Son giriş · '+esc(dateText(p.visits[0]?.started_at))+'<br>Aktif süre · '+Math.floor(seconds/60)+' dk</p><strong>Açılan bölümler</strong>'+(counts.size?[...counts].sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="vd-section"><span>'+esc(k)+'</span><b>'+v+'</b></div>').join(''):'<p>Henüz bölüm kaydı yok.</p>')+(p.sections.length?'<p class="vd-meta">Son bölüm · '+esc(p.sections[0].section)+' · '+esc(dateText(p.sections[0].opened_at))+'</p>':'')+(p.sections.length?'<details><summary>Son açılan bölümler</summary>'+p.sections.slice(0,10).map(x=>'<div class="vd-section"><span>'+esc(x.section)+'</span><small>'+esc(dateText(x.opened_at))+'</small></div>').join('')+'</details>':'')+'</details>';}).join('')||'<p>Uygun kişi bulunamadı.</p>';
   const days=Array.from({length:7},(_,i)=>dateKey(new Date(now-(6-i)*86400000)));
   const counts=days.map(d=>sessions.filter(s=>dateKey(new Date(s.started_at))===d).length),max=Math.max(1,...counts);
-  $('[data-week]').innerHTML=days.map((d,i)=>'<div class="vd-bar"><span>'+d.slice(5).split('-').reverse().join('.')+'</span><i style="width:'+Math.round(55*counts[i]/max)+'%"></i>'+counts[i]+'</div>').join('');
-  $('[data-inactive]').textContent=people.filter(p=>!sessions.some(s=>s.player_id===p.id&&now-new Date(s.started_at).getTime()<7*86400000)).map(p=>p.full_name).join(' · ')||'Yok';
+  $('[data-week]').innerHTML=days.map((d,i)=>'<div class="vd-bar"><span>'+d.split('-').reverse().join('.')+'</span><i style="width:'+Math.round(55*counts[i]/max)+'%"></i>'+counts[i]+'</div>').join('');
+  $('[data-inactive]').style.whiteSpace='pre-line';$('[data-inactive]').textContent=people.filter(p=>!sessions.some(s=>s.player_id===p.id&&now-new Date(s.started_at).getTime()<7*86400000)).map(p=>p.full_name).join('\n')||'Yok';
  };
  async function refresh(){if(busy)return;busy=true;$('[data-status]').textContent='Yükleniyor…';try{
   const [p,s,e]=await Promise.all([db.from('players').select('id,full_name').is('archived_at',null).is('team_left_on',null),db.from('player_visit_sessions').select('player_id,started_at,last_seen,active_seconds').order('started_at',{ascending:false}).limit(5000),db.from('club_section_visits').select('player_id,section,opened_at').order('opened_at',{ascending:false}).limit(5000)]);
