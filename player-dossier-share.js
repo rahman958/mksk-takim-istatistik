@@ -38,6 +38,12 @@ async function collect(db,p,can,scope,privateFields){
   for(const s of stats){const same=allStats.filter(x=>x.season===s.season);const rank=k=>num(s[k])==null?'—':String(1+same.filter(x=>num(x[k])!=null&&num(x[k])>num(s[k])).length)+'.';ranks.set(s.season,[rank('goals'),rank('assists'),rank('man_of_match')]);}
  }catch{/* Rankings remain unavailable when season totals are restricted. */}
  const seasons=[...new Set([...stats.map(r=>r.season),...matches.map(r=>r.season)].filter(Boolean))].filter(s=>scope==='all'||s===scope).sort().reverse();
+ let lineups=[];if(can('lineup'))try{lineups=await pages(()=>db.from('match_lineups').select('id,season,match_date,opponent,positions').order('match_date').order('id'));}catch{}
+ let personalRecords=[];if(can('history'))try{
+  const r=await db.rpc('club_record_review',{p_action:'list',p_data:{}});if(!r.error){
+   const name=norm(p.full_name);personalRecords=(r.data?.records||[]).filter(x=>name&&(norm(x.title).includes(name)||norm(x.description).includes(name)));
+  }
+ }catch{}
  const ratings=new Map();
  for(const season of seasons){try{const r=await db.rpc('club_dashboard_totals',{p_season:season});if(!r.error&&r.data?.players?.[p.id])ratings.set(season,r.data.players[p.id]);}catch{}}
  const sections=[];
@@ -45,6 +51,13 @@ async function collect(db,p,can,scope,privateFields){
  add('OYUNCU BİLGİLERİ',['Mevki: '+val(p.position),'Forma: '+val(p.jersey_number),'Yönetim görevi: '+val(p.management_role),'Takıma giriş: '+(p.joined_at?day(p.joined_at):val(p.join_year)),'Durum: '+val(p.status)]);
  for(const season of seasons){
   const s=stats.find(r=>r.season===season),r=ratings.get(season),ms=matches.filter(x=>x.season===season),rated=ms.filter(x=>num(x.points)!=null),conceded=ms.filter(x=>num(x.conceded)!=null);
+  const previous=stats.filter(x=>String(x.season)<season).sort((a,b)=>String(b.season).localeCompare(String(a.season)))[0];
+  if(previous&&s)add('SEZON KARŞILAŞTIRMASI · '+season,[
+   'Önceki sezon: '+previous.season,
+   'Maç: '+fmt(previous.matches)+' → '+fmt(s.matches)+' · Gol: '+fmt(previous.goals)+' → '+fmt(s.goals),
+   'Asist: '+fmt(previous.assists)+' → '+fmt(s.assists)+' · Maçın adamı: '+fmt(previous.man_of_match)+' → '+fmt(s.man_of_match),
+   ...(keeper(p)?['Yenilen gol: '+fmt(previous.goals_conceded)+' → '+fmt(s.goals_conceded)]:[])
+  ]);
   add('SEZON ÖZETİ · '+season,[
    'Maç: '+fmt(s?.matches)+' · Gol: '+fmt(s?.goals)+' · Asist: '+fmt(s?.assists),
    'Maçın adamı: '+fmt(s?.man_of_match)+' · Puan ortalaması: '+fmt(r?.average_rating)+' / 10',
@@ -80,6 +93,40 @@ async function collect(db,p,can,scope,privateFields){
   }
   const max=(k)=>{const ns=ms.map(m=>num(m[k])).filter(n=>n!=null);return ns.length?fmt(Math.max(...ns)):'—';};
   add('KİŞİSEL REKORLAR · '+season,['Kayıtlı maçlarda en çok gol: '+max('goals'),'En çok asist: '+max('assists'),'En yüksek puan: '+max('points')]);
+  if(personalRecords.length&&s){
+   const targets=personalRecords.map(record=>{
+    const unit=norm(record.unit),key=unit==='gol'?'goals':unit==='asist'?'assists':null;
+    if(!key||num(record.value)==null||num(s[key])==null)return null;
+    const left=Math.max(0,num(record.value)-num(s[key]));
+    return val(record.title)+' · '+val(record.season)+' · Rekor '+fmt(record.value)+' '+val(record.unit)+' · Bu sezon '+fmt(s[key])+' · Eşitlemeye '+fmt(left)+' kaldı';
+   }).filter(Boolean);
+   if(targets.length)add('REKOR TAKİBİ · '+season,targets);
+  }
+  add('EN İYİ 3 MAÇ · '+season,[...rated].sort((a,b)=>num(b.points)-num(a.points)||String(b.date).localeCompare(String(a.date))).slice(0,3).map((m,i)=>(i+1)+'. '+day(m.date)+' · '+val(m.opponent)+' · '+fmt(m.points)+' / 10 · '+fmt(m.goals)+' gol · '+fmt(m.assists)+' asist'));
+  if(can('lineup')){
+   const roles=ms.flatMap(m=>lineups.filter(l=>l.season===season&&l.match_date===m.date&&norm(l.opponent)===norm(m.opponent)).flatMap(l=>(Array.isArray(l.positions)?l.positions:[]).filter(slot=>slot.player_id===p.id&&slot.role).map(slot=>day(m.date)+' · '+val(m.opponent)+' · '+slot.role)));
+   add('KADRODA YAZILAN MEVKİLER · '+season,roles.length?[...new Set(roles)]:['Eşleşen tarihli kadroda mevki kaydı yok. Kadro görevleri oynanan mevkiyi kesinleştirmez.']);
+  }
+  const missing=ms.filter(m=>num(m.points)==null||num(m.goals)==null||num(m.assists)==null||m.score==='—');
+  add('VERİ KONTROLÜ · '+season,[
+   'Sezon toplamı: '+fmt(s?.matches)+' maç · Tarihli oyuncu kaydı: '+ms.length,
+   ...(num(s?.matches)!=null&&num(s.matches)!==ms.length?['Toplu sezon toplamı ile tarihli kayıt sayısı farklı. Eski toplu kayıtlar ayrıca kontrol edilmeli.']:[]),
+   ...(missing.length?missing.map(m=>day(m.date)+' · '+val(m.opponent)+' · '+[num(m.points)==null?'puan eksik':'',num(m.goals)==null?'gol bilgisi eksik':'',num(m.assists)==null?'asist bilgisi eksik':'',m.score==='—'?'skor yok':''].filter(Boolean).join(', ')):['Tarihli oyuncu kayıtlarında bu alanlarda eksik bulunmadı.'])
+  ]);
+  if(can('puantaj')||can('statistics')){
+   try{
+    const a=await db.rpc('club_player_match_status',{p_player:p.id,p_season:season});if(a.error)throw a.error;
+    const calendar=(a.data||[]).map(m=>{
+     const raw=String(m.status||'').toLocaleUpperCase('tr-TR'),n=norm(raw);
+     const sensitive=/izin|sakat|donuk|ceza|injur|leave|frozen|suspend/.test(n);
+     const permitted=privateFields.length>0&&(can('puantaj')||(/ceza|suspend/.test(n)?can('penalties'):can('leaves')));
+     const status=sensitive&&!permitted?'ÖZEL DURUM':raw||'VERİ YOK';
+     return {date:m.match_date,opponent:m.opponent,status};
+    }).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    add('KATILIM TAKVİMİ · '+season,calendar.map(m=>day(m.date)+' · '+val(m.opponent)+' · '+m.status));
+    sections[sections.length-1].calendar=calendar;
+   }catch{add('KATILIM TAKVİMİ · '+season,['Katılım kayıtları yüklenemedi.']);}
+  }
   const opponents=new Map();for(const m of ms){const k=val(m.opponent);if(!opponents.has(k))opponents.set(k,[]);opponents.get(k).push(m);}
   add('RAKİBE GÖRE PERFORMANS · '+season,[...opponents].map(([name,list])=>{const total=k=>list.some(m=>num(m[k])!=null)?fmt(list.reduce((a,m)=>a+(num(m[k])||0),0)):'—';const pr=list.map(m=>num(m.points)).filter(n=>n!=null);return name+' · '+list.length+' maç · Gol '+total('goals')+' · Asist '+total('assists')+' · Puan ort. '+(pr.length?fmt(pr.reduce((a,b)=>a+b,0)/pr.length):'—');}));
   if(keeper(p))add('KALECİ RAPORU · '+season,[
@@ -180,7 +227,12 @@ export function mountPlayerDossierShare(host,{db,player,can,season}){
  styles();const button=node('button','PAYLAŞ / İNDİR','mde-launch');button.type='button';button.dataset.exportUi='true';button.dataset.reportShare='true';host.after(button);
  button.onclick=()=>openDossier({db,p:player,can,season});
 }
-async function openDossier({db,p,can,season}){
+export async function loadPlayerDossierSections(db,p,can,scope,includePrivate=false){
+ if(!can('statistics'))throw Error('İstatistik yetkisi gerekli.');
+ return collect(db,p,can,scope,includePrivate?privateSections(db,p,scope).filter(x=>x[1]!=='archives'):[]);
+}
+export {openDossier as openPlayerDossierShare};
+async function openDossier({db,p,can,season,initialScope=season}){
  if(!canReportShare()||!can('statistics')||document.querySelector('.mde[open]'))return;
  const d=node('dialog',null,'mde');d.dataset.exportUi='true';d.innerHTML=
   '<header><h2>OYUNCU DOSYASI · PAYLAŞ / İNDİR</h2><button type="button" data-close>KAPAT ×</button></header>'+
@@ -191,7 +243,7 @@ async function openDossier({db,p,can,season}){
   '<p role="status" class="mde-note"></p><div data-result hidden><label>GÖRSEL SAYFASI<select data-page></select></label><canvas></canvas>'+
   '<div class="mde-actions"><button type="button" data-share>TÜM SAYFALARI PAYLAŞ</button><button type="button" data-download>BU SAYFAYI İNDİR</button></div></div>';
  document.body.append(d);const q=s=>d.querySelector(s),scope=q('[data-scope]'),priv=q('[data-private]'),status=q('[role=status]'),build=q('[data-build]'),result=q('[data-result]'),page=q('[data-page]');
- scope.append(new Option(season,season),new Option('Tüm sezonlar','all'));let canvases=[],files=[],ticket=0;
+ scope.append(new Option(season,season),new Option('Tüm sezonlar','all'));if(initialScope&&![season,'all'].includes(initialScope))scope.insertBefore(new Option(initialScope,initialScope),scope.lastChild);scope.value=initialScope||season;let canvases=[],files=[],ticket=0;
  const invalidate=()=>{ticket++;canvases=[];files=[];result.hidden=true;status.textContent='';};
  scope.onchange=invalidate;priv.onchange=invalidate;q('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
  if(can('visits')){
