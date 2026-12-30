@@ -265,7 +265,7 @@ async function openDossier({db,p,can,season,initialScope=season}){
    }catch{out.textContent='Kullanım bilgisi yüklenemedi.';}
   };
  }
- try{const r=await pages(()=>db.from('player_season_stats').select('season').eq('player_id',p.id).order('season'));if(d.isConnected){const current=scope.value;for(const s of [...new Set(r.map(x=>x.season).filter(Boolean))].sort().reverse())if(s!==season)scope.insertBefore(new Option(s,s),scope.lastChild);scope.value=current;}}catch{status.textContent='Sezon listesi tam yüklenemedi.';}
+ try{const r=await pages(()=>db.from('player_season_stats').select('season').eq('player_id',p.id).order('season'));if(d.isConnected){const current=scope.value;for(const s of [...new Set(r.map(x=>x.season).filter(Boolean))].sort().reverse())if(![...scope.options].some(o=>o.value===s))scope.insertBefore(new Option(s,s),scope.lastChild);scope.value=current;}}catch{status.textContent='Sezon listesi tam yüklenemedi.';}
  function paint(){const src=canvases[Number(page.value)];if(!src)return;const dst=q('canvas');dst.width=src.width;dst.height=src.height;dst.getContext('2d').drawImage(src,0,0);}
  page.onchange=paint;
  build.onclick=async()=>{
