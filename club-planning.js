@@ -6,7 +6,7 @@ export const planningModes=[
  ['smart','Akıllı Kadro Önerisi','lineup'],
  ['history','Kulüp Tarihi','history'],['check','Maç Öncesi Kontrol','lineup'],
  ['fair','Kadro Adalet Takibi','matches'],['opponent','Rakip Dosyası','tactics'],
- ['alternative','Alternatif Kadro','lineup'],['handover','Yönetici Devir Dosyası','messages']
+ ['handover','Yönetici Devir Dosyası','messages']
 ];
 function role(v){
  const p=norm(v).replace(/[^A-Z]/g,'');
@@ -21,6 +21,7 @@ function styles(){
  const s=document.createElement('style');s.id='club-planning-style';s.textContent='.club-plan{width:min(760px,calc(100vw - 18px));max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:#f2f7fa;color:#163750;border:1px solid #90aebe;border-radius:16px;padding:14px;box-sizing:border-box}.club-plan::backdrop{background:#102b4699}.club-plan *{box-sizing:border-box;min-width:0}.club-plan header{display:flex;align-items:center;justify-content:space-between;gap:8px}.club-plan h2,.club-plan h3,.club-plan h4{font-size:16px!important;line-height:1.35;margin:5px 0;overflow-wrap:anywhere}.club-plan p,.club-plan small,.club-plan label{font-size:13px;line-height:1.5;overflow-wrap:anywhere}.club-plan button{background:#205573!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #527f93;border-radius:8px;padding:8px 11px;min-height:38px;font-weight:700;font-size:13px!important;white-space:normal}.club-plan button:disabled{opacity:.5}.club-plan input,.club-plan select,.club-plan textarea{width:100%;background:#fff;color:#173950;border:1px solid #91adbd;border-radius:7px;padding:8px;font:inherit;font-size:16px!important}.club-plan label{display:block;margin:8px 0;font-weight:650}.club-plan .cp-actions,.club-plan .cp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.club-plan .cp-row,.club-plan details{background:#e3eff4;border:1px solid #b6cdd7;border-radius:9px;padding:9px;margin:6px 0;overflow-wrap:anywhere}.club-plan summary{cursor:pointer;font-weight:700;font-size:14px}.club-plan .cp-muted{color:#426174}.club-plan .cp-warning{border-left:3px solid #a65a28;padding:8px;background:#fff0df;color:#71451e}.club-plan .cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:7px}.club-plan [hidden]{display:none!important}.club-plan .cp-row strong{display:block}.club-plan .cp-list{display:grid;gap:4px}.club-plan .cp-list>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #bed0d9;padding:6px 0;font-size:13px}';document.head.append(s);
 }
 export async function openClubPlanning({db,season,can,mode='smart',actions={},context=null}){
+ if(mode==='alternative')mode='smart';
  const allowed=m=>{const row=planningModes.find(x=>x[0]===m);return !!row&&(can(row[2])||(m==='changes'&&can('lineup'))||(m==='check'&&can('matches'))||(m==='fair'&&(can('lineup')||can('analytics'))));};
  if(!allowed(mode)||!db)return;
  styles();const d=document.createElement('dialog');d.className='club-plan';
@@ -107,18 +108,18 @@ export async function openClubPlanning({db,season,can,mode='smart',actions={},co
   if(!allowed(activeMode)){say('Bu bölüm için yetkin yok.');return;}
   try{await getData();if(ticket!==token||!d.open)return;say('');
    const l=snapshot();const mode=activeMode;
-   if(mode==='smart'||mode==='alternative'){
-    main.innerHTML='<h3>'+esc(mode==='smart'?'AKILLI KADRO ÖNERİSİ':'ALTERNATİF KADRO')+'</h3>'+lineupPicker(l)+
-      (mode==='alternative'?field('Yerine oyuncu aranacak',select('out',option('','Oyuncu seç')+cache.players.map(p=>option(p.id,p.full_name)).join(''))):'')+
+   if(mode==='smart'){
+    main.innerHTML='<h3>'+'AKILLI KADRO ÖNERİSİ'+'</h3>'+lineupPicker(l)+
+      field('Yerine oyuncu aranacak (isteğe bağlı)',select('out',option('','Tüm kadroyu öner')+cache.players.map(p=>option(p.id,p.full_name)).join('')))+
       '<div class="cp-actions"><button type="button" data-run>Öneriyi göster</button></div><div data-result></div>'+
       (mode==='smart'?'<div class="cp-actions"><button type="button" data-apply disabled>Taslağa uygula</button></div>':'');
     main.querySelector('[data-run]').onclick=()=>{
      const current=selectedLineup();
-     if(mode==='smart'){showSuggestions(current);return;}
+     if(!main.querySelector('[data-out]').value){showSuggestions(current);return;}const apply=main.querySelector('[data-apply]');if(apply)apply.disabled=true;
      const id=main.querySelector('[data-out]').value,p=cache.players.find(x=>x.id===id),slot=current?.positions?.find(x=>x.player_id===id),used=new Set((current?.positions||[]).map(x=>x.player_id));
      const list=p?cache.players.filter(x=>x.id!==id&&!used.has(x.id)&&Number.isFinite(rank(x,slot?.role||p.position,used))).sort((a,b)=>rank(b,slot?.role||p.position,used)-rank(a,slot?.role||p.position,used)):[];
      main.querySelector('[data-result]').innerHTML=p?(list.length?rows(list.map(x=>[x.full_name,x.position||'Mevki yok'])):'<p>Uygun aday bulunamadı.</p>'):'<p>Önce oyuncu seç.</p>';
-    };main.querySelector('[data-lineup]').onchange=()=>{main.querySelector('[data-result]').replaceChildren();const b=main.querySelector('[data-apply]');if(b)b.disabled=true;};return;
+    };main.querySelector('[data-out]').onchange=()=>{main.querySelector('[data-result]').replaceChildren();const b=main.querySelector('[data-apply]');if(b)b.disabled=true;};main.querySelector('[data-lineup]').onchange=()=>{main.querySelector('[data-result]').replaceChildren();const b=main.querySelector('[data-apply]');if(b)b.disabled=true;};return;
    }
    if(mode==='check'){
     main.innerHTML='<h3>MAÇ ÖNCESİ KONTROL</h3>'+lineupPicker(l)+'<div data-result></div>';
