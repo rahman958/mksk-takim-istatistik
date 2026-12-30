@@ -1,4 +1,4 @@
-import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20261230-badge-1';
+import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20261230-usage-share-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
@@ -1705,6 +1705,7 @@ var openClubEmail;
   if(staffCan('defense_send')||staffCan('defense_read'))addMenuButton(discipline,'GELEN SAVUNMALAR','TALEPLER VE OYUNCU YANITLARI','file-text',()=>void defenseCenter.open('admin'));
   addMenuButton(discipline,'KURALLAR VE DİSİPLİN','TAKIM MADDELERİ VE İDARİ KISIM','book-open-check',()=>openClubRules({db:supabase}));
   if(staffCan('purge_records'))addMenuButton(manage,'KALICI SİLME MERKEZİ','SİLİNMİŞ VE İPTAL EDİLMİŞ KAYITLAR','trash-2',()=>openPurgeBin(supabase));
+  if(staffCan('visits'))addMenuButton(manage,'AKTİF KULLANIM / GİRİŞLER','KİŞİ BAZLI GİRİŞ VE BÖLÜM GEÇMİŞİ','activity',()=>simpleActivate(simplePick('visits')));
   const all=section(box,'DİĞER BÖLÜMLER','layout-grid');
   addMenuButton(all,'TÜM BÖLÜMLER','GEÇMİŞ, YEDEK VE DİĞER İŞLEMLER','menu',function(){simpleCatalog(true,this);});
   mountMenuLayouts({host:box,db:supabase,owner:!!staffState?.owner});
