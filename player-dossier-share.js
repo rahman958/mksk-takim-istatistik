@@ -175,6 +175,7 @@ function renderPages(p,scope,sections,logo){
 function asBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Görsel hazırlanamadı.')),'image/png'));}
 function download(blob,name){const a=node('a');const url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 export function mountPlayerDossierShare(host,{db,player,can,season}){
+ host?.closest('.hub-dossier')?.querySelector(':scope > .mksk-export-launch')?.remove();
  if(!host||!canReportShare()||!can('statistics'))return;
  styles();const button=node('button','PAYLAŞ / İNDİR','mde-launch');button.type='button';button.dataset.exportUi='true';button.dataset.reportShare='true';host.after(button);
  button.onclick=()=>openDossier({db,p:player,can,season});
