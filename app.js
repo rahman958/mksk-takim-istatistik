@@ -1,4 +1,4 @@
-import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20261229-usage-1';
+import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20261230-contrast-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
