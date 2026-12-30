@@ -1,3 +1,4 @@
+import {openPlayerGeneralDossier} from './player-general-dossier.js?v=20270101-general-1';
 import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20261230-usage-share-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
@@ -1687,6 +1688,7 @@ var openClubEmail;
     }
   }).catch(()=>{});
   addMenuButton(reports,'OYUNCU İSTATİSTİK ÖZETİ','SEZON LİDERLERİ VE KISA İSTATİSTİKLER','chart-column',()=>ensureSeasonOverview().open());
+  if(staffCan('statistics')&&staffCan('analytics'))addMenuButton(reports,'OYUNCU GENEL DOSYASI','OYUNCU SEÇ · TÜM SEZONLAR VE ANALİZLER','folder-open',()=>openPlayerGeneralDossier({db:supabase,can:staffCan,season:selectedSeason}));
   if(staffCan('statistics')||staffCan('visual_center')){
     const visuals=section(box,'GÖRSELLER VE PAYLAŞIM','image');
     if(staffCan('statistics'))addMenuButton(visuals,'GÖRSEL VE ANALİZ PAYLAŞIMLARI','TAKIM LİSTESİ VE İSTATİSTİK GÖRSELLERİ','chart-column',openShareMenu);
