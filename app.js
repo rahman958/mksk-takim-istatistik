@@ -34,7 +34,7 @@ import { matchCards } from './match-cards.js?v=20261229-system-1';
 import {initSeasonOverview} from './season-overview.js?v=20261228-share-permission-1';
 import './compact-sections.js?v=20261118-history-open-1';
 import {openPuantaj} from './mksk-puantaj.js?v=20261229-visual-1';
-import {openMonthlyReport} from './monthly-report.js?v=20261229-assistant-routes-1';
+import {openMonthlyReport} from './monthly-report.js?v=20261229-mobile-1';
 
 function openClubMonthlyReport(personal=false,initialPlayer=null,inlineRoot=null,initialMonth=null,initialRoute=null){
   const season=selectedSeason, id=window.__mkskPlayerHomeRecord?.id||selfGrowthPlayer;
