@@ -1,5 +1,3 @@
-import {openExport} from './report-export.js?v=20261228-share-permission-1';
-import {canReportShare} from './report-share-policy.js?v=20261228-permission-1';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
 import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';
@@ -97,63 +95,6 @@ export function initPlayerHub(api){
  const check=()=>!document.getElementById('admin-view')?.classList.contains('hidden');
  const allowed=area=>check()&&api.can(area);
  async function people(){const all=[];for(let n=0;;n+=500){const r=await db.from('players').select('id,full_name,jersey_number,position').is('archived_at',null).is('team_left_on',null).order('id').range(n,n+499);if(r.error)throw r.error;all.push(...r.data);if(r.data.length<500)return prioritizeClubPlayers(all);}}
- async function openPlayerShare(initialId=null){
-  if(!allowed('roster')||!canReportShare())return;
-  const d=modal('OYUNCU DOSYASI PAYLAŞ'),box=d.querySelector('.hub-content');
-  box.innerHTML='<p>Kişi ve başlıkları seç. Paylaşmadan önce metnin tamamını önizleyebilirsin.</p><label>Oyuncu<select data-person></select></label><label>Sezon<select data-season></select></label><fieldset data-parts><legend>Paylaşılacak başlıklar</legend></fieldset><button type="button" data-prepare>ÖNİZLE / PAYLAŞ</button><p role="status"></p>';
-  const q=x=>box.querySelector(x),status=q('[role=status]'),button=q('[data-prepare]');
-  const parts=[['stats','Sezon istatistikleri','statistics'],['matches','Maç geçmişi','statistics'],['reports','Gelişim / yönetim raporları','reports'],['penalties','Ceza ve uyarılar','penalties'],['leaves','İzin geçmişi','leaves'],['awards','Sezon ödülleri','archives']].filter(x=>allowed(x[2]));
-  for(const [key,label] of parts){const l=document.createElement('label');l.style.display='block';const c=document.createElement('input');c.type='checkbox';c.value=key;c.checked=true;l.append(c,document.createTextNode(' '+label));q('[data-parts]').append(l);}
-  button.disabled=true;
-  const unwrap=async query=>{const r=await query;if(r.error)throw r.error;return r.data||[];};
-  async function allRows(make){const out=[];for(let i=0;;i+=500){const r=await unwrap(make().range(i,i+499));out.push(...r);if(r.length<500)return out;}}
-  try{
-   const list=await people();if(!d.isConnected)return;
-   q('[data-person]').replaceChildren(...list.map(p=>new Option(p.full_name,p.id)));
-   if(initialId&&list.some(p=>p.id===initialId))q('[data-person]').value=initialId;
-   const seasons=allowed('statistics')?await unwrap(db.from('player_season_stats').select('season').eq('player_id',q('[data-person]').value)):[];
-   const setSeasons=rows=>{const vals=[...new Set([api.season(),...rows.map(x=>x.season)])].filter(Boolean).sort().reverse();q('[data-season]').replaceChildren(...vals.map(x=>new Option(x,x)));};
-   setSeasons(seasons);let token=0;
-   q('[data-person]').onchange=async()=>{const t=++token;button.disabled=true;try{const rows=allowed('statistics')?await unwrap(db.from('player_season_stats').select('season').eq('player_id',q('[data-person]').value)):[];if(t===token)setSeasons(rows);}catch(e){status.textContent=e.message;}finally{if(t===token)button.disabled=false;}};
-   button.disabled=!list.length;
-  }catch(e){status.textContent='Liste açılamadı: '+e.message;return;}
-  button.onclick=async()=>{
-   if(!canReportShare()||!allowed('roster'))return;
-   const id=q('[data-person]').value,season=q('[data-season]').value,chosen=[...q('[data-parts]').querySelectorAll('input:checked')].map(x=>x.value);
-   if(!id||!chosen.length){status.textContent='Oyuncu ve en az bir başlık seç.';return;}
-   button.disabled=true;status.textContent='İçerik hazırlanıyor…';
-   try{
-    const player=(await unwrap(db.from('players').select('full_name,jersey_number,position,development_goal').eq('id',id)))[0];if(!player)throw Error('Oyuncu bulunamadı.');
-    const f=v=>v==null||v===''?'—':String(v),lines=['MECİDİYE KARAHİSAR SPOR KULÜBÜ','OYUNCU DOSYASI · '+player.full_name,season,'Forma: '+f(player.jersey_number)+' · Mevki: '+f(player.position)];
-    for(const key of chosen){
-     const part=parts.find(x=>x[0]===key);if(!part||!allowed(part[2]))throw Error('Paylaşım yetkisi değişti.');
-     lines.push('',part[1].toLocaleUpperCase('tr-TR'));
-     if(key==='stats'){
-      const r=(await unwrap(db.from('player_season_stats').select('*').eq('player_id',id).eq('season',season)))[0];
-      if(!r){lines.push('Kayıt yok.');continue;}
-      for(const [label,k] of [['Maç','matches'],['Gol','goals'],['Asist','assists'],['Yenilen gol','goals_conceded'],['Maçın adamı','man_of_match'],['Antrenman','attendance_matches'],['Antrenman golü','attendance_goals'],['Antrenman puanı','attendance_points']])lines.push(label+': '+f(r[k]));
-      try{const o=await db.rpc('club_dashboard_totals',{p_season:season});if(!o.error&&o.data?.players?.[id]){const t=o.data.players[id];lines.push('Maç puanı ortalaması: '+f(t.average_rating)+' / 10','Katılım: '+f(t.participation_percent)+'%');}}catch{}
-     }else if(key==='matches'){
-      const rows=await allRows(()=>db.from('club_match_entries').select('id,match_date,opponent,our_score,opponent_score,player_entries').eq('season',season).is('cancelled_at',null).order('match_date',{ascending:false}).order('id'));
-      let count=0;for(const m of rows){const x=(m.player_entries||[]).find(e=>e?.player_id===id&&e.played!==false);if(!x)continue;count++;lines.push(formatClubDate(m.match_date)+' · '+m.opponent+' · '+f(m.our_score)+'–'+f(m.opponent_score)+' · Gol '+f(x.goals)+' · Asist '+f(x.assists)+' · Yenilen gol '+f(x.goals_conceded)+' · Puan '+f(x.points)+' / 10 · Maçın adamı '+(x.man_of_match===true||Number(x.man_of_match)>0?'Evet':'Hayır'));}if(!count)lines.push('Maç kaydı yok.');
-     }else if(key==='reports'){
-      lines.push('Gelişim hedefi: '+f(player.development_goal));const rows=await allRows(()=>db.from('player_report_history').select('id,body,created_at,author_name').eq('player_id',id).is('deleted_at',null).order('created_at',{ascending:false}).order('id'));
-      rows.forEach(x=>lines.push(date(x.created_at)+' · '+f(x.author_name)+'\n'+f(x.body)));if(!rows.length)lines.push('Rapor kaydı yok.');
-     }else if(key==='penalties'){
-      const rows=await unwrap(db.from('player_penalties').select('season,reason,given_on,total_matches,served_matches').eq('player_id',id).eq('cancelled',false).order('given_on',{ascending:false}));
-      rows.forEach(x=>lines.push(formatClubDate(x.given_on)+' · '+f(x.season)+' · '+f(x.reason)+' · Ceza '+f(x.total_matches)+' maç'));if(!rows.length)lines.push('Ceza kaydı yok.');
-     }else if(key==='leaves'){
-      const rows=await unwrap(db.from('club_leave_periods').select('starts_on,ends_on,public_reason,person_name').eq('person_name',player.full_name).order('starts_on',{ascending:false}));
-      rows.forEach(x=>lines.push(formatClubDate(x.starts_on)+' – '+formatClubDate(x.ends_on)+' · '+f(x.public_reason)));if(!rows.length)lines.push('İzin kaydı yok.');
-     }else if(key==='awards'){
-      const r=await db.rpc('club_read_season_awards',{p_player:id});if(r.error)throw r.error;const rows=(r.data?.awards||[]).filter(x=>x.mine===true);rows.forEach(x=>lines.push(f(x.season)+' · '+f(x.category||x.title||x.award_name)));if(!rows.length)lines.push('Ödül kaydı yok.');
-     }
-    }
-    if(!d.isConnected||!canReportShare()||!allowed('roster'))return;
-    status.textContent='Önizleme hazır.';openExport(null,player.full_name+' · Oyuncu dosyası',lines.join('\n'));
-   }catch(e){status.textContent='Eksiksiz hazırlanamadı: '+e.message+' Yeniden dene.';}finally{button.disabled=false;}
-  };
- }
  async function dossier(id,inlineHost=null,operationsOnly=false){
   if(!allowed('roster'))return;
   const d=inlineHost?inlineDossier(inlineHost,'OYUNCU BİLGİLERİ'):modal('OYUNCU YÖNETİMİ'),box=d.querySelector('.hub-content');box.textContent='YÜKLENİYOR…';
@@ -226,7 +167,6 @@ export function initPlayerHub(api){
     };
    }
    installDossierActions(d,p.full_name);
-   if(canReportShare()){const share=document.createElement('button');share.type='button';share.dataset.reportShare='true';share.className='mksk-export-launch';share.textContent='OYUNCU DOSYASINI PAYLAŞ / İNDİR';share.onclick=()=>openPlayerShare(id);box.querySelector('.hub-dossier-identity').after(share);}
    const overview=box.querySelector('.hub-season-overview');
    const detail=box.querySelector('.hub-season-detail');
    overview.hidden=!allowed('statistics');
@@ -471,5 +411,5 @@ export function initPlayerHub(api){
   document.querySelectorAll('[data-recall]').forEach(recall=>{if(recall.parentElement.querySelector('.hub-readers'))return;const b=document.createElement('button');b.type='button';b.className='hub-readers';b.textContent='KİM OKUDU?';b.onclick=()=>readers(recall.dataset.recall);recall.after(b);});
  }
  let queued=false;new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;setup();});}}).observe(document.body,{childList:true,subtree:true});setup();
- return {openPlayerShare,dossier:id=>openDirectory('active',id),orderDialog,readers,matches,openDirectory};
+ return {dossier:id=>openDirectory('active',id),orderDialog,readers,matches,openDirectory};
 }
