@@ -27,7 +27,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261229-system-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20261228-ack-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20270103-message-direct-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20270103-compact-1';
@@ -2391,7 +2391,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
     task_overdue:['Geciken görevi aç',item=>openOverdueTask(supabase,item.source_key,()=>void openStaffPanel())],
     task: ['Görevleri aç', () => openControlList(supabase)],
-    message: ['Mesajları aç', () => setDashboardPage('messages')],
+    message: ['Mesajı aç', item => openDirectPlayerMessage(item)],
     correction: ['Talepleri aç', () => setDashboardPage('corrections')],
     roster_change:['Oyuncu dosyasını aç',async item=>{
       if(!staffCan('roster'))throw Error('Oyuncu yönetimi yetkin kapalı.');
@@ -2931,3 +2931,46 @@ show=function(id){var result=playerCaseShowBase(id);if((id==='admin-view'||id===
 
 
 
+
+// Open the exact incoming player message from its notification.
+async function openDirectPlayerMessage(item) {
+  if (!staffCan('messages')) throw Error('Mesaj erişim yetkin kapalı.');
+  const id=String(item?.source_key||'');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+    setDashboardPage('messages');
+    throw Error('Bu eski bildirimin mesaj bağlantısı bulunamadı.');
+  }
+  const result=await supabase.rpc('club_open_message_notification',{p_message:id});
+  if(result.error) throw Error(result.error.message||'Mesaj açılamadı.');
+  const m=result.data;
+  const dialog=document.createElement('dialog');
+  dialog.className='direct-player-message';
+  dialog.setAttribute('aria-label','Oyuncudan gelen mesaj');
+  const header=document.createElement('header'),name=document.createElement('strong'),close=document.createElement('button');
+  name.textContent=m.player_name||'Oyuncu';close.type='button';close.textContent='Kapat ×';
+  close.onclick=()=>dialog.close();header.append(name,close);
+  const date=document.createElement('small');
+  date.textContent=new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(m.created_at));
+  const body=document.createElement('p');body.className='direct-message-body';body.textContent=m.body;
+  const footer=document.createElement('footer'),read=document.createElement('button'),inbox=document.createElement('button'),status=document.createElement('small');
+  read.type=inbox.type='button';read.textContent=m.read_at?'Kapat':'Okudum';inbox.textContent='Mesaj merkezi';
+  status.setAttribute('role','status');
+  read.onclick=async()=>{
+    if(m.read_at){dialog.close();return;}
+    read.disabled=true;
+    try{const r=await supabase.rpc('club_messages',{p_action:'read',p_message:id});if(r.error)throw r.error;dialog.close();}
+    catch{status.textContent='Okundu bilgisi kaydedilemedi. Tekrar deneyin.';read.disabled=false;}
+  };
+  inbox.onclick=()=>{dialog.close();setDashboardPage('messages');};
+  footer.append(read,inbox);dialog.append(header,date,body,footer,status);
+  document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
+(()=>{const style=document.createElement('style');style.textContent=`
+.direct-player-message{box-sizing:border-box;width:min(440px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid #7799ae;border-radius:16px;padding:16px;background:#edf4fa;color:#173852}
+.direct-player-message::backdrop{background:#12273e99}
+.direct-player-message header,.direct-player-message footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.direct-player-message header strong{font-size:18px;overflow-wrap:anywhere}
+.direct-player-message small{display:block;margin-top:8px;color:#415f73}
+.direct-message-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;padding:12px;background:#fff;border-radius:10px}
+.direct-player-message button{border:1px solid #62839b;border-radius:9px;background:#173b60;color:white;padding:9px 13px;min-height:40px;font:inherit;font-weight:700}
+`;document.head.append(style);})();
