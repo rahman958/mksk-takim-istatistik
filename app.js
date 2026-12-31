@@ -432,7 +432,7 @@ window.MKSK_OPEN_PLAYER_PREVIEW=async function(id){
  try{playerDashboardPage='stats';await loadPlayer(id);}catch(e){window.MKSK_PLAYER_PREVIEW=false;show('admin-view');throw e;}
 };
 window.MKSK_END_PLAYER_PREVIEW=function(){if(activeRole!=='admin')return;window.MKSK_PLAYER_PREVIEW=false;show('admin-view');};
-import './player-preview.js?v=20261224-roster-window-2';
+import './player-preview.js?v=20270101-selected-preview-1';
 
 window.MKSK_REFRESH_ROSTER=async function(){if(activeRole!=='admin')throw new Error('Yönetici yetkisi gerekli.');await loadAdmin();};
 window.MKSK_PLAYER_ACCOUNT_ROLE=function(id){return accountRoles[id]||'';};
@@ -2990,4 +2990,4 @@ async function openNotifiedMonthlyReport(item) {
 const refreshAvailability=installAvailability(()=>supabase,()=>!!activeRole&&!!supabase,()=>selectedSeason);
 const availabilityShowBase=show;show=function(id){const r=availabilityShowBase(id);if(id==='admin-view'||id==='player-view')void refreshAvailability();return r;};
 
-import './player-leave-notice.js?v=20270101-leave-notice-1';
+import './player-leave-notice.js?v=20270101-leave-notice-2';
