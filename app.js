@@ -2989,3 +2989,5 @@ async function openNotifiedMonthlyReport(item) {
 
 const refreshAvailability=installAvailability(()=>supabase,()=>!!activeRole&&!!supabase,()=>selectedSeason);
 const availabilityShowBase=show;show=function(id){const r=availabilityShowBase(id);if(id==='admin-view'||id==='player-view')void refreshAvailability();return r;};
+
+import './player-leave-notice.js?v=20270101-leave-notice-1';
