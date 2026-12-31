@@ -1,6 +1,6 @@
 import {availabilityMarkup,installAvailability,displayPlayerName} from './availability.js?v=20270103-status-badges-1';
 import {openPlayerGeneralDossier} from './player-general-dossier.js?v=20270103-compact-1';
-import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20270103-today-visitors-1';
+import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20270103-online-today-2';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
 import {openSmartAlerts,warmSmartAlerts,invalidateSmartAlerts} from './smart-alerts.js?v=20261228-alert-access-1';
