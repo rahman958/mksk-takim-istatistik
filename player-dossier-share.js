@@ -142,6 +142,13 @@ async function collect(db,p,can,scope,privateFields){
   if(!can(area))continue;
   try{const lines=await fn();add(title,lines);}catch{add(title,['Bu bölüm yüklenemedi.']);}
  }
+ const selectedStats=stats.filter(relevant);
+ const total=k=>selectedStats.length&&selectedStats.every(r=>num(r[k])!=null)?selectedStats.reduce((a,r)=>a+num(r[k]),0):null;
+ const scored=matches.filter(m=>/^\d+–\d+$/.test(String(m.score)));
+ const outcome=m=>{const [a,b]=m.score.split('–').map(Number);return Math.sign(a-b);};
+ sections.dossierSummary={matches:total('matches'),goals:total('goals'),assists:total('assists'),awards:total('man_of_match'),
+  recorded:matches.length,scored:scored.length,wins:scored.filter(m=>outcome(m)>0).length,draws:scored.filter(m=>outcome(m)===0).length,losses:scored.filter(m=>outcome(m)<0).length,
+  records:sections.filter(s=>s.title.startsWith('KİŞİSEL REKORLAR')),privateIncluded:privateFields.length>0};
  return sections;
 }
 function longest(matches,key){let best=0,run=0;for(const m of [...matches].reverse()){run=num(m[key])>0?run+1:0;best=Math.max(best,run);}return best;}
@@ -181,44 +188,124 @@ function wrap(ctx,text,width){
  }result.push(line);}return result;
 }
 function renderPages(p,scope,sections,logo){
- const W=900,H=1200,margin=45,bottom=H-66, canvases=[];let c,x,y;
- function start(){
-  c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');if(!x)throw Error('Görsel oluşturulamadı.');
-  canvases.push(c);x.fillStyle='#f2f7fa';x.fillRect(0,0,W,H);x.fillStyle='#102e49';x.fillRect(0,0,W,145);x.fillStyle='#09b9ae';x.fillRect(0,139,W,6);
-  if(logo){x.save();x.beginPath();x.arc(63,65,36,0,Math.PI*2);x.clip();x.drawImage(logo,27,29,72,72);x.restore();}
-  const left=logo?116:margin;x.fillStyle='#fff';x.font='bold 23px Arial';x.fillText(club,left,45,W-left-30);
-  x.font='bold 30px Arial';x.fillText('OYUNCU DOSYASI',left,86,W-left-30);
-  x.font='20px Arial';x.fillText(scope==='all'?'Tüm sezonlar':scope,left,118);
-  x.fillStyle='#133450';x.font='bold 32px Arial';y=184;
-  for(const line of wrap(x,String(p.full_name||'').toLocaleUpperCase('tr-TR'),W-margin*2)){x.fillText(line,margin,y);y+=38;}
-  y+=13;
+ const W=900,H=1200,M=42,ink='#102c48',navy='#092942',teal='#00bcb3',muted='#38566b',paper='#f5f8fa',line='#b6cbd6',pages=[];
+ let c,x,y;
+ const round=(a,b,w,h,r,fill,stroke)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();if(fill){x.fillStyle=fill;x.fill();}if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke();}};
+ const text=(t,a,b,size=22,bold=false,color=ink)=>{x.font=(bold?'bold ':'')+size+'px Arial';x.fillStyle=color;x.fillText(String(t),a,b);};
+ const lines=(t,width,size=22,bold=false)=>{x.font=(bold?'bold ':'')+size+'px Arial';return wrap(x,String(t),width);};
+ const print=(t,a,b,w,size=22,bold=false,color=ink)=>{const ls=lines(t,w,size,bold);ls.forEach((l,i)=>text(l,a,b+i*(size+5),size,bold,color));return ls.length*(size+5);};
+ const paths={
+  match:'M4 5h16v14H4z M12 5v14 M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  trophy:'M8 3h8v6a4 4 0 0 1-8 0z M8 5H4v3a4 4 0 0 0 4 4 M16 5h4v3a4 4 0 0 1-4 4 M12 13v6 M8 21h8',
+  shield:'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z',
+  health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  chart:'M4 20h16 M7 16v-5 M12 16V7 M17 16V4',
+  star:'M12 2l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z'
+ };
+ const icon=(k,a,b,sz,color)=>{if(typeof Path2D==='undefined')return;x.save();x.translate(a,b);x.scale(sz/24,sz/24);x.strokeStyle=color;x.lineWidth=1.8;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D(paths[k]||paths.chart));x.restore();};
+ function start(first=false){
+  c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');if(!x)throw Error('Görsel hazırlanamadı.');pages.push(c);
+  x.fillStyle=paper;x.fillRect(0,0,W,H);
+  x.fillStyle=navy;x.fillRect(0,0,W,155);
+  x.beginPath();x.moveTo(0,144);x.bezierCurveTo(280,105,570,146,W,195);x.lineTo(W,0);x.lineTo(0,0);x.closePath();x.fill();
+  x.fillStyle=teal;x.beginPath();x.moveTo(0,148);x.bezierCurveTo(280,109,570,150,W,199);x.lineTo(W,187);x.bezierCurveTo(570,138,280,97,0,136);x.closePath();x.fill();
+  x.beginPath();x.moveTo(690,150);x.lineTo(W,63);x.lineTo(W,89);x.lineTo(746,157);x.closePath();x.fill();
+  if(logo){x.save();x.beginPath();x.arc(84,72,42,0,Math.PI*2);x.clip();x.drawImage(logo,42,30,84,84);x.restore();}
+  const left=logo?148:M;
+  text('MECİDİYE KARAHİSAR',left,58,29,true,'#ffffff');text('SPOR KULÜBÜ',left,94,29,true,'#ffffff');
+  text('OYUNCU GENEL DOSYASI · '+(scope==='all'?'TÜM SEZONLAR':scope),M,222,19,true,muted);
+  if(!first){text(String(p.full_name||'').toLocaleUpperCase('tr-TR'),M,265,29,true);y=295;}
  }
- function heading(title){x.font='bold 22px Arial';const lines=wrap(x,title,W-margin*2-26);const height=lines.length*27+17;
-  if(y+height+40>bottom)start();x.fillStyle='#146477';x.fillRect(margin,y,W-margin*2,height);x.fillStyle='#fff';lines.forEach((l,i)=>x.fillText(l,margin+13,y+27+i*27));y+=height+13;
+ const summary=sections.dossierSummary||{};
+ start(true);
+ let name=String(p.full_name||'').toLocaleUpperCase('tr-TR'),ny=274;
+ x.fillStyle=teal;x.fillRect(M,244,9,52);
+ const nl=lines(name,W-2*M-25,38,true);nl.forEach((l,i)=>text(l,M+24,ny+i*43,38,true));y=ny+(nl.length-1)*43+23;
+ function band(label,value){
+  const ls=lines(value,570,23,true),h=Math.max(50,ls.length*28+18);
+  round(M,y,W-2*M,h,10,'#dce9ef');round(M,y,250,h,10,navy);
+  text(label,M+14,y+32,19,true,'#ffffff');ls.forEach((l,i)=>text(l,M+265,y+32+i*28,23,true));y+=h+12;
+ }
+ band('YÖNETİM GÖREVİ',p.management_role||'—');
+ band('MEVKİ',String(p.position||'—').toLocaleUpperCase('tr-TR')+'  ·  #'+(p.jersey_number??'—'));
+ band('TAKIMA GİRİŞ',p.joined_at?day(p.joined_at):p.join_year||'—');
+ const labels=[['MAÇ',summary.matches,'match'],['GOL',summary.goals,'star'],['ASİST',summary.assists,'chart'],['MAÇIN ADAMI',summary.awards,'trophy']];
+ const sw=(W-2*M)/4,sy=y;
+ round(M,sy,W-2*M,112,12,'#e5eef3',line);
+ labels.forEach(([label,v,k],i)=>{
+  const a=M+i*sw;x.fillStyle=navy;x.fillRect(a+1,sy+1,sw-2,48);
+  icon(k,a+13,sy+11,25,'#ffffff');text(label,a+44,sy+31,label.length>9?15:19,true,'#ffffff');
+  text(v==null?'—':fmt(v),a+sw/2-12,sy+91,31,true);
+  if(i){x.strokeStyle=line;x.beginPath();x.moveTo(a,sy);x.lineTo(a,sy+112);x.stroke();}
+ });y=sy+132;
+ function row(label,value,k){
+  let ls=lines(value,W-2*M-285,22,false);if(ls.length>2)ls=[ls[0],ls[1].slice(0,-2)+'…'];const h=Math.max(60,ls.length*27+18);
+  round(M,y,W-2*M,h,9,'#ffffff',line);round(M+1,y+1,62,h-2,8,navy);icon(k,M+17,y+17,28,'#ffffff');
+  text(label,M+74,y+32,18,true);ls.forEach((l,i)=>text(l,M+275,y+31+i*27,22));y+=h+10;
+ }
+ const matchText=summary.scored?summary.recorded+' tarihli maç ('+summary.wins+'G / '+summary.draws+'B / '+summary.losses+'M) · '+summary.scored+' skor kayıtlı':summary.recorded==null?'—':summary.recorded+' tarihli maç';
+ row('MAÇ GEÇMİŞİ',matchText,'match');
+ const rec=summary.records?.[0]?.lines||[];row('KİŞİSEL REKORLAR',rec.length?rec.slice(0,2).join(' · '):'Kayıt yok','trophy');
+ const compact=(title)=>{const a=sections.find(s=>s.title===title);if(!a)return 'Paylaşıma eklenmedi';return (a.lines||[]).join(' · ')||'Kayıt yok';};
+ row('DİSİPLİN',compact('DİSİPLİN CEZALARI'),'shield');
+ row('İZİN / SAĞLIK',compact('İZİN / SAĞLIK DURUMU'),'health');
+ if(y+48<H-70){round(M,y,W-2*M,44,9,'#dce9ef');text('DİĞER ANALİZLER VE MAÇLAR SONRAKİ SAYFALARDA',M+13,y+29,17,true,muted);}
+ // Each detail is laid out as a readable table, with continuation pages for long values.
+ const limit=H-70;
+ function heading(t,continued=false){
+  const ls=lines(t+(continued?' · DEVAM':''),W-2*M-28,22,true),h=ls.length*27+20;
+  if(y+h+55>limit){start();}round(M,y,W-2*M,h,9,navy);ls.forEach((l,i)=>text(l,M+14,y+29+i*27,22,true,'#ffffff'));y+=h+8;
+ }
+ function detailRow(label,value,title){
+  let rest=lines(value,W-2*M-180,21),first=true;
+  while(rest.length){
+   if(y+52>limit){start();heading(title,true);}
+   const max=Math.max(1,Math.floor((limit-y-18)/26)),part=rest.splice(0,max),h=Math.max(48,part.length*26+18);
+   round(M,y,W-2*M,h,7,'#ffffff',line);round(M+1,y+1,148,h-2,6,'#deebf0');
+   const ll=lines(first?label:'DEVAM',132,17,true);ll.slice(0,Math.floor((h-8)/20)).forEach((l,i)=>text(l,M+8,y+24+i*20,17,true,muted));
+   part.forEach((l,i)=>text(l,M+163,y+26+i*26,21));y+=h+7;first=false;
+   if(rest.length){start();heading(title,true);}
+  }
  }
  start();
  for(const section of sections){
-  heading(section.title);x.font='23px Arial';
+  heading(section.title);
   if(section.chart?.some(n=>n!=null&&n>=0&&n<=10)){
-   if(y+145>bottom){start();heading(section.title+' · DEVAM');}
-   const top=y+12,base=top+100,left=margin+30,step=(W-margin*2-60)/Math.max(1,section.chart.length-1);
-   x.strokeStyle='#aac2cf';x.lineWidth=2;x.beginPath();x.moveTo(left,top);x.lineTo(left,base);x.lineTo(W-margin-15,base);x.stroke();
-   let prev=null;
-   section.chart.forEach((n,i)=>{if(n==null||n<0||n>10){prev=null;return;}const xx=left+i*step,yy=base-n*10;if(prev){x.strokeStyle='#008e87';x.lineWidth=4;x.beginPath();x.moveTo(prev[0],prev[1]);x.lineTo(xx,yy);x.stroke();}x.fillStyle='#008e87';x.beginPath();x.arc(xx,yy,5,0,Math.PI*2);x.fill();x.font='bold 17px Arial';x.fillStyle='#173953';x.fillText(fmt(n),xx-8,yy-9);prev=[xx,yy];});y=base+28;
+   const base=y+112,span=W-2*M-36,step=span/section.chart.length;
+   section.chart.forEach((v,i)=>{const a=M+18+i*step;if(v!=null&&v>=0&&v<=10){const h=Math.max(3,v*9);round(a,base-h,Math.min(64,step-8),h,5,'#078c88');text(fmt(v),a,base-h-5,16,true,muted);}});
+   y=base+22;
   }
-  for(const item of section.lines){
-   x.font='23px Arial';const lines=wrap(x,item,W-margin*2-20);
-   for(const line of lines){
-    if(y+31>bottom){start();heading(section.title+' · DEVAM');x.font='23px Arial';}
-    x.fillStyle='#173953';x.fillText(line,margin+8,y+23);y+=31;
-   }
-   y+=9;
+  for(const item of section.lines||[]){
+   const parts=String(item).split('\n');
+   if(parts.length>1){detailRow('MAÇ',parts.shift(),section.title);detailRow('İSTATİSTİK',parts.join(' · '),section.title);continue;}
+   const fields=parts[0].split(' · ');for(const field of fields){const split=field.indexOf(': ');if(split>0&&split<45)detailRow(field.slice(0,split),field.slice(split+2),section.title);else detailRow('KAYIT',field,section.title);}
   }
-  y+=13;
  }
- canvases.forEach((page,i)=>{const ctx=page.getContext('2d');ctx.fillStyle='#d2e1e8';ctx.fillRect(margin,H-49,W-2*margin,2);ctx.font='18px Arial';ctx.fillStyle='#36566a';ctx.fillText('MKSK 2008 · '+(i+1)+' / '+canvases.length,margin,H-20);});
- return canvases;
+ pages.forEach((page,i)=>{const ctx=page.getContext('2d');ctx.fillStyle=line;ctx.fillRect(M,H-49,W-2*M,2);ctx.font='18px Arial';ctx.fillStyle=muted;ctx.fillText('MKSK 2008 · '+(i+1)+' / '+pages.length,M,H-20);});
+ return pages;
 }
+
+// A single uncompressed ZIP keeps every PNG together on mobile browsers.
+async function zipFiles(files){
+ const enc=new TextEncoder(),locals=[],central=[];let offset=0,centralSize=0;
+ const table=new Uint32Array(256);
+ for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;table[n]=c>>>0;}
+ const crc32=b=>{let c=0xffffffff;for(const v of b)c=table[(c^v)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+ const block=n=>{const b=new Uint8Array(n);return [b,new DataView(b.buffer)];};
+ const now=new Date(),time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),date=((Math.max(1980,now.getFullYear())-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+ if(files.length>65535)throw Error('Çok fazla sayfa.');
+ for(const file of files){
+  const name=enc.encode(file.name),data=new Uint8Array(await file.arrayBuffer()),crc=crc32(data);
+  if(name.length>65535||offset+30+name.length+data.length>0xffffffff)throw Error('Dosya boyutu sınırı aşıldı.');
+  const [local,l]=block(30);l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(10,time,true);l.setUint16(12,date,true);l.setUint32(14,crc,true);l.setUint32(18,data.length,true);l.setUint32(22,data.length,true);l.setUint16(26,name.length,true);
+  const [entry,e]=block(46);e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint16(12,time,true);e.setUint16(14,date,true);e.setUint32(16,crc,true);e.setUint32(20,data.length,true);e.setUint32(24,data.length,true);e.setUint16(28,name.length,true);e.setUint32(42,offset,true);
+  locals.push(local,name,data);central.push(entry,name);offset+=30+name.length+data.length;centralSize+=46+name.length;
+ }
+ if(offset+centralSize>0xffffffff)throw Error('Dosya boyutu sınırı aşıldı.');
+ const [end,e]=block(22);e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
+ return new Blob([...locals,...central,end],{type:'application/zip'});
+}
+
 function asBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Görsel hazırlanamadı.')),'image/png'));}
 function download(blob,name){const a=node('a');const url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 export function mountPlayerDossierShare(host,{db,player,can,season}){
@@ -241,7 +328,7 @@ async function openDossier({db,p,can,season,initialScope=season}){
   '<label class="mde-check"><input type="checkbox" data-private><span>Yetkim olan özel bölümleri de ekle (ceza, izin, gelişim raporu ve ödüller). Paylaşmadan önce kontrol et.</span></label>'+
   '<div class="mde-actions"><button type="button" data-build>GÖRSELİ HAZIRLA</button></div>'+
   '<p role="status" class="mde-note"></p><div data-result hidden><label>GÖRSEL SAYFASI<select data-page></select></label><canvas></canvas>'+
-  '<div class="mde-actions"><button type="button" data-share>TÜM SAYFALARI PAYLAŞ</button><button type="button" data-download>BU SAYFAYI İNDİR</button></div></div>';
+  '<div class="mde-actions"><button type="button" data-share>TÜM SAYFALARI PAYLAŞ</button><button type="button" data-download>TÜM SAYFALARI İNDİR</button><button type="button" data-single>BU SAYFAYI İNDİR</button></div></div>';
  document.body.append(d);const q=s=>d.querySelector(s),scope=q('[data-scope]'),priv=q('[data-private]'),status=q('[role=status]'),build=q('[data-build]'),result=q('[data-result]'),page=q('[data-page]');
  scope.append(new Option(season,season),new Option('Tüm sezonlar','all'));if(initialScope&&![season,'all'].includes(initialScope))scope.insertBefore(new Option(initialScope,initialScope),scope.lastChild);scope.value=initialScope||season;let canvases=[],files=[],ticket=0;
  const invalidate=()=>{ticket++;canvases=[];files=[];result.hidden=true;status.textContent='';};
@@ -282,7 +369,17 @@ async function openDossier({db,p,can,season,initialScope=season}){
   finally{build.disabled=false;scope.disabled=false;priv.disabled=false;}
  };
  const filename=i=>'MKSK-'+norm(p.full_name).replace(/[^a-z0-9]+/g,'-')+'-'+String(scope.value).replace(/[^a-z0-9-]/gi,'')+'-'+(i+1)+'.png';
- q('[data-download]').onclick=async()=>{try{const i=Number(page.value);download(await asBlob(canvases[i]),filename(i));status.textContent='Görsel indirilmeye hazırlandı.';}catch{status.textContent='Görsel indirilemedi.';}};
+ q('[data-single]').onclick=async()=>{try{if(!canReportShare()||!can('statistics')||!files.length)return;const i=Number(page.value);download(files[i],filename(i));status.textContent='Seçili sayfa indirilmeye hazırlandı.';}catch{status.textContent='Sayfa indirilemedi.';}};
+ q('[data-download]').onclick=async()=>{
+  if(!canReportShare()||!can('statistics')||!files.length)return;
+  const button=q('[data-download]'),version=ticket,ready=files.slice();button.disabled=true;status.textContent='Tüm sayfalar hazırlanıyor…';
+  try{
+   const blob=ready.length===1?ready[0]:await zipFiles(ready);
+   if(!d.isConnected||version!==ticket||!canReportShare()||!can('statistics'))return;
+   download(blob,ready.length===1?filename(0):filename(0).replace(/-1\.png$/,'-TUM-SAYFALAR.zip'));
+   status.textContent=ready.length===1?'Görsel indirilmeye hazırlandı.':ready.length+' sayfa tek ZIP dosyasında indirilmeye hazırlandı.';
+  }catch{status.textContent='Dosya indirilemedi. Tek sayfa indirme seçeneğini de kullanabilirsin.';}finally{button.disabled=false;}
+ };
  q('[data-share]').onclick=async()=>{
   if(!canReportShare()||!can('statistics')||!files.length)return;
   if(priv.checked&&!confirm('Özel bilgiler paylaşılacak. Alıcıları kontrol ettin mi?'))return;
