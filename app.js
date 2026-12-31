@@ -1,4 +1,4 @@
-import {openPlayerGeneralDossier} from './player-general-dossier.js?v=20270101-general-1';
+import {openPlayerGeneralDossier} from './player-general-dossier.js?v=20270103-dossier-b-1';
 import {installSectionTracking,mountVisitDashboard} from './visit-dashboard.js?v=20261230-usage-share-1';
 import {installPlayerNameCase} from './player-name-case.js?v=20261229-sync-1';
 import {installMonthlyPopup} from './monthly-popup.js?v=20261228-popup-1';
