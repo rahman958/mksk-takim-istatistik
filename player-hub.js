@@ -2,7 +2,7 @@ import {availabilityLabel} from './availability.js?v=20270103-status-1';
 import {mountPlayerDossierShare} from './player-dossier-share.js?v=20270103-compact-1';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
-import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-status-1';
+import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-player-status-2';
 import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20270103-status-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
 import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20270103-status-1';
@@ -287,7 +287,6 @@ export function initPlayerHub(api){
  }
  // Only public status labels are displayed. Private leave reasons are never requested.
  async function attachDirectoryStatuses(players){
-  if(document.documentElement.dataset.mkskPlayerList!=='compact')return;
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
   const result=await Promise.allSettled([
    db.from('club_leave_periods').select('person_name,person_kind,attendance_status,starts_on,ends_on').eq('person_kind','player').eq('enabled',true).lte('starts_on',today).gte('ends_on',today),
@@ -302,7 +301,6 @@ export function initPlayerHub(api){
   players.forEach(p=>{p._directoryLeave=leaves.filter(l=>norm(l.person_name).trim()===norm(p.full_name).trim()).sort((a,b)=>({frozen:3,injured:2,leave:1}[b.attendance_status]||0)-({frozen:3,injured:2,leave:1}[a.attendance_status]||0))[0]?.attendance_status||null;p._directoryPenalty=remaining.get(p.id)||0;});
  }
  function directoryStatusTags(p){
-  if(document.documentElement.dataset.mkskPlayerList!=='compact')return '';
   const s=norm(p.status),tags=[];
   const state=p._directoryLeave||(/donuk|frozen/.test(s)?'frozen':/sakat|injur/.test(s)?'injured':/izinli/.test(s)?'leave':null);
   if(state==='leave')tags.push(['leave','İZİNLİ']);
@@ -313,8 +311,8 @@ export function initPlayerHub(api){
   return tags.length?'<div class="pc-status-tags">'+tags.map(([kind,label])=>'<span class="pc-status-'+kind+'">'+esc(label)+'</span>').join('')+'</div>':'';
  }
  function directoryCardHtml(p,stats,overview){
-  const compact=document.documentElement.dataset.mkskPlayerList==='compact';const html=playerCardHtml(p,stats,overview,{availability:!compact}),tags=directoryStatusTags(p);
-  return tags?html.replace('</p></div>', '</p>'+tags+'</div>'):html;
+  const html=playerCardHtml(p,stats,overview,{availability:false}),tags=directoryStatusTags(p);
+  return tags?html.replace('</h3>', '</h3>'+tags):html;
  }
  async function openDirectory(initial='active',focusId=null,operationsOnly=false){
   if(!allowed('roster'))return;
