@@ -38,3 +38,24 @@ function installPreview(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installPreview,{once:true});else installPreview();
 setInterval(()=>{installPreview();void check();},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check();});
+
+function mountSelectedPreview(){
+ if(!window.MKSK_PREVIEW_SELECTED||window.MKSK_PLAYER_PREVIEW)return;
+ document.querySelectorAll('h4').forEach(h=>{
+  if(nameKey(h.textContent)!==nameKey('OYUNCU İŞLEMLERİ'))return;
+  const card=h.closest('article');if(!card||card.querySelector('.leave-preview-button'))return;
+  const heading=card.querySelector('h3');if(!heading)return;
+  const b=document.createElement('button');b.type='button';b.className='leave-preview-button';b.textContent='OYUNCU GÖRÜNÜMÜNÜ ÖNİZLE';
+  b.style.cssText='margin:8px 0;min-height:42px;background:#315784;color:white;border:0;border-radius:9px;padding:8px 12px;font-weight:700';
+  h.after(b);
+  b.onclick=async()=>{b.disabled=true;try{
+   const name=Array.from(heading.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+   const r=await window.MKSK_DB.from('players').select('id,full_name').is('archived_at',null).is('team_left_on',null);
+   if(r.error)throw r.error;const matches=r.data.filter(p=>nameKey(p.full_name)===nameKey(name));if(matches.length!==1)throw Error('Oyuncu kaydı eşleştirilemedi.');
+   const d=card.closest('dialog');if(d?.open)d.close();
+   await window.MKSK_PREVIEW_SELECTED(matches[0].id,matches[0].full_name);
+  }catch(e){b.textContent='AÇILAMADI · TEKRAR DENE';console.warn(e);}finally{b.disabled=false;}};
+ });
+}
+new MutationObserver(mountSelectedPreview).observe(document.body,{childList:true,subtree:true});
+mountSelectedPreview();
