@@ -1,11 +1,11 @@
-import {availabilityLabel} from './availability.js?v=20270103-university-name-3';
+import {availabilityLabel} from './availability.js?v=20270103-status-badges-1';
 import {mountPlayerDossierShare} from './player-dossier-share.js?v=20270103-compact-1';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
-import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-university-name-3';
-import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20270103-university-name-3';
+import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-status-badges-1';
+import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20270103-status-badges-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20270103-university-name-3';
+import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20270103-status-badges-1';
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'—';
 const norm=v=>String(v||'').toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
@@ -290,14 +290,10 @@ export function initPlayerHub(api){
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
   const result=await Promise.allSettled([
    db.from('club_leave_periods').select('person_name,person_kind,attendance_status,starts_on,ends_on').eq('person_kind','player').eq('enabled',true).lte('starts_on',today).gte('ends_on',today),
-   allowed('penalties')?db.from('player_penalties').select('id,player_id,total_matches,served_matches').eq('cancelled',false):Promise.resolve(null),
-   allowed('penalties')?db.rpc('club_penalty_service',{p_season:null,p_player:null}):Promise.resolve(null)
+   db.rpc('club_roster_active_penalties',{p_season:api.season()})
   ]);
   const data=i=>result[i].status==='fulfilled'&&!result[i].value?.error?(result[i].value?.data||[]):[];
-  const leaves=data(0),penalties=data(1),service=data(2),counts=new Map();
-  service.forEach(x=>counts.set(x.penalty_id,(counts.get(x.penalty_id)||0)+1));
-  const remaining=new Map();
-  penalties.forEach(x=>{const n=Math.max(0,Number(x.total_matches||0)-(x.served_matches||[]).length-(counts.get(x.id)||0));if(n)remaining.set(x.player_id,(remaining.get(x.player_id)||0)+n);});
+  const leaves=data(0),remaining=new Map(data(1).map(x=>[x.player_id,x.remaining]));
   players.forEach(p=>{p._directoryLeave=leaves.filter(l=>norm(l.person_name).trim()===norm(p.full_name).trim()).sort((a,b)=>({frozen:3,injured:2,leave:1}[b.attendance_status]||0)-({frozen:3,injured:2,leave:1}[a.attendance_status]||0))[0]?.attendance_status||null;p._directoryPenalty=remaining.get(p.id)||0;});
  }
  function directoryStatusTags(p){
@@ -308,11 +304,11 @@ export function initPlayerHub(api){
   if(state==='frozen')tags.push(['leave','KAYDI DONUK']);
   if(p._directoryPenalty||/cezali|ceza/.test(s))tags.push(['banned',p._directoryPenalty?'CEZALI · '+p._directoryPenalty+' MAÇ':'CEZALI']);
   if(!tags.length&&/aktif|active/.test(s))tags.push(['active','AKTİF']);
-  return tags.length?'<div class="pc-status-tags">'+tags.map(([kind,label])=>'<span class="pc-status-'+kind+'">'+esc(label)+'</span>').join('')+'</div>':'';
+  return tags.length?' '+tags.map(([kind,label])=>'<small class="mksk-availability pc-status-'+kind+'">('+esc(label)+')</small>').join(' '):'';
  }
  function directoryCardHtml(p,stats,overview){
   const html=playerCardHtml(p,stats,overview,{availability:false}),tags=directoryStatusTags(p);
-  return tags?html.replace('</h3>', '</h3>'+tags):html;
+  return tags?html.replace('</h3>', tags+'</h3>'):html;
  }
  async function openDirectory(initial='active',focusId=null,operationsOnly=false){
   if(!allowed('roster'))return;
