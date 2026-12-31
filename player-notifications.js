@@ -1,5 +1,5 @@
 import { formatClubDatesInText } from './club-date.js?v=20261114-date-format-1';
-export function installPlayerNotifications({ db, active, openMessage, tableName = 'club_player_notifications', scope = 'player', destinations = {}, extraSources = [], canHistory = null, openHistory = null, openSmartAlerts = null, smartAlertsAllowed = null }) {
+export function installPlayerNotifications({ db, active, openMessage, tableName = 'club_player_notifications', scope = 'player', destinations = {}, extraSources = [], canHistory = null, openHistory = null, openSmartAlerts = null, smartAlertsAllowed = null, openMonthlyReport = null }) {
   const sources = [{tableName,label:scope==='admin'?'Yönetici':'Oyuncu Profilim',destinations,openMessage},...extraSources];
   const button = document.createElement('button');
   button.type = 'button';
@@ -34,6 +34,22 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   const list = dialog.querySelector('.notification-list');
   const date = new Intl.DateTimeFormat('tr-TR', {dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'});
   let revision = 0;
+  let monthlyCheckAt=0,monthlyCheckBusy=false;
+  const shownMonthly=new Set();
+  async function showNewMonthlyReport(){
+    if(scope!=='admin'||typeof openMonthlyReport!=='function'||!active()||document.hidden||dialog.open||document.querySelector('dialog[open]')||monthlyCheckBusy||Date.now()-monthlyCheckAt<30000)return;
+    monthlyCheckBusy=true;monthlyCheckAt=Date.now();
+    try{
+      const r=await db().from('club_admin_notifications').select('id,source_key,created_at').eq('kind','monthly_archive').is('read_at',null).order('created_at',{ascending:false}).limit(1);
+      const item=r.data?.[0];if(r.error||!item||!active()||document.hidden||document.querySelector('dialog[open]'))return;
+      const key='mksk-monthly-report-shown:'+item.id;
+      let seen=shownMonthly.has(key);try{seen=seen||localStorage.getItem(key)==='1';}catch{}
+      if(seen)return;
+      await openMonthlyReport(item);
+      if(!document.querySelector('.monthly-archive[open]'))return;
+      shownMonthly.add(key);try{localStorage.setItem(key,'1');}catch{}
+    }catch{}finally{monthlyCheckBusy=false;}
+  }
   let limit = 30;
   const controls = document.createElement('div');
   controls.className = 'notification-controls';
@@ -155,7 +171,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
     updateTabs();
     if(smartAlertButton)smartAlertButton.hidden=!smartAlertsAllowed?.();
     button.hidden = !active() || !db();
-    if(!button.hidden)void refreshTeamCount();
+    if(!button.hidden){void refreshTeamCount();void showNewMonthlyReport();}
     else {teamFetched=0;queueMicrotask(()=>{if(!toolbar.querySelector('.mksk-notification-bell:not([hidden])'))team.hidden=true;});}
     if (button.hidden) {
       badge.hidden = true;

@@ -27,7 +27,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261229-system-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20270103-message-direct-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20270103-monthly-open-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20261123-general-score-1';
 import { initPlayerHub } from './player-hub.js?v=20270103-compact-1';
@@ -2355,6 +2355,7 @@ const refreshAdminNotifications = installPlayerNotifications({
   active: () => !window.MKSK_PLAYER_PREVIEW && el('admin-view')?.classList.contains('hidden') === false,
   tableName: 'club_admin_notifications',
   scope: 'admin',
+  openMonthlyReport: item=>openNotifiedMonthlyReport(item),
   openSmartAlerts:()=>openSmartAlerts(smartAlertContext()),
   smartAlertsAllowed:()=>staffCan('smart_alerts'),
   canHistory:()=>staffCan('history'),
@@ -2385,7 +2386,7 @@ const refreshAdminNotifications = installPlayerNotifications({
     }],
     celebration:['Kutlamalarımı aç',()=>openCelebrationHistory({db:supabase})],
     puantaj:['Puantajı aç',item=>{const key=String(item?.source_key||'');openClubPuantaj(/^\d{4}-\d{2}$/.test(key)?key+'-01':null);}],
-    monthly_archive:['Aylık arşivi aç',()=>openMonthlyArchive(supabase,{openAuthorization:()=>openManagerAccess()})],
+    monthly_archive:['Raporu aç',item=>openNotifiedMonthlyReport(item)],
     discipline_defense:['Gelen savunmaları aç',()=>void defenseCenter.open('admin')],
     official_letter:['Tebliğlerimi aç',()=>openOfficialLetters({db:supabase,inbox:true})],
     official_letter_read:['Tebliğ arşivini aç',()=>openOfficialLetters({db:supabase,sent:true})],
@@ -2974,3 +2975,13 @@ async function openDirectPlayerMessage(item) {
 .direct-message-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;padding:12px;background:#fff;border-radius:10px}
 .direct-player-message button{border:1px solid #62839b;border-radius:9px;background:#173b60;color:white;padding:9px 13px;min-height:40px;font:inherit;font-weight:700}
 `;document.head.append(style);})();
+
+async function openNotifiedMonthlyReport(item) {
+  const match=/^(.+):(\d{4}-\d{2}-01)$/.exec(String(item?.source_key||''));
+  const access=await supabase.rpc('club_monthly_archive_access');
+  if(access.error||!access.data?.allowed)throw Error('Aylık rapor erişim yetkin yok.');
+  return openMonthlyArchive(supabase,{
+    openAuthorization:()=>openManagerAccess(),
+    initialPeriod:match?{season:match[1],month:match[2]}:null
+  });
+}
