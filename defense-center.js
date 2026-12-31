@@ -77,7 +77,7 @@ export function initDefenseCenter(api){
   }catch(e){content.textContent=e.message;}
  }
  function mount(){if(api.mode()!=='admin'||!canSend())return;document.querySelectorAll('#admin-penalties .penalty-item[data-penalty]').forEach(card=>{if(card.querySelector('.defense-request-button'))return;const b=document.createElement('button');b.type='button';b.className='defense-request-button';b.textContent='SAVUNMA İSTE';b.onclick=()=>void requestForm(card.dataset.penalty);card.append(b);});}
- let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount();});}).observe(document.body,{childList:true,subtree:true});
+ let scheduled=false;new MutationObserver(records=>{if(scheduled||!records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.penalty-item[data-penalty]')||n.querySelector('.penalty-item[data-penalty]')))))return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;mount();});}).observe(document.body,{childList:true,subtree:true});
  setInterval(()=>void refresh(),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
  return {open,requestForm,refresh,mount};
 }

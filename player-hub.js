@@ -411,6 +411,9 @@ export function initPlayerHub(api){
   document.querySelectorAll('#roster-list .name-row[data-player]').forEach(row=>{if(row.querySelector('.hub-file-button'))return;const b=document.createElement('button');b.type='button';b.className='hub-file-button';b.textContent='OYUNCU DOSYASI';b.onclick=e=>{e.stopPropagation();openDirectory('active',row.dataset.player);};(row.querySelector('.name-actions')||row).appendChild(b);});
   document.querySelectorAll('[data-recall]').forEach(recall=>{if(recall.parentElement.querySelector('.hub-readers'))return;const b=document.createElement('button');b.type='button';b.className='hub-readers';b.textContent='KİM OKUDU?';b.onclick=()=>readers(recall.dataset.recall);recall.after(b);});
  }
- let queued=false;new MutationObserver(()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;setup();});}}).observe(document.body,{childList:true,subtree:true});setup();
+ let queued=false;new MutationObserver(records=>{
+  const relevant=records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('#dashboard-nav,#roster-list,.name-row[data-player],[data-recall]')||n.querySelector('#dashboard-nav,#roster-list,.name-row[data-player],[data-recall]'))))||records.some(r=>r.target.id==='dashboard-nav'&&!r.target.querySelector('.hub-directory'));
+  if(relevant&&!queued){queued=true;requestAnimationFrame(()=>{queued=false;setup();});}
+ }).observe(document.body,{childList:true,subtree:true});setup();
  return {dossier:id=>openDirectory('active',id),orderDialog,readers,matches,openDirectory};
 }
