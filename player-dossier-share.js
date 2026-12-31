@@ -67,7 +67,7 @@ async function collect(db,p,can,scope,privateFields){
    ...(r?.participation_warning?[String(r.participation_warning)]:[]),
    ...(keeper(p)?['Yenilen gol: '+fmt(s?.goals_conceded)]:[])
   ]);
-  add('MAÇ GEÇMİŞİ · '+season,ms.map(m=>day(m.date)+' · '+val(m.opponent)+' · Skor '+val(m.score)+'\nGol '+fmt(m.goals)+' · Asist '+fmt(m.assists)+' · Puan '+fmt(m.points)+' · Maçın adamı '+award(m.award)+(keeper(p)||num(m.conceded)>0?' · Yenilen gol '+fmt(m.conceded):'')+' · '+m.source));
+
   add('İSTİKRAR VE SERİLER · '+season,[
    'Son 5 kayıtlı puan: '+(ms.slice(0,5).reverse().map(m=>fmt(m.points)).join(' → ')||'—'),
    'Puanlı maç: '+rated.length+' · Puan ortalaması: '+(rated.length?fmt(rated.reduce((a,m)=>a+num(m.points),0)/rated.length):'—'),
@@ -105,8 +105,12 @@ async function collect(db,p,can,scope,privateFields){
   }
   add('EN İYİ 3 MAÇ · '+season,[...rated].sort((a,b)=>num(b.points)-num(a.points)||String(b.date).localeCompare(String(a.date))).slice(0,3).map((m,i)=>(i+1)+'. '+day(m.date)+' · '+val(m.opponent)+' · '+fmt(m.points)+' / 10 · '+fmt(m.goals)+' gol · '+fmt(m.assists)+' asist'));
   if(can('lineup')){
-   const roles=ms.flatMap(m=>lineups.filter(l=>l.season===season&&l.match_date===m.date&&norm(l.opponent)===norm(m.opponent)).flatMap(l=>(Array.isArray(l.positions)?l.positions:[]).filter(slot=>slot.player_id===p.id&&slot.role).map(slot=>day(m.date)+' · '+val(m.opponent)+' · '+slot.role)));
-   add('KADRODA YAZILAN MEVKİLER · '+season,roles.length?[...new Set(roles)]:['Eşleşen tarihli kadroda mevki kaydı yok. Kadro görevleri oynanan mevkiyi kesinleştirmez.']);
+   const roles=ms.map(m=>{
+    const positions=lineups.filter(l=>l.season===season&&l.match_date===m.date&&norm(l.opponent)===norm(m.opponent)).flatMap(l=>(Array.isArray(l.positions)?l.positions:[]).filter(slot=>slot.player_id===p.id&&slot.role).map(slot=>slot.role));
+    return {date:m.date,opponent:m.opponent,role:[...new Set(positions)].join(' / ')};
+   }).filter(m=>m.role);
+   add('KADRODA YAZILAN MEVKİLER · '+season,roles.length?roles.map(m=>day(m.date)+' · '+val(m.opponent)+' · '+m.role):['Eşleşen tarihli kadroda mevki kaydı yok. Kadro görevleri oynanan mevkiyi kesinleştirmez.']);
+   sections[sections.length-1].roles=roles;
   }
   const missing=ms.filter(m=>num(m.points)==null||num(m.goals)==null||num(m.assists)==null||m.score==='—');
   add('VERİ KONTROLÜ · '+season,[
@@ -128,12 +132,13 @@ async function collect(db,p,can,scope,privateFields){
     sections[sections.length-1].calendar=calendar;
    }catch{add('KATILIM TAKVİMİ · '+season,['Katılım kayıtları yüklenemedi.']);}
   }
-  const opponents=new Map();for(const m of ms){const k=val(m.opponent);if(!opponents.has(k))opponents.set(k,[]);opponents.get(k).push(m);}
-  add('RAKİBE GÖRE PERFORMANS · '+season,[...opponents].map(([name,list])=>{const total=k=>list.some(m=>num(m[k])!=null)?fmt(list.reduce((a,m)=>a+(num(m[k])||0),0)):'—';const pr=list.map(m=>num(m.points)).filter(n=>n!=null);return name+' · '+list.length+' maç · Gol '+total('goals')+' · Asist '+total('assists')+' · Puan ort. '+(pr.length?fmt(pr.reduce((a,b)=>a+b,0)/pr.length):'—');}));
+
   if(keeper(p))add('KALECİ RAPORU · '+season,[
    'Yenilen gol: '+fmt(s?.goals_conceded)+' · Maç başı: '+(num(s?.matches)>0&&num(s?.goals_conceded)!=null?fmt(num(s.goals_conceded)/num(s.matches)):'—'),
    'Tarihli kayıtlarda gol yemeden bitirilen maç: '+conceded.filter(m=>num(m.conceded)===0).length+' · Gol bilgisi bulunan maç: '+conceded.length
   ]);
+  add('MAÇ GEÇMİŞİ · '+season,ms.map(m=>day(m.date)+' · '+val(m.opponent)+' · Skor '+val(m.score)+'\nGol '+fmt(m.goals)+' · Asist '+fmt(m.assists)+' · Puan '+fmt(m.points)+' · Maçın adamı '+award(m.award)+(keeper(p)||num(m.conceded)>0?' · Yenilen gol '+fmt(m.conceded):'')+' · '+m.source));
+  sections[sections.length-1].matches=ms;
  }
  if(can('archives')){
   try{const awardSection=privateSections(db,p,scope).find(x=>x[1]==='archives');add('SEZON ÖDÜLLERİ',await awardSection[2]());}catch{add('SEZON ÖDÜLLERİ',['Ödüller yüklenemedi.']);}
@@ -255,22 +260,59 @@ function renderPages(p,scope,sections,logo){
  const limit=H-70;
  function heading(t,continued=false){
   const ls=lines(t+(continued?' · DEVAM':''),W-2*M-28,22,true),h=ls.length*27+20;
-  if(y+h+55>limit){start();}round(M,y,W-2*M,h,9,navy);ls.forEach((l,i)=>text(l,M+14,y+29+i*27,22,true,'#ffffff'));y+=h+8;
+  if(y+h+55>limit){start();}round(M,y,W-2*M,h,9,norm(t).startsWith('en iyi 3 mac')?'#176c72':navy);ls.forEach((l,i)=>text(l,M+14,y+29+i*27,22,true,'#ffffff'));y+=h+8;
  }
- function detailRow(label,value,title){
+ function detailRow(label,value,title,rank=0){
   let rest=lines(value,W-2*M-180,21),first=true;
   while(rest.length){
    if(y+52>limit){start();heading(title,true);}
    const max=Math.max(1,Math.floor((limit-y-18)/26)),part=rest.splice(0,max),h=Math.max(48,part.length*26+18);
-   round(M,y,W-2*M,h,7,'#ffffff',line);round(M+1,y+1,148,h-2,6,'#deebf0');
+   round(M,y,W-2*M,h,7,'#ffffff',line);round(M+1,y+1,148,h-2,6,rank===1?'#f9e6b6':rank===2?'#dce5ed':rank===3?'#f0d8c5':'#deebf0');
    const ll=lines(first?label:'DEVAM',132,17,true);ll.slice(0,Math.floor((h-8)/20)).forEach((l,i)=>text(l,M+8,y+24+i*20,17,true,muted));
    part.forEach((l,i)=>text(l,M+163,y+26+i*26,21));y+=h+7;first=false;
    if(rest.length){start();heading(title,true);}
   }
  }
+ function ensure(h,title){if(y+h>limit){start();heading(title,true);}}
+ function pair(left,right,title){
+  const l=lines(left,520,20,true),r=lines(right,260,20,true),h=Math.max(45,Math.max(l.length,r.length)*25+14);
+  if(h>700){detailRow('KAYIT',left+' · '+right,title);return;}
+  ensure(h+7,title);round(M,y,W-2*M,h,7,'#ffffff',line);round(M+1,y+1,552,h-2,6,'#e3edf2');
+  l.forEach((v,i)=>text(v,M+12,y+25+i*25,20,true));r.forEach((v,i)=>text(v,M+566,y+25+i*25,20,true,'#126b70'));y+=h+7;
+ }
+ function calendarGrid(items,title){
+  const w=(W-2*M-9)/2;
+  for(let i=0;i<items.length;i+=2){
+   const cells=items.slice(i,i+2).map(m=>({date:day(m.date),name:lines(val(m.opponent),w-22,18,true),status:lines(val(m.status),w-22,16)}));
+   const h=Math.max(...cells.map(c=>40+c.name.length*22+c.status.length*20));
+   if(h>700){for(const m of items.slice(i,i+2))detailRow(day(m.date),val(m.opponent)+' · '+val(m.status),title);continue;}
+   ensure(h+8,title);
+   cells.forEach((c,j)=>{
+    const a=M+j*(w+9);round(a,y,w,h,8,'#ffffff',line);text(c.date,a+10,y+21,17,true,'#126b70');
+    c.name.forEach((v,k)=>text(v,a+10,y+43+k*22,18,true));
+    c.status.forEach((v,k)=>text(v,a+10,y+45+c.name.length*22+k*20,16,false,muted));
+   });y+=h+8;
+  }
+ }
+ function matchRows(items,title){
+  for(const m of items){
+   const top=lines(day(m.date)+' · '+val(m.opponent)+' · '+val(m.score),W-2*M-24,20,true);
+   const info=lines('Gol '+fmt(m.goals)+' · Asist '+fmt(m.assists)+' · Puan '+fmt(m.points)+(m.conceded!=null?' · Yenilen gol '+fmt(m.conceded):'')+' · Maçın adamı '+award(m.award)+' · '+m.source,W-2*M-24,18);
+   const h=18+top.length*25+info.length*23;
+   if(h>700){detailRow(day(m.date),val(m.opponent)+' · '+val(m.score)+' · '+info.join(' '),title);continue;}
+   ensure(h+8,title);round(M,y,W-2*M,h,8,'#ffffff',line);
+   top.forEach((v,i)=>text(v,M+12,y+24+i*25,20,true));info.forEach((v,i)=>text(v,M+12,y+26+top.length*25+i*23,18,false,muted));y+=h+8;
+  }
+ }
  start();
  for(const section of sections){
   heading(section.title);
+  if(section.calendar?.length){calendarGrid(section.calendar,section.title);continue;}
+  if(section.roles?.length){for(const r of section.roles)pair(day(r.date)+' · '+val(r.opponent),r.role,section.title);continue;}
+  if(section.matches?.length){matchRows(section.matches,section.title);continue;}
+  if(norm(section.title).startsWith('en iyi 3 mac')&&section.lines?.length){
+   section.lines.forEach((v,i)=>detailRow((i+1)+'. MAÇ',v,section.title,i+1));continue;
+  }
   if(section.chart?.some(n=>n!=null&&n>=0&&n<=10)){
    const base=y+112,span=W-2*M-36,step=span/section.chart.length;
    section.chart.forEach((v,i)=>{const a=M+18+i*step;if(v!=null&&v>=0&&v<=10){const h=Math.max(3,v*9);round(a,base-h,Math.min(64,step-8),h,5,'#078c88');text(fmt(v),a,base-h-5,16,true,muted);}});
