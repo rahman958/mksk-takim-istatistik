@@ -267,7 +267,15 @@ async function attachPenaltyService(rows,playerId){
  return rows.map(p=>({...p,auto_served:byId.get(p.id)||[]}));
 }
 function penaltyAutoLabel(m){return formatClubDate(m.date)+' · '+m.opponent+' (OTOMATİK)';}
-function penaltyTopHtml(rows){const active=rows.filter(p=>penaltyState(p)==='Devam ediyor');return active.length?'<section class="penalty-top-banner"><h3>⚠ AKTİF CEZALAR</h3>'+active.map(p=>'<article><strong>'+safe(p.players?.full_name||'CEZAM')+'</strong><p>'+safe(p.reason)+'</p><b>KALAN '+Math.max(0,p.total_matches-penaltyServedCount(p))+' MAÇ</b> · TOPLAM '+p.total_matches+'</article>').join('')+'</section>':'';}
+function penaltyCardHtml(p,own=false){
+ const served=penaltyServedCount(p),total=Number(p.total_matches)||0,remaining=Math.max(0,total-served);
+ const reason=String(p.reason||''),article=reason.match(/(?:T[İIıi]DM\s*)?madde\s*(\d+(?:[./-]\d+)?)/iu);
+ const rule=article?((/t[ıiİI]dm/iu.test(article[0])?'TİDM ':'')+'MADDE '+article[1]):'MADDE BELİRTİLMEMİŞ';
+ return '<article class="active-penalty-card">'+(!own?'<strong>'+safe(p.players?.full_name||'OYUNCU')+'</strong>':'')+
+ '<div class="active-penalty-count">KALAN CEZA · '+remaining+' MAÇ</div><p><b>'+safe(rule)+'</b></p><p>'+safe(reason||'Ceza gerekçesi belirtilmemiş.')+'</p>'+
+ '<div class="active-penalty-meta">TOPLAM '+total+' MAÇ · ÇEKİLEN '+served+' MAÇ'+(p.given_on?' · CEZA TARİHİ '+safe(formatClubDate(p.given_on)):'')+'</div></article>';
+}
+function penaltyTopHtml(rows,own=false){const active=rows.filter(p=>penaltyState(p)==='Devam ediyor');return active.length?'<section class="penalty-top-banner"><h3>⚠ AKTİF CEZALAR</h3>'+active.map(p=>penaltyCardHtml(p,own)).join('')+'</section>':'';}
 function penaltyTopStyle(){if(el('penalty-top-style'))return;const s=document.createElement('style');s.id='penalty-top-style';s.textContent='.penalty-top-banner{background:#fff1e1;color:#542900;border:2px solid #c76b22;border-radius:14px;padding:14px;margin:12px 0;overflow-wrap:anywhere}.penalty-top-banner h3{margin:0 0 8px;font-size:17px}.penalty-top-banner article{background:#fffaf3;border-radius:9px;padding:10px;margin:6px 0}.penalty-top-banner p{margin:4px 0}.penalty-top-banner b{color:#843b00}';document.head.append(s);}
 function penaltyDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());}
 function penaltyFields(p){return '<label>Ceza nedeni<textarea name="reason" maxlength="2000" required>'+safe(p.reason||'')+'</textarea></label><label>Yönetici açıklaması<textarea name="note" maxlength="4000">'+safe(p.note||'')+'</textarea></label><div class="stats-form"><label>Verildiği tarih<input name="given_on" type="date" required value="'+safe(p.given_on||penaltyDate())+'"></label><label>Toplam ceza maçı<input name="total_matches" type="number" min="1" max="100" step="1" required value="'+(p.total_matches||1)+'"></label></div><label>Cezanın çekildiği maçlar (her satıra bir maç)<textarea name="served" rows="4" maxlength="20000" placeholder="14.10.2026 — Rakip takım">'+safe((p.served_matches||[]).join('\n'))+'</textarea></label><p>Elle çekilen eski maçları yazabilirsin. Yeni işlenen maçlarda oyuncu oynamadıysa ceza otomatik azalır.</p>';}
@@ -2693,12 +2701,20 @@ const letterDeliveryAdminBase=loadAdmin;loadAdmin=async function(){const result=
 const letterDeliveryPlayerBase=loadPlayer;loadPlayer=async function(){const result=await letterDeliveryPlayerBase.apply(this,arguments);void checkOfficialLetters();return result;};
 const letterDeliveryShowBase=show;show=function(){const result=letterDeliveryShowBase.apply(this,arguments);queueMicrotask(()=>void checkOfficialLetters());return result;};
 
+let ownPenaltyRevision=0;
 async function showOwnPenaltyBanner(id){
- penaltyTopStyle();let host=el('own-penalty-top');if(!host){host=document.createElement('div');host.id='own-penalty-top';el('player-summary')?.before(host);}if(!host)return;
- host.textContent='';if(window.MKSK_PLAYER_PREVIEW||!id)return;
- const q=await supabase.from('player_penalties').select('id,reason,total_matches,served_matches,cancelled').eq('player_id',id).eq('season',selectedSeason).eq('cancelled',false);
- if(q.error){host.textContent='Ceza bilgisi yüklenemedi.';return;}
- try{const rows=await attachPenaltyService(q.data||[],id);if(host.isConnected)host.innerHTML=penaltyTopHtml(rows);}catch(e){if(host.isConnected)host.textContent='Ceza hesabı yüklenemedi.';}
+ penaltyTopStyle();
+ const root=el('player-view'),welcome=root?.querySelector('.welcome');if(!root||!welcome||!id)return;
+ let host=el('own-penalty-top');if(!host){host=document.createElement('div');host.id='own-penalty-top';}
+ if(welcome.nextElementSibling!==host)welcome.after(host);
+ host.hidden=false;const ticket=++ownPenaltyRevision;host.innerHTML='';
+ try{
+  const q=await supabase.from('player_penalties').select('id,reason,given_on,total_matches,served_matches,cancelled').eq('player_id',id).eq('season',selectedSeason).eq('cancelled',false);
+  if(q.error)throw q.error;
+  const rows=await attachPenaltyService(q.data||[],id);
+  if(ticket!==ownPenaltyRevision||window.__mkskPlayerHomeRecord?.id!==id||!host.isConnected)return;
+  host.innerHTML=penaltyTopHtml(rows,true);
+ }catch(e){if(ticket===ownPenaltyRevision&&host.isConnected)host.textContent='Ceza bilgisi yüklenemedi. Biraz sonra tekrar dene.';console.warn('Ceza bilgisi',e);}
 }
 const ownPenaltyBannerBase=loadPlayer;loadPlayer=async function(id){const result=await ownPenaltyBannerBase.apply(this,arguments);void showOwnPenaltyBanner(id);return result;};
 
@@ -2991,3 +3007,12 @@ const refreshAvailability=installAvailability(()=>supabase,()=>!!activeRole&&!!s
 const availabilityShowBase=show;show=function(id){const r=availabilityShowBase(id);if(id==='admin-view'||id==='player-view')void refreshAvailability();return r;};
 
 import './player-leave-notice.js?v=20270101-leave-notice-2';
+
+const activePenaltyStyle=document.createElement('style');activePenaltyStyle.textContent=`
+#own-penalty-top:empty{display:none}#own-penalty-top .penalty-top-banner{border:2px solid #ba5a1a;border-radius:14px;background:#fff0de;color:#542800;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+#own-penalty-top .penalty-top-banner h3{margin:0 0 8px;font-size:16px}
+.active-penalty-card{background:#fffaf3;color:#542800;border-radius:9px;padding:10px;margin:6px 0;overflow-wrap:anywhere}
+.active-penalty-card p{margin:5px 0;line-height:1.45}.active-penalty-count{font-size:15px;font-weight:850;color:#923700}.active-penalty-meta{font-size:12px;font-weight:700;line-height:1.5;margin-top:6px}
+html[data-theme=dark] #own-penalty-top .penalty-top-banner,html[data-theme=dark] .active-penalty-card{background:#3a291c;color:#ffebd2}html[data-theme=dark] .active-penalty-count{color:#ffc58c}
+`;document.head.append(activePenaltyStyle);
+setInterval(()=>{const p=window.__mkskPlayerHomeRecord;if(p?.id&&!document.hidden&&!el('player-view')?.classList.contains('hidden'))void showOwnPenaltyBanner(p.id);},60000);
