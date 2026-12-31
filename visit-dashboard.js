@@ -24,7 +24,7 @@ const dateKey=d=>{const p=day(d);return p.year+'-'+p.month+'-'+p.day};
 const dateText=s=>s?new Date(s).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Henüz giriş yok';
 export function mountVisitDashboard(panel,db,getRole){
  if(panel.dataset.mounted)return;panel.dataset.mounted='1';panel.classList.add('visit-dashboard');
- panel.innerHTML='<header><small>KULÜP KULLANIM ÖZETİ</small><h3>Aktif Kullanım / Girişler</h3></header><button type="button" data-refresh>Verileri yenile</button><div data-stats></div><div class="vd-filters"><label>Görünüm<select data-filter><option value="all">Tümü</option><option value="player">Oyuncular</option><option value="admin">Yöneticiler</option></select></label><label>Kişi ara<input data-search placeholder="İsim ara"></label></div><p data-status role="status"></p><div data-people></div><details><summary>Haftalık kullanım grafiği</summary><div data-week></div></details><details><summary>7 gündür giriş yapmayanlar</summary><div data-inactive></div></details><button type="button" data-share>Raporu paylaş / kopyala</button><p class="vd-note">Çevrimiçi bilgisi son 90 saniyeye göre yaklaşık hesaplanır. Bölüm geçmişi özelliğin açılmasından itibaren tutulur.</p>';
+ panel.innerHTML='<header><small>KULÜP KULLANIM ÖZETİ</small><h3>Aktif Kullanım / Girişler</h3></header><button type="button" data-refresh>Verileri yenile</button><div data-stats></div><section class="vd-today" data-today hidden aria-label="Bugün giriş yapanlar"></section><div class="vd-filters"><label>Görünüm<select data-filter><option value="all">Tümü</option><option value="player">Oyuncular</option><option value="admin">Yöneticiler</option></select></label><label>Kişi ara<input data-search placeholder="İsim ara"></label></div><p data-status role="status"></p><div data-people></div><details><summary>Haftalık kullanım grafiği</summary><div data-week></div></details><details><summary>7 gündür giriş yapmayanlar</summary><div data-inactive></div></details><button type="button" data-share>Raporu paylaş / kopyala</button><p class="vd-note">Çevrimiçi bilgisi son 90 saniyeye göre yaklaşık hesaplanır. Bölüm geçmişi özelliğin açılmasından itibaren tutulur.</p>';
  const css=document.createElement('style');css.textContent=`
  .visit-dashboard{box-sizing:border-box;min-width:0;display:block;color:#173957;overflow-wrap:anywhere}
  .visit-dashboard[hidden]{display:none!important}.visit-dashboard header{background:linear-gradient(120deg,#143456,#087f83);color:white;border-radius:12px;padding:12px;margin-bottom:10px}
@@ -56,13 +56,26 @@ export function mountVisitDashboard(panel,db,getRole){
  #visit-panel .vd-name{min-width:0;flex:1;font-size:13px}
  #visit-panel .vd-last{display:block;flex:none;background:#dceeea!important;color:#164d46!important;border:1px solid #9bc3b9;border-radius:6px;padding:3px 5px;font-size:10px;font-weight:600;text-align:center}
  #visit-panel .vd-last small{display:block;font-size:11px;white-space:nowrap}
+ #visit-panel .vd-stat-button{display:block;width:100%;padding:8px 3px!important;background:transparent!important;color:inherit!important;border:1px solid transparent;font-size:11px;cursor:pointer}
+ #visit-panel .vd-stat-button[aria-expanded=true]{border-color:#8066a7;border-radius:7px}
+ .vd-today{border:1px solid #b7aaca;border-radius:10px;background:#fff;padding:9px;margin:6px 0 12px;font-size:13px;max-height:240px;overflow:auto}
+ .vd-today[hidden]{display:none!important}.vd-today h4{font-size:13px;margin:0 0 5px}.vd-today-row{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:6px 3px;border-bottom:1px solid #ded6e9}.vd-today-row strong{font-size:13px;overflow-wrap:anywhere}.vd-today-row small{font-size:11px;white-space:nowrap;color:#554772}
  
  `;panel.append(css);
- const $=s=>panel.querySelector(s);let people=[],sessions=[],events=[],busy=false;
+ const $=s=>panel.querySelector(s);let people=[],sessions=[],events=[],busy=false,todayOpen=false,visitNames=new Map();
  const render=()=>{
   const now=Date.now(),today=dateKey(new Date()),month=today.slice(0,7),online=p=>sessions.some(s=>s.player_id===p.id&&now-new Date(s.last_seen).getTime()<90000);
   const totals=[people.filter(online).length,new Set(sessions.filter(s=>dateKey(new Date(s.started_at))===today).map(s=>s.player_id)).size,new Set(sessions.filter(s=>dateKey(new Date(s.started_at)).startsWith(month)).map(s=>s.player_id)).size];
-  $('[data-stats]').innerHTML='<div class="vd-stats">'+['ÇEVRİMİÇİ','BUGÜN GİREN','BU AY GİREN'].map((x,i)=>'<div class="vd-stat"><b>'+totals[i]+'</b>'+x+'</div>').join('')+'</div>';
+  $('[data-stats]').innerHTML='<div class="vd-stats">'+['ÇEVRİMİÇİ','BUGÜN GİREN','BU AY GİREN'].map((x,i)=>'<div class="vd-stat">'+(i===1?'<button type="button" class="vd-stat-button" data-today-toggle aria-expanded="'+todayOpen+'"><b>'+totals[i]+'</b>'+x+' ▾</button>':'<b>'+totals[i]+'</b>'+x)+'</div>').join('')+'</div>';
+  const todayRows=new Map();
+  for(const v of sessions){if(dateKey(new Date(v.started_at))!==today)continue;const prev=todayRows.get(v.player_id);if(!prev||v.started_at>prev.started_at)todayRows.set(v.player_id,v);}
+  const todayPeople=[...todayRows.values()].sort((a,b)=>String(b.started_at).localeCompare(String(a.started_at)));
+  const todayBox=$('[data-today]');todayBox.hidden=!todayOpen;
+  todayBox.innerHTML='<h4>BUGÜN GİRİŞ YAPANLAR · '+todayPeople.length+'</h4>'+(todayPeople.map(v=>{
+   const p=visitNames.get(v.player_id);
+   const time=new Date(v.started_at).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'});
+   return '<div class="vd-today-row"><strong>'+esc(p?.full_name||'Kayıtlı hesap')+'</strong><small>'+esc(time)+'</small></div>';
+  }).join('')||'<p>Bugün giriş kaydı yok.</p>');
   const filter=$('[data-filter]').value,q=norm($('[data-search]').value);
   const rows=people.map(p=>({...p,visits:sessions.filter(s=>s.player_id===p.id),sections:events.filter(e=>e.player_id===p.id)})).filter(p=>(filter==='all'||p.role===filter)&&norm(p.full_name).includes(q)).sort((a,b)=>String(b.visits[0]?.started_at||'').localeCompare(String(a.visits[0]?.started_at||'')));
   $('[data-people]').innerHTML=rows.map(p=>{const counts=new Map();p.sections.forEach(e=>counts.set(e.section,(counts.get(e.section)||0)+1));const seconds=p.visits.reduce((n,s)=>n+(s.active_seconds||0),0);return '<details class="vd-person"><summary><span class="vd-name">'+esc(p.full_name)+(online(p)?' <span class="vd-online">●</span>':'')+'</span><span class="vd-last">Son giriş<small>'+esc(dateText(p.visits[0]?.started_at))+'</small></span></summary><p>'+esc(p.role==='admin'?'Yönetici':p.role==='player'?'Oyuncu':'Hesap bağlı değil')+' · '+p.visits.length+' giriş</p><p class="vd-meta">Son giriş · '+esc(dateText(p.visits[0]?.started_at))+'<br>Aktif süre · '+Math.floor(seconds/60)+' dk</p><strong>Son girişler</strong>'+(p.visits.length?p.visits.slice(0,3).map(v=>'<div class="vd-section"><span>'+esc(dateText(v.started_at))+'</span></div>').join(''):'<p>Giriş kaydı yok.</p>')+'<strong>Açılan bölümler</strong>'+(counts.size?[...counts].sort((a,b)=>b[1]-a[1]).map(([k,v])=>'<div class="vd-section"><span>'+esc(k)+'</span><b>'+v+'</b></div>').join(''):'<p>Henüz bölüm kaydı yok.</p>')+(p.sections.length?'<p class="vd-meta">Son bölüm · '+esc(p.sections[0].section)+' · '+esc(dateText(p.sections[0].opened_at))+'</p>':'')+(p.sections.length?'<details><summary>Son açılan bölümler</summary>'+p.sections.slice(0,10).map(x=>'<div class="vd-section"><span>'+esc(x.section)+'</span><small>'+esc(dateText(x.opened_at))+'</small></div>').join('')+'</details>':'')+(canReportShare()?'<button type="button" data-share-person="'+esc(p.id)+'" data-report-share="true">Bu kişinin kullanımını paylaş / indir</button>':'')+'</details>';}).join('')||'<p>Uygun kişi bulunamadı.</p>';
@@ -74,9 +87,14 @@ export function mountVisitDashboard(panel,db,getRole){
  async function refresh(){if(busy)return;busy=true;$('[data-status]').textContent='Yükleniyor…';try{
   const [p,s,e]=await Promise.all([db.from('players').select('id,full_name').is('archived_at',null).is('team_left_on',null),db.from('player_visit_sessions').select('player_id,started_at,last_seen,active_seconds').order('started_at',{ascending:false}).limit(5000),db.from('club_section_visits').select('player_id,section,opened_at').order('opened_at',{ascending:false}).limit(5000)]);
   if(p.error||s.error||e.error)throw Error((p.error||s.error||e.error).message);
-  people=(p.data||[]).map(x=>({...x,role:getRole(x.id)||'unlinked'}));sessions=s.data||[];events=e.data||[];render();$('[data-status]').textContent='Son güncelleme · '+dateText(new Date().toISOString())+' · En fazla 5.000 oturum ve 5.000 bölüm kaydı gösterilir.';
+  people=(p.data||[]).map(x=>({...x,role:getRole(x.id)||'unlinked'}));sessions=s.data||[];events=e.data||[];
+  visitNames=new Map(people.map(x=>[x.id,x]));
+  const today=dateKey(new Date()),missing=[...new Set(sessions.filter(v=>v.player_id&&dateKey(new Date(v.started_at))===today&&!visitNames.has(v.player_id)).map(v=>v.player_id))];
+  if(missing.length){const extra=await db.from('players').select('id,full_name').in('id',missing);if(!extra.error)for(const x of extra.data||[])visitNames.set(x.id,x);}
+  render();$('[data-status]').textContent='Son güncelleme · '+dateText(new Date().toISOString())+' · En fazla 5.000 oturum ve 5.000 bölüm kaydı gösterilir.';
  }catch(e){$('[data-status]').textContent='Veriler yüklenemedi: '+e.message;}finally{busy=false;}}
  panel.addEventListener('click',e=>{
+  const toggle=e.target.closest('[data-today-toggle]');if(toggle){todayOpen=!todayOpen;toggle.setAttribute('aria-expanded',String(todayOpen));$('[data-today]').hidden=!todayOpen;return;}
   const b=e.target.closest('[data-share-person]');if(!b||!canReportShare())return;
   const p=people.find(x=>x.id===b.dataset.sharePerson);if(!p)return;
   const visits=sessions.filter(x=>x.player_id===p.id),opened=events.filter(x=>x.player_id===p.id);
