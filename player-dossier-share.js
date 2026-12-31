@@ -19,6 +19,7 @@ function styles(){
  '.mde-launch,.mde button{border:1px solid #6593a4;border-radius:9px;background:#116d74;color:#fff!important;-webkit-text-fill-color:#fff!important;font:700 14px/1.3 Arial;padding:10px 13px;min-height:42px;white-space:normal;overflow-wrap:anywhere;cursor:pointer;max-width:100%}'+
  '.mde-launch{display:block;margin:10px 0;width:100%}.mde{box-sizing:border-box;width:min(760px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:90dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #91afbf;border-radius:16px;padding:14px;background:#f2f7fa;color:#173953;font:15px/1.45 Arial}'+
  '.mde::backdrop{background:#10273eaa}.mde *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}.mde h2,.mde h3,.mde p{margin:7px 0}.mde header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#123452;color:#fff;border-radius:10px;padding:10px}.mde header h2{font:700 17px Arial;color:white!important}.mde label{display:block;margin:9px 0;font-weight:700}.mde select{width:100%;font:16px Arial;border:1px solid #8ba9b9;border-radius:8px;background:white;color:#173953;padding:9px}.mde .mde-check{display:flex;align-items:flex-start;gap:8px;font-weight:400}.mde input[type=checkbox]{width:18px;height:18px;flex:none}.mde .mde-actions{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.mde .mde-actions button{flex:1 1 115px}.mde canvas{display:block;width:100%;height:auto;background:white;border:1px solid #b5cbd5;border-radius:8px}.mde .mde-note{font-size:13px;color:#36566a}.mde [hidden]{display:none!important}@media(max-width:420px){.mde{padding:9px}.mde header{padding:7px}.mde header h2{font-size:15px}.mde button{padding:8px;min-height:39px}}';
+ s.textContent+=' .mde .mde-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}.mde .mde-nav button{flex:1 1 0;min-width:0}.mde .mde-nav button:disabled{opacity:.45;cursor:default}.mde .mde-nav span{font:700 14px Arial;white-space:nowrap;color:#173953}';
  document.head.append(s);
 }
 async function collect(db,p,can,scope,privateFields){
@@ -328,7 +329,7 @@ async function openDossier({db,p,can,season,initialScope=season}){
   '<label>DÖNEM<select data-scope></select></label>'+
   '<label class="mde-check"><input type="checkbox" data-private><span>Yetkim olan özel bölümleri de ekle (ceza, izin, gelişim raporu ve ödüller). Paylaşmadan önce kontrol et.</span></label>'+
   '<div class="mde-actions"><button type="button" data-build>GÖRSELİ HAZIRLA</button></div>'+
-  '<p role="status" class="mde-note"></p><div data-result hidden><label>GÖRSEL SAYFASI<select data-page></select></label><canvas></canvas>'+
+  '<p role="status" class="mde-note"></p><div data-result hidden><div class="mde-nav" data-nav-top><button type="button" data-prev aria-label="Önceki sayfa">← ÖNCEKİ</button><span data-counter aria-live="polite"></span><button type="button" data-next aria-label="Sonraki sayfa">SONRAKİ →</button></div><label>GÖRSEL SAYFASI<select data-page></select></label><canvas></canvas><div class="mde-nav"><button type="button" data-prev aria-label="Önceki sayfa">← ÖNCEKİ</button><span data-counter aria-live="polite"></span><button type="button" data-next aria-label="Sonraki sayfa">SONRAKİ →</button></div>'+
   '<div class="mde-actions"><button type="button" data-share>TÜM SAYFALARI PAYLAŞ</button><button type="button" data-download>TÜM SAYFALARI İNDİR</button><button type="button" data-single>BU SAYFAYI İNDİR</button></div></div>';
  document.body.append(d);const q=s=>d.querySelector(s),scope=q('[data-scope]'),priv=q('[data-private]'),status=q('[role=status]'),build=q('[data-build]'),result=q('[data-result]'),page=q('[data-page]');
  scope.append(new Option(season,season),new Option('Tüm sezonlar','all'));if(initialScope&&![season,'all'].includes(initialScope))scope.insertBefore(new Option(initialScope,initialScope),scope.lastChild);scope.value=initialScope||season;let canvases=[],files=[],ticket=0;
@@ -354,8 +355,21 @@ async function openDossier({db,p,can,season,initialScope=season}){
   };
  }
  try{const r=await pages(()=>db.from('player_season_stats').select('season').eq('player_id',p.id).order('season'));if(d.isConnected){const current=scope.value;for(const s of [...new Set(r.map(x=>x.season).filter(Boolean))].sort().reverse())if(![...scope.options].some(o=>o.value===s))scope.insertBefore(new Option(s,s),scope.lastChild);scope.value=current;}}catch{status.textContent='Sezon listesi tam yüklenemedi.';}
- function paint(){const src=canvases[Number(page.value)];if(!src)return;const dst=q('canvas');dst.width=src.width;dst.height=src.height;dst.getContext('2d').drawImage(src,0,0);}
- page.onchange=paint;
+ function paint(){
+  const i=Number(page.value),src=canvases[i];if(!src)return;
+  const dst=q('canvas');dst.width=src.width;dst.height=src.height;dst.getContext('2d').drawImage(src,0,0);
+  d.querySelectorAll('[data-counter]').forEach(n=>n.textContent=(i+1)+' / '+canvases.length);
+  d.querySelectorAll('[data-prev]').forEach(b=>b.disabled=i===0);
+  d.querySelectorAll('[data-next]').forEach(b=>b.disabled=i>=canvases.length-1);
+ }
+ function move(delta){
+  const next=Number(page.value)+delta;if(next<0||next>=canvases.length)return;
+  page.value=String(next);paint();
+  q('[data-nav-top]').scrollIntoView({block:'start',behavior:'auto'});
+ }
+ d.querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>move(-1));
+ d.querySelectorAll('[data-next]').forEach(b=>b.onclick=()=>move(1));
+ page.onchange=()=>{paint();q('[data-nav-top]').scrollIntoView({block:'start',behavior:'auto'});};
  build.onclick=async()=>{
   if(!canReportShare()||!can('statistics'))return;
   const version=++ticket,selected=scope.value,include=priv.checked;build.disabled=true;scope.disabled=true;priv.disabled=true;result.hidden=true;status.textContent='Dosya hazırlanıyor…';
