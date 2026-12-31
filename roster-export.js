@@ -1,4 +1,4 @@
-import {availabilityLabel} from './availability.js?v=20270103-status-1';
+import {availabilityLabel} from './availability.js?v=20270103-university-name-3';
 // Canvas export shared by the application and offline layout tests.
 export const rosterColumns = [
   ['full_name','Oyuncu adı soyadı',390],['jersey_number','Forma no',90],['position','Mevki',100],

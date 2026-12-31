@@ -1,4 +1,4 @@
-import {availabilityMarkup,availabilityLabel} from './availability.js?v=20270103-status-1';
+import {availabilityMarkup,availabilityLabel} from './availability.js?v=20270103-university-name-3';
 import {formatMatchGrade} from './score-summary.js?v=20261130-season-scores-1';
 
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

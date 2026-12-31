@@ -20,3 +20,5 @@ export function installAvailability(getDb,isActive){
  window.addEventListener('mksk-leaves-updated',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
  setInterval(()=>{if(!document.hidden)void refresh();},60000);void refresh();return refresh;
 }
+
+export function displayPlayerName(p){const name=String(p.full_name||p.name||'');const info=String(p.status||'')+' '+String(p.group_name||'');return info.toLocaleUpperCase('tr-TR').includes('ÜNİVERSİTE')&&!name.toLocaleUpperCase('tr-TR').includes('(ÜNİVERSİTE)')?name+' (ÜNİVERSİTE)':name;}

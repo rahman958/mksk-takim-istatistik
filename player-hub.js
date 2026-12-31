@@ -1,11 +1,11 @@
-import {availabilityLabel} from './availability.js?v=20270103-status-1';
+import {availabilityLabel} from './availability.js?v=20270103-university-name-3';
 import {mountPlayerDossierShare} from './player-dossier-share.js?v=20270103-compact-1';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
-import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-player-status-2';
-import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20270103-status-1';
+import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-university-name-3';
+import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20270103-university-name-3';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20270103-status-1';
+import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20270103-university-name-3';
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'—';
 const norm=v=>String(v||'').toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
