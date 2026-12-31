@@ -1,10 +1,11 @@
+import {availabilityLabel} from './availability.js?v=20270103-status-1';
 import {mountPlayerDossierShare} from './player-dossier-share.js?v=20270103-compact-1';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
-import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';
-import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20261119-player-order-1';
+import {playerCardHtml,paintCardShirts} from './player-card.js?v=20270103-status-1';
+import {prioritizeClubPlayers,clubPlayerPriority} from './roster-export.js?v=20270103-status-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20261026-player-hub-2';
+import {rosterGroup,sortRosterPlayers} from './roster-export.js?v=20270103-status-1';
 const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>v?new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}):'—';
 const norm=v=>String(v||'').toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
@@ -115,7 +116,7 @@ export function initPlayerHub(api){
      <h3>Maç geçmişi</h3><div class="hub-season-matches" aria-live="polite"></div>
    </section>
    <details open class="hub-profile-details" id="hub-info"><summary>Oyuncu bilgileri</summary>
-     ${fields([['OYUNCU GRUBU',p.group_name],['PERFORMANS DURUMU',p.performance_label],['SORUMLU YÖNETİCİ',p.responsible_manager],['UYGULAMA ERİŞİMİ',p.access_disabled?'Kapalı':'Açık'],['DURUM',p.status],['YÖNETİM GÖREVİ',p.management_role],['DOĞUM TARİHİ',formatClubDate(p.birth_date)],['TAKIMA GİRİŞ',p.joined_at?formatClubDate(p.joined_at):p.join_year]])}
+     ${fields([['OYUNCU GRUBU',p.group_name],['PERFORMANS DURUMU',p.performance_label],['SORUMLU YÖNETİCİ',p.responsible_manager],['UYGULAMA ERİŞİMİ',p.access_disabled?'Kapalı':'Açık'],['DURUM',availabilityLabel(p)||p.status],['YÖNETİM GÖREVİ',p.management_role],['DOĞUM TARİHİ',formatClubDate(p.birth_date)],['TAKIMA GİRİŞ',p.joined_at?formatClubDate(p.joined_at):p.join_year]])}
    </details>
    <div class="hub-actions"><button type="button" class="hub-edit">BİLGİLERİ DÜZENLE</button></div>
    <div class="hub-extras">
@@ -289,7 +290,7 @@ export function initPlayerHub(api){
   if(document.documentElement.dataset.mkskPlayerList!=='compact')return;
   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
   const result=await Promise.allSettled([
-   db.from('club_leave_periods').select('person_name,starts_on,ends_on').eq('enabled',true).lte('starts_on',today).gte('ends_on',today),
+   db.from('club_leave_periods').select('person_name,person_kind,attendance_status,starts_on,ends_on').eq('person_kind','player').eq('enabled',true).lte('starts_on',today).gte('ends_on',today),
    allowed('penalties')?db.from('player_penalties').select('id,player_id,total_matches,served_matches').eq('cancelled',false):Promise.resolve(null),
    allowed('penalties')?db.rpc('club_penalty_service',{p_season:null,p_player:null}):Promise.resolve(null)
   ]);
@@ -298,19 +299,21 @@ export function initPlayerHub(api){
   service.forEach(x=>counts.set(x.penalty_id,(counts.get(x.penalty_id)||0)+1));
   const remaining=new Map();
   penalties.forEach(x=>{const n=Math.max(0,Number(x.total_matches||0)-(x.served_matches||[]).length-(counts.get(x.id)||0));if(n)remaining.set(x.player_id,(remaining.get(x.player_id)||0)+n);});
-  players.forEach(p=>{p._directoryLeave=leaves.some(l=>norm(l.person_name).trim()===norm(p.full_name).trim());p._directoryPenalty=remaining.get(p.id)||0;});
+  players.forEach(p=>{p._directoryLeave=leaves.filter(l=>norm(l.person_name).trim()===norm(p.full_name).trim()).sort((a,b)=>({frozen:3,injured:2,leave:1}[b.attendance_status]||0)-({frozen:3,injured:2,leave:1}[a.attendance_status]||0))[0]?.attendance_status||null;p._directoryPenalty=remaining.get(p.id)||0;});
  }
  function directoryStatusTags(p){
   if(document.documentElement.dataset.mkskPlayerList!=='compact')return '';
   const s=norm(p.status),tags=[];
-  if(p._directoryLeave||/izinli/.test(s))tags.push(['leave','İZİNLİ']);
-  if(/sakat|injur/.test(s))tags.push(['injured','SAKAT']);
+  const state=p._directoryLeave||(/donuk|frozen/.test(s)?'frozen':/sakat|injur/.test(s)?'injured':/izinli/.test(s)?'leave':null);
+  if(state==='leave')tags.push(['leave','İZİNLİ']);
+  if(state==='injured')tags.push(['injured','SAKAT']);
+  if(state==='frozen')tags.push(['leave','KAYDI DONUK']);
   if(p._directoryPenalty||/cezali|ceza/.test(s))tags.push(['banned',p._directoryPenalty?'CEZALI · '+p._directoryPenalty+' MAÇ':'CEZALI']);
   if(!tags.length&&/aktif|active/.test(s))tags.push(['active','AKTİF']);
   return tags.length?'<div class="pc-status-tags">'+tags.map(([kind,label])=>'<span class="pc-status-'+kind+'">'+esc(label)+'</span>').join('')+'</div>':'';
  }
  function directoryCardHtml(p,stats,overview){
-  const html=playerCardHtml(p,stats,overview),tags=directoryStatusTags(p);
+  const compact=document.documentElement.dataset.mkskPlayerList==='compact';const html=playerCardHtml(p,stats,overview,{availability:!compact}),tags=directoryStatusTags(p);
   return tags?html.replace('</p></div>', '</p>'+tags+'</div>'):html;
  }
  async function openDirectory(initial='active',focusId=null,operationsOnly=false){
