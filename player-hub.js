@@ -1,4 +1,4 @@
-import {mountPlayerDossierShare} from './player-dossier-share.js?v=20270103-tables-zip-1';
+import {mountPlayerDossierShare} from './player-dossier-share.js?v=20270103-tables-zip-2';
 import {playerStatsText,shareButton} from './statistics-share.js?v=20261228-share-permission-1';
 import {gradePairHtml,formatMatchGrade as formatHubGrade} from './score-summary.js?v=20261130-season-scores-1';
 import {playerCardHtml,paintCardShirts} from './player-card.js?v=20261227-participation-1';

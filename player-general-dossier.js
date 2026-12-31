@@ -1,4 +1,4 @@
-import {loadPlayerDossierSections,openPlayerDossierShare} from './player-dossier-share.js?v=20270103-tables-zip-1';
+import {loadPlayerDossierSections,openPlayerDossierShare} from './player-dossier-share.js?v=20270103-tables-zip-2';
 import {canReportShare} from './report-share-policy.js?v=20261228-permission-1';
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n;};
 const upper=s=>String(s||'').toLocaleUpperCase('tr-TR');

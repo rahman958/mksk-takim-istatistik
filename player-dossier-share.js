@@ -320,6 +320,7 @@ export async function loadPlayerDossierSections(db,p,can,scope,includePrivate=fa
 }
 export {openDossier as openPlayerDossierShare};
 async function openDossier({db,p,can,season,initialScope=season}){
+ styles();
  if(!canReportShare()||!can('statistics')||document.querySelector('.mde[open]'))return;
  const d=node('dialog',null,'mde');d.dataset.exportUi='true';d.innerHTML=
   '<header><h2>OYUNCU DOSYASI · PAYLAŞ / İNDİR</h2><button type="button" data-close>KAPAT ×</button></header>'+
