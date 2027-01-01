@@ -284,7 +284,8 @@ export function renderAdminVisual(ctx){
    const people=leaves.filter(x=>x.person_kind===kind);
    return `<details class="av-compact-detail"><summary><span>${ico('user')}<b>İzinli ${i?'yöneticiler':'oyuncular'}</b></span><strong>${people.length} ›</strong></summary>${people.map(x=>`<div class="av-compact-person"><b>${esc(x.person_name)}</b><small>${fmt(x.ends_on)}</small></div>`).join('')||'<small>İzinli kişi yok.</small>'}</details>`;
   }).join('');
-  const birthBody=data?.players==null?'<span class="av-muted">Doğum bilgileri alınamadı.</span>':birth.map(({p})=>`<div class="av-compact-person"><b>${esc(p.full_name)}</b><small>${fmt(p.birth_date)}</small></div>`).join('')||'<span class="av-muted">Bu hafta doğum günü yok.</span>';
+  const upcomingTen=upcomingBirthdays(players).filter(x=>x.days<=10);
+  const birthBody=data?.players==null?'<span class="av-muted">Doğum bilgileri alınamadı.</span>':upcomingTen.map(({p,date,days})=>`<div class="av-compact-person"><b>${esc(p.full_name)}</b><small>${fmt(new Date(date).toISOString())} · ${days===0?'Bugün':days+' gün kaldı'}</small></div>`).join('')||'<span class="av-muted">Önümüzdeki 10 günde doğum günü yok.</span>';
   const discipline=pen==null?'<span>Ceza bilgisi alınamadı.</span>':pen.map(p=>{
    const name=players.find(x=>x.id===p.player_id)?.full_name||rows.find(x=>x.id===p.player_id)?.full_name||'Oyuncu';
    const records=(data?.penaltyDetails||[]).filter(x=>x.player_id===p.player_id);
@@ -299,7 +300,7 @@ export function renderAdminVisual(ctx){
    return `<div class="av-row av-penalty"><b>${esc(name)}</b><span>${details||num(p.remaining)+' maç kaldı · Madde bilgisi alınamadı'}</span></div>`;
   }).join('')||'<span>Devam eden ceza yok.</span>';
   const actions=items=>`<div class="av-actions">${items.filter(x=>!x[4]||ctx.can(x[4])).map(([l,k,i,s])=>action(l,k,i,s)).join('')}</div>`;
-  root.innerHTML=header+team+leaders+'<div class="av-pair">'+box('İZİN DURUMU','calendar',leaveBody,'av-compact')+box('BU HAFTANIN DOĞUM GÜNLERİ','cake',birthBody+(ctx.can('roster')?'<button type="button" class="av-birth-edit">Doğum tarihlerini düzenle</button>':''),'av-compact',data?.players==null?'—':birth.length+' kişi')+'</div>'+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+
+  root.innerHTML=header+team+leaders+'<div class="av-pair">'+box('İZİN DURUMU','calendar',leaveBody,'av-compact')+box('10 GÜN İÇİNDE DOĞUM GÜNLERİ','cake',birthBody+(ctx.can('roster')?'<button type="button" class="av-birth-edit">Doğum tarihlerini düzenle</button>':''),'av-compact',data?.players==null?'—':upcomingTen.length+' kişi')+'</div>'+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+
   box('HIZLI İŞLEMLER','bolt',actions([['Maç İşle','match','calendar','Maç planla, sonuç gir','matches'],['Kadro Oluştur','lineup','users','İlk 11 ve maç kadrosu','lineup'],['Canlı Maç Takibi','live','radio','Maçları anlık takip et','live_match'],['Oyuncu Yönetimi','roster','user','Oyuncu kaydı, sözleşme, durum','roster'],['Genel Rapor','report','chart','Sezon, performans, özet','analytics'],['MKSK Puantaj','attendance','check','Personel ve ekip puantajı','puantaj']]),'av-quick')+
   box('YÖNETİM VE İLETİŞİM','gear',actions([['Görevler','staff','check','Atanan ve bekleyen görevler','messages'],['Yetkilendirme','access','users','Panel erişim ve yetkiler','access'],['Resmî Yazılar','letters','file','Giden ve gelen yazılar']]),'av-management');
   root.querySelector('.av-birth-edit')?.addEventListener('click',()=>document.querySelector('#birthday-notice button')?.click());
