@@ -28,7 +28,7 @@ import {openCenteredSection,installCenteredStyle,positiveLeaders} from './center
 import {openLiveMatch} from './live-match.js?v=20261229-system-1';
 import {readTacticDuty,renderTacticDuty} from './tactic-duty.js?v=20261117-player-tactic-1';
 import { formatClubDate } from './club-date.js?v=20261114-date-format-1';
-import { installPlayerNotifications } from './player-notifications.js?v=20270103-monthly-open-1';
+import { installPlayerNotifications } from './player-notifications.js?v=20270104-scoped-bell-1';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { drawRosterImage, drawPlayerListImage, prioritizeClubPlayers, clubPlayerPriority } from './roster-export.js?v=20270103-status-badges-1';
 import { initPlayerHub } from './player-hub.js?v=20270103-stable-view-1';
@@ -1648,7 +1648,7 @@ var openClubEmail;
 /* mksk-sectioned-menu-light-only-20261105: separated manager/player menus */
 (function(){
  if(window.__mkskSectionedMenu)return;window.__mkskSectionedMenu=true;
- function addMenuButton(parent,label,sub,icon,action){var b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.innerHTML='<i data-lucide="'+icon+'"></i><span><strong>'+label+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</span><b aria-hidden="true">›</b>';b.onclick=action;parent.appendChild(b);return b;}
+ function addMenuButton(parent,label,sub,icon,action){var b=document.createElement('button');b.type='button';b.className='sectioned-menu-item';b.dataset.menuLabel=label;b.innerHTML='<i data-lucide="'+icon+'"></i><span><strong>'+label+'</strong>'+(sub?'<small>'+sub+'</small>':'')+'</span><b aria-hidden="true">›</b>';b.onclick=action;parent.appendChild(b);return b;}
  function section(parent,title,icon){var d=document.createElement('details');d.className='sectioned-menu-group';d.open=true;d.innerHTML='<summary><i data-lucide="'+icon+'"></i><span>'+title+'</span><b aria-hidden="true">⌄</b></summary><div></div>';parent.appendChild(d);return d.querySelector('div');}
  function logoHeader(label,sub){return '<div class="sectioned-menu-brand"><img src="güncel logo.jfif" alt="MKSK logosu"><span><strong>'+label+'</strong><small>'+sub+'</small><em>TAKIM KURULUŞ: 11.06.2008</em></span></div>';}
  var sectionedAdminBase=simpleAdminShell;
@@ -1658,7 +1658,7 @@ var openClubEmail;
   box.classList.add('sectioned-admin-menu','mksk-organized-menu');
   box.replaceChildren();
   box.insertAdjacentHTML('beforeend',logoHeader('YÖNETİCİ PANELİ','KULÜP YÖNETİM MERKEZİ'));
-  const quick=section(box,'HIZLI İŞLEMLER','zap');
+  const quick=section(box,'DİĞER HIZLI İŞLEMLER','zap');
   if(staffCan('smart_alerts')){
     const alertButton=addMenuButton(quick,'AKILLI UYARILAR','EKSİK VE ÇAKIŞAN KAYITLARI KONTROL ET','bell-ring',()=>openSmartAlerts(smartAlertContext()));
     void alertButton;
@@ -1716,7 +1716,7 @@ var openClubEmail;
     if(staffCan('statistics'))addMenuButton(visuals,'GÖRSEL VE ANALİZ PAYLAŞIMLARI','TAKIM LİSTESİ VE İSTATİSTİK GÖRSELLERİ','chart-column',openShareMenu);
     if(staffCan('visual_center'))addMenuButton(visuals,'GÖRSEL MERKEZİ','MAÇ SONUCU VE OYUNCU KARTLARI','image',()=>openVisualCenter({db:supabase,season:()=>selectedSeason,can:staffCan}));
   }
-  const manage=section(box,'YÖNETİM VE İLETİŞİM','shield-check');
+  const manage=section(box,'DİĞER YÖNETİM VE İLETİŞİM','shield-check');
   if(staffState?.owner)addMenuButton(manage,'YETKİLENDİRME','YÖNETİCİ VE İŞLEM İZİ VER','key-round',openManagerAccess);
   if(staffCan('messages'))addMenuButton(manage,'GÖREV VER','YÖNETİCİYE GÖREV VE OKUNMA ONAYI','file-check-2',()=>openTaskAssignment());
   addMenuButton(manage,'RESMÎ YAZILAR VE TEBLİĞLER','YAZI HAZIRLA VE OKUNMA BİLGİSİNİ GÖR','file-check-2',()=>openOfficialLetters({db:supabase}));
@@ -3054,15 +3054,15 @@ simplePlayerShell=function(){
 
 
 // Yönetici ana ekranı
-import {renderAdminVisual} from './mksk-admin-visual.js?v=20270104-layout-6';
+import {renderAdminVisual} from './mksk-admin-visual.js?v=20270104-menu-bell-7';
 function adminVisualOpen(key){
  const routes={
   profile:()=>openOwnPlayerProfile(),
   search:()=>{const b=simplePick('roster');if(b&&!b.hidden){b.click();const input=el('search');if(input){input.hidden=false;input.focus();input.scrollIntoView({block:'center'});}}},
-  match:()=>entryOpen('match'),
+  match:()=>matchCards.open(),
   lineup:()=>simpleActivate(simplePick('lineup')),
   live:()=>openLiveMatch({db:supabase,season:selectedSeason}),
-  roster:()=>simpleActivate(simplePick('roster')),
+  roster:()=>playerHubInstance?.openDirectory('active',null,true),
   report:()=>openClubMonthlyReport(),
   attendance:()=>openClubPuantaj(),
   staff:()=>openStaffPanel(),
