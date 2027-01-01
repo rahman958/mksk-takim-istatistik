@@ -23,7 +23,7 @@ const paths={
  user:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
 };
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+(paths[k]||paths.chart)+'</svg>';
-const cache=new Map();
+const cache=new Map(),views=new Map();
 let styles=false;
 function installStyle(){
  if(styles)return;styles=true;
@@ -51,9 +51,9 @@ function installStyle(){
  #mksk-player-visual .pv-body{padding:7px;background:linear-gradient(180deg,#f6fcff,#d9effb);border-radius:0 0 13px 13px;border:1px solid #a7cddd;display:grid;gap:7px;min-width:0}
  #mksk-player-visual .pv-identity{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#06233d,#0b3452);color:white;border-radius:12px;padding:11px 14px 11px 20px;border-left:7px solid #00c8ce}
  #mksk-player-visual .pv-identity:before{content:'';position:absolute;inset:0 auto 0 0;width:8px;transform:skew(-18deg);background:#00a9b6}
- #mksk-player-visual .pv-watermark{position:absolute;z-index:-1;right:8px;top:3px;width:70px;height:70px;object-fit:contain;border-radius:50%;opacity:.19;pointer-events:none}
- #mksk-player-visual .pv-identity strong{display:block;color:white;font-size:clamp(19px,5.2vw,30px);font-weight:900;line-height:1.1;padding-right:35px}
- #mksk-player-visual .pv-identity small{display:block;color:#21eeea;font-size:16px;font-weight:900;margin-top:3px}
+ #mksk-player-visual .pv-watermark{position:absolute;z-index:0;right:10px;top:50%;transform:translateY(-50%);width:56px;height:56px;object-fit:contain;border-radius:50%;opacity:.42;pointer-events:none}
+ #mksk-player-visual .pv-identity strong{display:block;color:white;font-size:clamp(19px,5.2vw,30px);font-weight:900;line-height:1.1;padding-right:58px;position:relative;z-index:1}
+ #mksk-player-visual .pv-identity small{display:block;color:#21eeea;font-size:16px;font-weight:900;margin-top:3px;position:relative;z-index:1}
  #mksk-player-visual .pv-section{min-width:0;border:1px solid #a7cddd;border-radius:11px;background:linear-gradient(150deg,#f2faff,#d5edf9);overflow:hidden}
  #mksk-player-visual .pv-heading{display:flex;align-items:center;gap:7px;background:linear-gradient(110deg,#05223b,#0a3553);color:#fff;padding:7px 9px;border-radius:9px 9px 7px 7px;font-size:clamp(12px,3.4vw,16px);font-weight:900;line-height:1.15;position:relative;min-width:0}
  #mksk-player-visual .pv-heading svg{color:#29e2df;width:21px;height:21px}
@@ -184,10 +184,11 @@ export function renderPlayerVisualHome(ctx){
  const box=document.getElementById('simple-player-menu'),brand=box?.querySelector('.profile-center-brand');
  if(!box||!brand||!ctx.player?.id)return;
  installStyle();
- if(!['stats','hub_profile'].includes(ctx.page)){box.classList.remove('mksk-visual-host');box.querySelector('#mksk-player-visual')?.remove();return;}
+ const viewKey=ctx.player.id+':'+ctx.season;
+ if(!['stats','hub_profile'].includes(ctx.page)){views.delete(viewKey);box.classList.remove('mksk-visual-host');box.querySelector('#mksk-player-visual')?.remove();return;}
  box.classList.add('mksk-visual-host');
  let root=box.querySelector('#mksk-player-visual');
- if(!root){root=document.createElement('div');root.id='mksk-player-visual';brand.after(root);}
+ if(!root){root=document.createElement('div');root.id='mksk-player-visual';root.dataset.view=views.get(viewKey)||'home';brand.after(root);}
  let more=box.querySelector(':scope > .pv-more');
  if(!more){more=document.createElement('details');more.className='pv-more';const summary=document.createElement('summary');summary.textContent='DİĞER İŞLEMLER';more.append(summary);for(const child of [...box.children])if(child!==brand&&child!==root&&child!==more)more.append(child);box.append(more);}
  const k=ctx.player.id+':'+ctx.season+':'+!!ctx.preview;
@@ -212,7 +213,7 @@ export function renderPlayerVisualHome(ctx){
   const view=root.dataset.view||'home';render(root,ctx,entry.data,view);
   root.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{
    const a=b.dataset.pv;
-   if(a==='home'||a==='dossier'){root.dataset.view=a;draw();root.scrollIntoView({block:'start',behavior:'smooth'});return;}
+   if(a==='home'||a==='dossier'){root.dataset.view=a;views.set(viewKey,a);draw();root.scrollIntoView({block:'start',behavior:'smooth'});return;}
    if(a==='notifications'){ctx.openNotifications();return;}
    if(a==='tasks'){ctx.openTasks();return;}
    if(a==='profile'){const d=document.createElement('dialog');d.style.cssText='width:min(390px,calc(100vw - 24px));border:1px solid #82b6c8;border-radius:15px;background:#e8f4fb;color:#10263a;padding:15px';d.innerHTML='<div style="background:#05243e;color:white;border-radius:9px;padding:12px;font-weight:900">OYUNCU PROFİLİM</div><p><b>'+esc(ctx.player.full_name)+'</b></p><p>FORMA · '+esc(ctx.player.jersey_number??'—')+'<br>MEVKİ · '+esc(ctx.player.position||'—')+'<br>DOĞUM · '+esc(date(ctx.player.birth_date))+'<br>TAKIMA GİRİŞ · '+esc(date(ctx.player.joined_at||ctx.player.team_entry_date||ctx.player.join_year))+'</p><button type="button" style="background:#086b73;color:white;border:0;border-radius:8px;padding:9px 16px">KAPAT</button> <button type="button" data-logout style="background:#173b58;color:white;border:0;border-radius:8px;padding:9px 16px">ÇIKIŞ YAP</button>';d.querySelector('button').onclick=()=>d.close();d.querySelector('[data-logout]').onclick=()=>{d.close();document.getElementById('logout')?.click();};d.onclose=()=>d.remove();document.body.append(d);d.showModal();return;}
