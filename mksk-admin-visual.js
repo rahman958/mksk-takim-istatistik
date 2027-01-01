@@ -205,6 +205,25 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{
 #mksk-admin-visual .av-compact-person b{font-weight:800;overflow-wrap:anywhere}
 #mksk-admin-visual .av-compact-person small{font-size:11px;color:#385b70;white-space:nowrap}
 #mksk-admin-visual .av-compact .av-birth-edit{font-size:10px;min-height:30px;padding:4px 6px}
+
+/* Compact team summary and leaders. */
+#mksk-admin-visual .av-box:has(.av-team-layout) .av-body{padding:6px}
+#mksk-admin-visual .av-team-layout{gap:5px}
+#mksk-admin-visual .av-team-numbers{gap:4px}
+#mksk-admin-visual .av-team-numbers .av-metric{padding:4px 2px;gap:1px}
+#mksk-admin-visual .av-team-numbers .av-metric b{font-size:17px}
+#mksk-admin-visual .av-team-numbers .av-metric small{font-size:9px}
+#mksk-admin-visual .av-success b{font-size:clamp(19px,4.3vw,30px)}
+#mksk-admin-visual .av-success small{font-size:10px}
+#mksk-admin-visual .av-streak{margin:5px 0 0;padding:4px 7px;border-radius:6px;font-size:12px;font-weight:750;background:#e1eaf1;color:#294b61}
+#mksk-admin-visual .av-streak[data-kind="win"]{background:#d2efdf;color:#14543a}
+#mksk-admin-visual .av-streak[data-kind="loss"]{background:#f6dce0;color:#782537}
+#mksk-admin-visual .av-box:has(.av-leaders) .av-body{padding:6px}
+#mksk-admin-visual .av-leaders{gap:5px}
+#mksk-admin-visual .av-leader{padding:4px 5px!important;gap:2px;align-content:center}
+#mksk-admin-visual .av-leader .av-icon{width:15px;height:15px}
+#mksk-admin-visual .av-leader b,#mksk-admin-visual .av-leader strong{font-size:12px!important;line-height:1.2}
+#mksk-admin-visual .av-leader small{font-size:9px!important;line-height:1.2}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
@@ -244,7 +263,9 @@ export function renderAdminVisual(ctx){
   <div class="av-tools"><button class="av-mode" type="button" data-av-open="profile">${ico('user')}<span>OYUNCU GÖRÜNÜMÜNE GEÇ</span>${ico('arrow')}</button><button class="av-search" type="button" data-av-open="search">${ico('search')}<span>OYUNCU ARA / FİLTRELE</span></button></div>
   <div class="av-flag"><img src="güncel logo.jfif" alt=""><b>MKSK</b><small>Kulüp Yönetimi, Kadro ve Sezon İşlemleri</small></div>`;
   const success=o.results_complete===false?null:(o.success??(Number(o.matches)>0?Number(o.wins)*100/Number(o.matches):null));
-  const team=box('TAKIM BAŞARISI','trophy',`<div class="av-team-layout"><div class="av-success"><b>${success==null?'—':'%'+num(success)}</b><small>${num(o.wins)} galibiyet / ${num(o.matches)} maç</small></div><div class="av-team-numbers"><div class="av-grid">${metric('MAÇ',num(o.matches))}${metric('GALİBİYET',num(o.wins),'av-win')}${metric('BERABERLİK',num(o.draws))}${metric('MAĞLUBİYET',num(o.losses),'av-loss')}</div><div class="av-team-stats">${metric('ATILAN GOL',num(o.goals))}${metric('YENİLEN GOL',num(o.conceded))}${metric('GALİBİYET SERİSİ',num(o.win_streak))}</div></div></div>`);
+  const streakText=o.win_streak_complete===false?'Seri için maç kayıtları tamamlanmalı.':Number(o.win_streak)>0?Number(o.win_streak)+' maçtır kazanıyoruz':Number(o.loss_streak)>0?Number(o.loss_streak)+' maçtır kaybediyoruz':o.win_streak_complete===true?'Devam eden galibiyet veya mağlubiyet serisi yok.':'Seri bilgisi henüz yok.';
+  const streakKind=Number(o.loss_streak)>0?'loss':Number(o.win_streak)>0?'win':'neutral';
+  const team=box('TAKIM BAŞARISI','trophy',`<div class="av-team-layout"><div class="av-success"><b>${success==null?'—':'%'+num(success)}</b><small>${num(o.wins)} galibiyet / ${num(o.matches)} maç</small></div><div class="av-team-numbers"><div class="av-grid">${metric('MAÇ',num(o.matches))}${metric('GALİBİYET',num(o.wins),'av-win')}${metric('BERABERLİK',num(o.draws))}${metric('MAĞLUBİYET',num(o.losses),'av-loss')}</div><div class="av-team-stats">${metric('ATILAN GOL',num(o.goals))}${metric('YENİLEN GOL',num(o.conceded))}${metric('GALİBİYET SERİSİ',num(o.win_streak))}</div></div></div><p class="av-streak" data-kind="${streakKind}">${esc(streakText)}</p>`);
   const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('PUAN LİDERİ','chart',rows,'average_rating',v=>num(v)+' / 10',o.players)}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
   const leaveBody=leaves==null?'<span class="av-muted">İzin bilgisi alınamadı.</span>':['player','manager'].map((kind,i)=>{
    const people=leaves.filter(x=>x.person_kind===kind);
