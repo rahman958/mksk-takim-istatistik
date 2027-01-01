@@ -154,6 +154,15 @@ body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="report"]
 body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="attendance"]) #simple-admin-menu [data-menu-label="MKSK PUANTAJ"]{display:none!important}
 body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="access"]) #simple-admin-menu [data-menu-label="YETKİLENDİRME"]{display:none!important}
 body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="letters"]) #simple-admin-menu [data-menu-label="RESMÎ YAZILAR VE TEBLİĞLER"]{display:none!important}
+
+#mksk-admin-visual .av-leave-person{font-size:12px;color:#23465d;line-height:1.45;padding:3px 2px}
+#mksk-admin-visual .av-leave-person b{font-weight:750;color:#102d49}
+#mksk-admin-visual .av-leave-person span{font-weight:500;color:#45657b}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item strong,
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item span{color:#102d49!important;-webkit-text-fill-color:#102d49!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{color:#38556b!important;-webkit-text-fill-color:#38556b!important}
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"]{border:2px solid #38e2d2!important;box-shadow:0 0 0 2px #10344d,0 0 0 4px #178d93,0 0 12px #38e2d266!important;color:#5df6e5!important;margin:4px}
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"] .av-badge{background:#e43d4e!important;color:#fff!important}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
@@ -195,7 +204,7 @@ export function renderAdminVisual(ctx){
   const success=o.results_complete===false?null:(o.success??(Number(o.matches)>0?Number(o.wins)*100/Number(o.matches):null));
   const team=box('TAKIM BAŞARISI','trophy',`<div class="av-team-layout"><div class="av-success"><b>${success==null?'—':'%'+num(success)}</b><small>${num(o.wins)} galibiyet / ${num(o.matches)} maç</small></div><div class="av-team-numbers"><div class="av-grid">${metric('MAÇ',num(o.matches))}${metric('GALİBİYET',num(o.wins),'av-win')}${metric('BERABERLİK',num(o.draws))}${metric('MAĞLUBİYET',num(o.losses),'av-loss')}</div><div class="av-team-stats">${metric('ATILAN GOL',num(o.goals))}${metric('YENİLEN GOL',num(o.conceded))}${metric('GALİBİYET SERİSİ',num(o.win_streak))}</div></div></div>`);
   const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('PUAN LİDERİ','chart',rows,'average_rating',v=>num(v)+' / 10',o.players)}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
-  const leaveBody=leaves==null?'<span class="av-muted">İzin bilgisi alınamadı.</span>':['player','manager'].map((kind,i)=>{let a=leaves.filter(x=>x.person_kind===kind);return `<div class="av-row"><b>İzinli ${i?'yöneticiler':'oyuncular'}</b><span>${a.length}</span></div>${a.map(x=>`<div class="av-muted">${esc(x.person_name)} · ${fmt(x.ends_on)}</div>`).join('')}`}).join('');
+  const leaveBody=leaves==null?'<span class="av-muted">İzin bilgisi alınamadı.</span>':['player','manager'].map((kind,i)=>{let a=leaves.filter(x=>x.person_kind===kind);return `<div class="av-row"><b>İzinli ${i?'yöneticiler':'oyuncular'}</b><span>${a.length}</span></div>${a.map(x=>`<div class="av-leave-person"><b>${esc(x.person_name)}</b><span> · ${fmt(x.ends_on)}</span></div>`).join('')}`}).join('');
   const birthBody=birth.map(({p})=>`<div class="av-row"><b>${esc(p.full_name)}</b><span>${fmt(p.birth_date)}</span></div>`).join('')||'<span class="av-muted">Bu hafta doğum günü yok.</span>';
   const upcoming=upcomingBirthdays(players);
   const upcomingBody=upcoming.map(({p,date,days})=>`<div class="av-row"><b>${esc(p.full_name)}</b><span>${fmt(new Date(date).toISOString())} · ${days===0?'Bugün':days+' gün kaldı'}</span></div>`).join('')||'<span class="av-muted">Önümüzdeki 30 günde kayıtlı doğum günü yok.</span>';
