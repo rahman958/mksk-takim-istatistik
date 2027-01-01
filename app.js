@@ -3016,3 +3016,38 @@ const activePenaltyStyle=document.createElement('style');activePenaltyStyle.text
 html[data-theme=dark] #own-penalty-top .penalty-top-banner,html[data-theme=dark] .active-penalty-card{background:#3a291c;color:#ffebd2}html[data-theme=dark] .active-penalty-count{color:#ffc58c}
 `;document.head.append(activePenaltyStyle);
 setInterval(()=>{const p=window.__mkskPlayerHomeRecord;if(p?.id&&!document.hidden&&!el('player-view')?.classList.contains('hidden'))void showOwnPenaltyBanner(p.id);},60000);
+
+
+// Player home uses the same season, match and penalty records as the existing panels.
+import {renderPlayerVisualHome} from './player-visual-home.js?v=20270103-1';
+const visualPlayerShellBase=simplePlayerShell;
+simplePlayerShell=function(){
+ const result=visualPlayerShellBase.apply(this,arguments);
+ const p=window.__mkskPlayerHomeRecord;
+ if(!p?.id)return result;
+ renderPlayerVisualHome({
+  db:supabase,player:p,season:selectedSeason,overview:autoSuccessOverview?.players?.[p.id],
+  page:playerDashboardPage,preview:!!window.MKSK_PLAYER_PREVIEW,
+  taskCount:profileStaffData?.enabled?(profileStaffData.tasks||[]).filter(t=>['pending','working','returned'].includes(t.status)).length:null,
+  openPage:page=>setPlayerPage(page),
+  openNotifications:()=>{
+   if(window.MKSK_PLAYER_PREVIEW){if(typeof toast==='function')toast('Bildirimler oyuncunun kendi girişinde açılır.');return;}
+   document.querySelector('.mksk-header-tools .mksk-notification-bell')?.click();
+  },
+  openTasks:()=>{
+   if(profileStaffData?.enabled){setPlayerPage('staff_tasks');return;}
+   const work=document.getElementById('player-message-quick');
+   if(work){work.classList.toggle('pv-work-open');work.scrollIntoView({block:'start',behavior:'smooth'});}
+  },
+  penaltyLoader:async()=>{
+   const q=await supabase.from('player_penalties').select('id,reason,given_on,total_matches,served_matches,cancelled').eq('player_id',p.id).eq('season',selectedSeason).eq('cancelled',false);
+   if(q.error)throw q.error;
+   const rows=await attachPenaltyService(q.data||[],p.id);
+   return rows.filter(x=>penaltyState(x)==='Devam ediyor').map(x=>{
+    const reason=String(x.reason||''),article=reason.match(/madde\s*(\d+(?:[./-]\d+)?)/iu);
+    return {remaining:Math.max(0,Number(x.total_matches)-penaltyServedCount(x)),reason,rule:article?(/t[ıiİI]dm/iu.test(reason)?'TİDM ':'')+'MADDE '+article[1]:'CEZA MADDESİ'};
+   });
+  }
+ });
+ return result;
+};
