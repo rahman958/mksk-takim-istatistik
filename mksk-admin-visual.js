@@ -77,6 +77,50 @@ body[data-mksk-admin-visual="on"] #easy-bottom button[aria-current="true"]{color
 body[data-mksk-admin-visual="on"] #simple-admin-menu{margin-top:12px!important}
 #mksk-admin-visual .av-actions{grid-template-columns:1fr}
 #mksk-admin-visual .av-all-menu{background:#0d3653;color:#fff;border:1px solid #42bfb9;border-radius:9px;font-weight:800;padding:10px}
+
+
+/* Keep the same club palette on the other administrator pages and catalogs. */
+body:has(#admin-view:not(.hidden)) .shell > .topbar{background:linear-gradient(110deg,#081d35,#123c55)!important;color:#fff!important;border:1px solid #49758a!important;border-radius:14px!important;padding:12px!important}
+body:has(#admin-view:not(.hidden)) .shell > .topbar :is(h1,p){color:#edfaff!important;-webkit-text-fill-color:#edfaff!important;overflow-wrap:break-word}
+body:has(#admin-view:not(.hidden)) .shell > .topbar .club-logo{border:2px solid #40d9ce!important;border-radius:50%!important}
+body:has(#admin-view:not(.hidden)) #simple-admin-menu{background:#102e49!important;color:#e8f4fa!important;border:1px solid #49758a!important;border-radius:12px!important}
+body:has(#admin-view:not(.hidden)) #simple-admin-menu .sectioned-menu-group>summary{background:#173d59!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+body:has(#admin-view:not(.hidden)) #simple-admin-menu .sectioned-menu-item{background:#e6f0f5!important;color:#13344d!important;-webkit-text-fill-color:#13344d!important}
+body:has(#admin-view:not(.hidden)) #simple-catalog{background:#102e49!important;color:#e8f4fa!important;border:1px solid #49758a!important}
+body:has(#admin-view:not(.hidden)) #simple-catalog .simple-catalog-list button{background:#e6f0f5!important;color:#13344d!important;border:1px solid #83a7bb!important}
+/* Keep labels intact on narrow screens and retain the existing menu actions. */
+body[data-mksk-admin-visual="on"] .shell > .theme-controls{display:none!important}
+#mksk-admin-visual *{overflow-wrap:normal;word-break:normal}
+#mksk-admin-visual .av-flag img,#mksk-admin-visual .av-flag b{flex:0 0 auto}
+#mksk-admin-visual .av-flag b,#mksk-admin-visual .av-success b{white-space:nowrap}
+#mksk-admin-visual .av-flag small{flex:1;overflow-wrap:break-word;padding-right:12px}
+#mksk-admin-visual .av-success b{font-size:clamp(21px,5.5vw,38px);letter-spacing:-.04em}
+#mksk-admin-visual .av-success small{white-space:normal}
+#mksk-admin-visual .av-leader b{overflow-wrap:break-word;word-break:normal}
+#mksk-admin-visual .av-leader small{overflow-wrap:normal}
+#mksk-admin-visual .av-head span{overflow-wrap:normal}
+body[data-mksk-admin-visual="on"] #simple-admin-menu{background:#102e49!important;border:1px solid #49758a!important;border-radius:12px!important;color:#e8f4fa!important;padding:10px!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .simple-mode-row{color:#e8f4fa!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu :is(button,.sectioned-menu-group>summary){background:#173d59!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #4c8295!important;border-radius:9px!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item{background:#e6f0f5!important;color:#13344d!important;-webkit-text-fill-color:#13344d!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item :is(strong,small){color:#13344d!important;-webkit-text-fill-color:#13344d!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .simple-menu-help{color:#b8d4e2!important}
+body:has(#mksk-admin-visual:not([hidden])) #simple-catalog{background:#102e49!important;color:#e8f4fa!important;border:1px solid #49758a!important}
+body:has(#mksk-admin-visual:not([hidden])) #simple-catalog .simple-catalog-list button{background:#e6f0f5!important;color:#13344d!important;border:1px solid #83a7bb!important}
+@media(max-width:760px){
+#mksk-admin-visual .av-leaders{grid-template-columns:repeat(3,minmax(0,1fr))}
+#mksk-admin-visual .av-leader b{font-size:12px}
+}
+@media(max-width:480px){
+#mksk-admin-visual .av-team-layout{grid-template-columns:minmax(80px, .8fr) minmax(0,2fr)}
+#mksk-admin-visual .av-team-numbers .av-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mksk-admin-visual .av-team-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mksk-admin-visual .av-leaders{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mksk-admin-visual .av-leader:last-child{grid-column:1/-1}
+#mksk-admin-visual .av-leader b,#mksk-admin-visual .av-leader strong{font-size:13px}
+#mksk-admin-visual .av-leader small{font-size:10px}
+#mksk-admin-visual .av-pair{grid-template-columns:1fr}
+}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
@@ -130,6 +174,7 @@ export function renderAdminVisual(ctx){
   const actions=items=>`<div class="av-actions">${items.filter(x=>!x[4]||ctx.can(x[4])).map(([l,k,i,s])=>action(l,k,i,s)).join('')}</div>`;
   root.innerHTML=header+team+leaders+`<div class="av-pair">${box('İZİN DURUMU','calendar',leaveBody)}${box('BU HAFTANIN DOĞUM GÜNLERİ','cake',birthBody,'',birth.length+' kişi')}</div>`+box('YAKLAŞAN DOĞUM GÜNLERİ · 30 GÜN','cake',upcomingBody)+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+box('HIZLI İŞLEMLER','bolt',actions([['Maç İşle','match','calendar','Maç planla, sonuç gir','matches'],['Kadro Oluştur','lineup','users','İlk 11 ve maç kadrosu','lineup'],['Canlı Maç Takibi','live','radio','Maçları anlık takip et','live_match'],['Oyuncu Yönetimi','roster','user','Oyuncu kayıtları ve durum','roster'],['Genel Rapor','report','chart','Sezon, performans, özet','analytics'],['MKSK Puantaj','attendance','check','Katılım çizelgesi','puantaj']]))+box('YÖNETİM VE İLETİŞİM','gear',actions([['Görevler','staff','check','Atanan ve bekleyen görevler'],['Yetkilendirme','access','users','Panel erişim ve yetkiler','access'],['Resmî Yazılar','letters','file','Giden ve gelen yazılar']]),'av-management');
   const menuButton=document.createElement('button');menuButton.type='button';menuButton.className='av-all-menu';menuButton.textContent='TÜM MENÜLERİ AÇ  ›';menuButton.onclick=()=>document.querySelector('#simple-admin-menu .simple-all-sections')?.click();root.append(menuButton);
+  const themeButton=document.createElement('button');themeButton.type='button';themeButton.className='av-all-menu';themeButton.textContent='TEMA SEÇİMİ';themeButton.onclick=()=>document.getElementById('theme-toggle')?.click();root.append(themeButton);
   root.querySelectorAll('[data-av-open]').forEach(b=>b.onclick=()=>{if(b.dataset.avOpen==='notifications'){document.querySelector('.mksk-notification-bell')?.click();return;}ctx.open(b.dataset.avOpen);});
  };
  if(!ticker)ticker=setInterval(()=>{const el=root.querySelector('[data-av-clock]');if(el)el.textContent=fmt(day())+' · '+clock();},15000);
