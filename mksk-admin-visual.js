@@ -224,6 +224,19 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{
 #mksk-admin-visual .av-leader .av-icon{width:15px;height:15px}
 #mksk-admin-visual .av-leader b,#mksk-admin-visual .av-leader strong{font-size:12px!important;line-height:1.2}
 #mksk-admin-visual .av-leader small{font-size:9px!important;line-height:1.2}
+
+/* Match other menu names to the quick-action typography. */
+body[data-mksk-admin-visual="on"] #simple-admin-menu :is(.sectioned-menu-item strong,.sectioned-menu-group>summary),
+#simple-catalog .easy-catalog-groups button strong{
+ font-family:system-ui,-apple-system,Segoe UI,sans-serif!important;
+ font-size:13px!important;font-weight:750!important;font-style:normal!important;
+ line-height:1.3!important;letter-spacing:normal!important;text-transform:none!important;
+}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small,
+#simple-catalog .easy-catalog-groups button small{
+ font-family:system-ui,-apple-system,Segoe UI,sans-serif!important;
+ font-size:10px!important;font-weight:500!important;line-height:1.35!important;
+}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
