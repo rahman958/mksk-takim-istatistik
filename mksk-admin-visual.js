@@ -24,8 +24,8 @@ const paths={
 const ico=k=>`<svg class="av-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[k]||paths.chart}</svg>`;
 const css=`
 body[data-mksk-admin-visual="on"]{background:#071e36!important}
-body[data-mksk-admin-visual="on"] .shell > :not(#admin-view):not(dialog){display:none!important}
-body[data-mksk-admin-visual="on"] #admin-view > :not(#mksk-admin-visual):not(dialog):not(:has(dialog[open])){display:none!important}
+body[data-mksk-admin-visual="on"] .shell > .topbar,body[data-mksk-admin-visual="on"] .shell > .mksk-header-tools{display:none!important}
+body[data-mksk-admin-visual="on"] #admin-view > .admin-heading{display:none!important}
 body[data-mksk-admin-visual="on"] .shell{max-width:850px!important;padding:12px!important;margin:0 auto!important}
 body[data-mksk-admin-visual="on"] #easy-bottom{background:#09243e!important;border:1px solid #24566b!important;box-shadow:0 -3px 16px #102c4926!important}
 body[data-mksk-admin-visual="on"] #easy-bottom button{color:#e1f0fa!important;background:transparent!important;border-color:transparent!important}
@@ -73,11 +73,24 @@ body[data-mksk-admin-visual="on"] #easy-bottom button[aria-current="true"]{color
 #mksk-admin-visual .av-metric b{font-size:17px}
 #mksk-admin-visual .av-metric small{font-size:8px}
 }
+ #mksk-admin-visual .av-penalty{align-items:flex-start;flex-direction:column;gap:2px}#mksk-admin-visual .av-penalty span{display:grid;gap:2px}#mksk-admin-visual .av-penalty small{font-weight:650;color:#543800}
+body[data-mksk-admin-visual="on"] #simple-admin-menu{margin-top:12px!important}
+#mksk-admin-visual .av-actions{grid-template-columns:1fr}
+#mksk-admin-visual .av-all-menu{background:#0d3653;color:#fff;border:1px solid #42bfb9;border-radius:9px;font-weight:800;padding:10px}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
 function leader(label,icon,rows,field,format){let valid=rows.filter(p=>p[field]!=null&&Number(p[field])>0);if(!valid.length)return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>—</b></div>`;let max=Math.max(...valid.map(p=>Number(p[field]))),w=valid.filter(p=>Number(p[field])===max);return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>${w.map(p=>esc(p.full_name)).join(' / ')}</b><strong>${format(max)}</strong>${w.length===1?`<small>Gol + asist · ${num(Number(w[0].goals||0)+Number(w[0].assists||0))}</small>`:''}</div>`;}
 function birthdays(players){const now=day(),base=Date.parse(now+'T00:00:00Z'),year=Number(now.slice(0,4)),weekday=(new Date(base).getUTCDay()+6)%7;return players.filter(p=>p.birth_date).map(p=>{let md=p.birth_date.slice(5,10),d=Date.parse(year+'-'+md+'T00:00:00Z');if(d<base-weekday*86400000)d=Date.parse((year+1)+'-'+md+'T00:00:00Z');return {p,days:Math.round((d-base)/86400000)};}).filter(x=>x.days>=-weekday&&x.days<7-weekday).sort((a,b)=>a.days-b.days);}
+function upcomingBirthdays(players){
+ const now=day(),base=Date.parse(now+'T00:00:00Z'),year=Number(now.slice(0,4));
+ return players.filter(p=>p.birth_date).map(p=>{
+  const md=String(p.birth_date).slice(5,10);
+  let date=Date.parse(year+'-'+md+'T00:00:00Z');
+  if(date<base)date=Date.parse((year+1)+'-'+md+'T00:00:00Z');
+  return {p,date,days:Math.round((date-base)/86400000)};
+ }).filter(x=>Number.isFinite(x.days)&&x.days>=0&&x.days<=30).sort((a,b)=>a.days-b.days);
+}
 function clock(){return new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}).format(new Date());}
 const action=(label,key,icon,sub)=>`<button type="button" class="av-action" data-av-open="${key}">${ico(icon)}<span class="av-copy"><b>${label}</b><small>${sub}</small></span><svg class="av-icon av-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></button>`;
 let generation=0,cache=null,stamp=0,seasonKey='',ticker=null;
@@ -85,7 +98,7 @@ export function renderAdminVisual(ctx){
  if(!document.getElementById('mksk-admin-visual-style')){let s=document.createElement('style');s.id='mksk-admin-visual-style';s.textContent=css;document.head.append(s);}
  if(!ctx.home){document.body.removeAttribute('data-mksk-admin-visual');generation++;if(ticker){clearInterval(ticker);ticker=null;}return;}
  const anchor=document.getElementById('simple-admin-menu');if(!anchor)return;
- document.body.dataset.mkskAdminVisual='on';let root=document.getElementById('mksk-admin-visual');if(!root){root=document.createElement('div');root.id='mksk-admin-visual';anchor.after(root);}root.hidden=false;
+ document.body.dataset.mkskAdminVisual='on';let root=document.getElementById('mksk-admin-visual');if(!root){root=document.createElement('div');root.id='mksk-admin-visual';anchor.before(root);}root.hidden=false;
  const ticket=++generation;
  const draw=data=>{
   if(ticket!==generation||!root.isConnected)return;
@@ -99,16 +112,31 @@ export function renderAdminVisual(ctx){
   const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('PUAN LİDERİ','chart',rows,'average_rating',v=>num(v)+' / 10')}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
   const leaveBody=leaves==null?'<span class="av-muted">İzin bilgisi alınamadı.</span>':['player','manager'].map((kind,i)=>{let a=leaves.filter(x=>x.person_kind===kind);return `<div class="av-row"><b>İzinli ${i?'yöneticiler':'oyuncular'}</b><span>${a.length}</span></div>${a.map(x=>`<div class="av-muted">${esc(x.person_name)} · ${fmt(x.ends_on)}</div>`).join('')}`}).join('');
   const birthBody=birth.map(({p})=>`<div class="av-row"><b>${esc(p.full_name)}</b><span>${fmt(p.birth_date)}</span></div>`).join('')||'<span class="av-muted">Bu hafta doğum günü yok.</span>';
-  const discipline=pen==null?'<span>Ceza bilgisi alınamadı.</span>':pen.map(p=>`<div class="av-row"><b>${esc(players.find(x=>x.id===p.player_id)?.full_name||rows.find(x=>x.id===p.player_id)?.full_name||'Oyuncu')}</b><span>${num(p.remaining)} maç kaldı</span></div>`).join('')||'<span>Devam eden ceza yok.</span>';
+  const upcoming=upcomingBirthdays(players);
+  const upcomingBody=upcoming.map(({p,date,days})=>`<div class="av-row"><b>${esc(p.full_name)}</b><span>${fmt(new Date(date).toISOString())} · ${days===0?'Bugün':days+' gün kaldı'}</span></div>`).join('')||'<span class="av-muted">Önümüzdeki 30 günde kayıtlı doğum günü yok.</span>';
+  const discipline=pen==null?'<span>Ceza bilgisi alınamadı.</span>':pen.map(p=>{
+   const name=players.find(x=>x.id===p.player_id)?.full_name||rows.find(x=>x.id===p.player_id)?.full_name||'Oyuncu';
+   const records=(data?.penaltyDetails||[]).filter(x=>x.player_id===p.player_id);
+   const details=records.map(x=>{
+    const served=(x.served_matches||[]).length+(data?.served||[]).filter(y=>y.penalty_id===x.id).length;
+    const total=Number(x.total_matches)||0,remaining=Math.max(0,total-served);
+    if(!remaining)return '';
+    const article=String(x.reason||'').match(/(?:T[İIıi]DM\s*)?madde\s*(\d+(?:[./-]\d+)?)/iu);
+    const rule=article?(/t[ıiİI]dm/iu.test(article[0])?'TİDM ':'')+'MADDE '+article[1]:'Madde belirtilmemiş';
+    return `<small>${esc(rule)} · ${num(total)} maç ceza · ${num(remaining)} maç kaldı</small>`;
+   }).join('');
+   return `<div class="av-row av-penalty"><b>${esc(name)}</b><span>${details||num(p.remaining)+' maç kaldı · Madde bilgisi alınamadı'}</span></div>`;
+  }).join('')||'<span>Devam eden ceza yok.</span>';
   const actions=items=>`<div class="av-actions">${items.filter(x=>!x[4]||ctx.can(x[4])).map(([l,k,i,s])=>action(l,k,i,s)).join('')}</div>`;
-  root.innerHTML=header+team+leaders+`<div class="av-pair">${box('İZİN DURUMU','calendar',leaveBody)}${box('BU HAFTANIN DOĞUM GÜNLERİ','cake',birthBody,'',birth.length+' kişi')}</div>`+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+box('HIZLI İŞLEMLER','bolt',actions([['Maç İşle','match','calendar','Maç planla, sonuç gir','matches'],['Kadro Oluştur','lineup','users','İlk 11 ve maç kadrosu','lineup'],['Canlı Maç Takibi','live','radio','Maçları anlık takip et','live_match'],['Oyuncu Yönetimi','roster','user','Oyuncu kayıtları ve durum','roster'],['Genel Rapor','report','chart','Sezon, performans, özet','analytics'],['MKSK Puantaj','attendance','check','Katılım çizelgesi','puantaj']]))+box('YÖNETİM VE İLETİŞİM','gear',actions([['Görevler','staff','check','Atanan ve bekleyen görevler'],['Yetkilendirme','access','users','Panel erişim ve yetkiler','access'],['Resmî Yazılar','letters','file','Giden ve gelen yazılar']]),'av-management');
+  root.innerHTML=header+team+leaders+`<div class="av-pair">${box('İZİN DURUMU','calendar',leaveBody)}${box('BU HAFTANIN DOĞUM GÜNLERİ','cake',birthBody,'',birth.length+' kişi')}</div>`+box('YAKLAŞAN DOĞUM GÜNLERİ · 30 GÜN','cake',upcomingBody)+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+box('HIZLI İŞLEMLER','bolt',actions([['Maç İşle','match','calendar','Maç planla, sonuç gir','matches'],['Kadro Oluştur','lineup','users','İlk 11 ve maç kadrosu','lineup'],['Canlı Maç Takibi','live','radio','Maçları anlık takip et','live_match'],['Oyuncu Yönetimi','roster','user','Oyuncu kayıtları ve durum','roster'],['Genel Rapor','report','chart','Sezon, performans, özet','analytics'],['MKSK Puantaj','attendance','check','Katılım çizelgesi','puantaj']]))+box('YÖNETİM VE İLETİŞİM','gear',actions([['Görevler','staff','check','Atanan ve bekleyen görevler'],['Yetkilendirme','access','users','Panel erişim ve yetkiler','access'],['Resmî Yazılar','letters','file','Giden ve gelen yazılar']]),'av-management');
+  const menuButton=document.createElement('button');menuButton.type='button';menuButton.className='av-all-menu';menuButton.textContent='TÜM MENÜLERİ AÇ  ›';menuButton.onclick=()=>document.querySelector('#simple-admin-menu .simple-all-sections')?.click();root.append(menuButton);
   root.querySelectorAll('[data-av-open]').forEach(b=>b.onclick=()=>{if(b.dataset.avOpen==='notifications'){document.querySelector('.mksk-notification-bell')?.click();return;}ctx.open(b.dataset.avOpen);});
  };
  if(!ticker)ticker=setInterval(()=>{const el=root.querySelector('[data-av-clock]');if(el)el.textContent=fmt(day())+' · '+clock();},15000);
  if(cache&&seasonKey===ctx.season&&Date.now()-stamp<60000){draw(cache);return;}
  draw(null);const db=ctx.db,season=ctx.season;
- void Promise.allSettled([db.rpc('club_dashboard_totals',{p_season:season}),db.rpc('club_season_overview',{p_season:season}),db.from('players').select('id,full_name,birth_date').is('archived_at',null).is('team_left_on',null),db.rpc('club_roster_active_penalties',{p_season:season}),ctx.can('leaves')?db.from('club_leave_periods').select('person_name,person_kind,ends_on').eq('enabled',true).lte('starts_on',day()).gte('ends_on',day()):Promise.resolve({data:null})]).then(rs=>{
-  if(ticket!==generation)return;const v=rs.map(r=>r.status==='fulfilled'&&!r.value.error?r.value.data:null);cache={overview:v[0],rows:v[1]?.rows,players:v[2],penalties:v[3],leaves:v[4]};seasonKey=season;stamp=Date.now();draw(cache);
+ void Promise.allSettled([db.rpc('club_dashboard_totals',{p_season:season}),db.rpc('club_season_overview',{p_season:season}),db.from('players').select('id,full_name,birth_date').is('archived_at',null).is('team_left_on',null),db.rpc('club_roster_active_penalties',{p_season:season}),ctx.can('leaves')?db.from('club_leave_periods').select('person_name,person_kind,ends_on').eq('enabled',true).lte('starts_on',day()).gte('ends_on',day()):Promise.resolve({data:null}),db.from('player_penalties').select('id,player_id,reason,total_matches,served_matches').eq('season',season).eq('cancelled',false),db.rpc('club_penalty_service',{p_season:season,p_player:null})]).then(rs=>{
+  if(ticket!==generation)return;const v=rs.map(r=>r.status==='fulfilled'&&!r.value.error?r.value.data:null);cache={overview:v[0],rows:v[1]?.rows,players:v[2],penalties:v[3],leaves:v[4],penaltyDetails:v[5],served:v[6]};seasonKey=season;stamp=Date.now();draw(cache);
   if(v[0]==null||v[1]==null||v[2]==null||v[3]==null){const note=document.createElement('button');note.type='button';note.textContent='Eksik bilgileri yeniden yükle';note.onclick=()=>{cache=null;renderAdminVisual(ctx);};root.append(note);}
  });
 }
