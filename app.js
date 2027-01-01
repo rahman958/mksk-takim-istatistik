@@ -3019,7 +3019,7 @@ setInterval(()=>{const p=window.__mkskPlayerHomeRecord;if(p?.id&&!document.hidde
 
 
 // Player home uses the same season, match and penalty records as the existing panels.
-import {renderPlayerVisualHome} from './player-visual-home.js?v=20270103-5';
+import {renderPlayerVisualHome} from './player-visual-home.js?v=20270103-6';
 const visualPlayerShellBase=simplePlayerShell;
 simplePlayerShell=function(){
  const result=visualPlayerShellBase.apply(this,arguments);
