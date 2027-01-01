@@ -125,6 +125,19 @@ body:has(#mksk-admin-visual:not([hidden])) #simple-catalog .simple-catalog-list 
 body[data-mksk-admin-visual="on"] #easy-bottom button[aria-current="true"] :is(span,svg){color:#38e2d2!important;-webkit-text-fill-color:#38e2d2!important}
 body[data-mksk-admin-visual="on"] #easy-bottom button:not([aria-current="true"]) :is(span,svg){color:#e1f0fa!important;-webkit-text-fill-color:#e1f0fa!important}
 #mksk-admin-visual .av-leader b{white-space:normal;overflow-wrap:break-word}
+
+/* The home dashboard owns the header and summaries. Keep the full menu below it. */
+body[data-mksk-admin-visual="on"] :is(.club-foundation-banner,.mksk-visible-mode-switch.admin,#club-search-launch,#admin-quick-overview,#team-summary,#birthday-notice,#easy-leave-home){display:none!important}
+body[data-mksk-admin-visual="on"] #admin-view > .club-team-overview{display:none!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu > .sectioned-menu-brand{display:none!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-group{border:1px solid #608da5!important;border-radius:11px!important;overflow:hidden;margin:7px 0!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-group>summary{background:linear-gradient(110deg,#10314f,#087d83)!important;color:white!important;-webkit-text-fill-color:white!important;padding:9px 11px!important;min-height:38px!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item{padding:7px 10px!important;min-height:42px!important;gap:8px!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item strong{font-size:13px!important}
+body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{font-size:10px!important}
+#mksk-admin-visual .av-flag b{font-size:15px;white-space:nowrap;flex:none}
+#mksk-admin-visual .av-success b{font-size:clamp(17px,4.5vw,28px);white-space:nowrap;letter-spacing:-.04em}
+#mksk-admin-visual .av-birth-edit{margin-top:7px;background:#164963;color:#fff;border:1px solid #5894a5;border-radius:8px;padding:6px 9px;font-size:11px;min-height:34px}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
@@ -183,9 +196,8 @@ export function renderAdminVisual(ctx){
    return `<div class="av-row av-penalty"><b>${esc(name)}</b><span>${details||num(p.remaining)+' maç kaldı · Madde bilgisi alınamadı'}</span></div>`;
   }).join('')||'<span>Devam eden ceza yok.</span>';
   const actions=items=>`<div class="av-actions">${items.filter(x=>!x[4]||ctx.can(x[4])).map(([l,k,i,s])=>action(l,k,i,s)).join('')}</div>`;
-  root.innerHTML=header+team+leaders+`<div class="av-pair">${box('İZİN DURUMU','calendar',leaveBody)}${box('BU HAFTANIN DOĞUM GÜNLERİ','cake',birthBody,'',birth.length+' kişi')}</div>`+box('YAKLAŞAN DOĞUM GÜNLERİ · 30 GÜN','cake',upcomingBody)+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+box('HIZLI İŞLEMLER','bolt',actions([['Maç İşle','match','calendar','Maç planla, sonuç gir','matches'],['Kadro Oluştur','lineup','users','İlk 11 ve maç kadrosu','lineup'],['Canlı Maç Takibi','live','radio','Maçları anlık takip et','live_match'],['Oyuncu Yönetimi','roster','user','Oyuncu kayıtları ve durum','roster'],['Genel Rapor','report','chart','Sezon, performans, özet','analytics'],['MKSK Puantaj','attendance','check','Katılım çizelgesi','puantaj']]))+box('YÖNETİM VE İLETİŞİM','gear',actions([['Görevler','staff','check','Atanan ve bekleyen görevler'],['Yetkilendirme','access','users','Panel erişim ve yetkiler','access'],['Resmî Yazılar','letters','file','Giden ve gelen yazılar']]),'av-management');
-  const menuButton=document.createElement('button');menuButton.type='button';menuButton.className='av-all-menu';menuButton.textContent='TÜM MENÜLERİ AÇ  ›';menuButton.onclick=()=>document.querySelector('#simple-admin-menu .simple-all-sections')?.click();root.append(menuButton);
-  const themeButton=document.createElement('button');themeButton.type='button';themeButton.className='av-all-menu';themeButton.textContent='TEMA SEÇİMİ';themeButton.onclick=()=>document.getElementById('theme-toggle')?.click();root.append(themeButton);
+  root.innerHTML=header+team+leaders+box('İZİN DURUMU','calendar',leaveBody)+box('YAKLAŞAN DOĞUM GÜNLERİ','cake','<div class="av-muted">ÖNÜMÜZDEKİ 30 GÜN · TÜRKİYE TARİHİ</div>'+upcomingBody+(ctx.can('roster')?'<button type="button" class="av-birth-edit">TÜM DOĞUM TARİHLERİ / DÜZENLE</button>':''))+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu');
+  root.querySelector('.av-birth-edit')?.addEventListener('click',()=>document.querySelector('#birthday-notice button')?.click());
   root.querySelectorAll('[data-av-open]').forEach(b=>b.onclick=()=>{if(b.dataset.avOpen==='notifications'){document.querySelector('.mksk-notification-bell')?.click();return;}ctx.open(b.dataset.avOpen);});
  };
  if(!ticker)ticker=setInterval(()=>{const el=root.querySelector('[data-av-clock]');if(el)el.textContent=fmt(day())+' · '+clock();},15000);
