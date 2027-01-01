@@ -139,6 +139,21 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{
 #mksk-admin-visual .av-success b{font-size:clamp(17px,4.5vw,28px);white-space:nowrap;letter-spacing:-.04em}
 #mksk-admin-visual .av-birth-edit{margin-top:7px;background:#164963;color:#fff;border:1px solid #5894a5;border-radius:8px;padding:6px 9px;font-size:11px;min-height:34px}
 body[data-mksk-admin-visual="on"] #admin-view .so-leaders{display:none!important}
+
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"]{color:#39e5d5!important;background:#123d54!important;border:1px solid #4b9eaa!important}
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"] .av-badge{background:#e43d4e!important;color:#fff!important;border:1px solid #ff9aa1}
+#mksk-admin-visual .av-quick .av-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#mksk-admin-visual .av-management .av-actions{grid-template-columns:1fr}
+#mksk-admin-visual .av-action>.av-icon{color:#087a58}
+@media(max-width:350px){#mksk-admin-visual .av-quick .av-actions{grid-template-columns:1fr}}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="roster"]) #simple-admin-menu [data-menu-label="OYUNCU İŞLEMLERİ"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="match"]) #simple-admin-menu [data-menu-label="MAÇ İŞLEME MERKEZİ"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="lineup"]) #simple-admin-menu [data-menu-label="KADRO OLUŞTUR"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="live"]) #simple-admin-menu [data-menu-label="CANLI MAÇ TAKİBİ"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="report"]) #simple-admin-menu [data-menu-label="GENEL RAPOR"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="attendance"]) #simple-admin-menu [data-menu-label="MKSK PUANTAJ"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="access"]) #simple-admin-menu [data-menu-label="YETKİLENDİRME"]{display:none!important}
+body[data-mksk-admin-visual="on"]:has(#mksk-admin-visual [data-av-open="letters"]) #simple-admin-menu [data-menu-label="RESMÎ YAZILAR VE TEBLİĞLER"]{display:none!important}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
@@ -162,17 +177,18 @@ function upcomingBirthdays(players){
 }
 function clock(){return new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}).format(new Date());}
 const action=(label,key,icon,sub)=>`<button type="button" class="av-action" data-av-open="${key}">${ico(icon)}<span class="av-copy"><b>${label}</b><small>${sub}</small></span><svg class="av-icon av-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></button>`;
-let generation=0,cache=null,stamp=0,seasonKey='',ticker=null;
+let generation=0,cache=null,stamp=0,seasonKey='',ticker=null,bellObserver=null;
+const adminBell=()=>document.querySelector('.mksk-notification-bell[data-notification-scope="admin"]');
 export function renderAdminVisual(ctx){
  if(!document.getElementById('mksk-admin-visual-style')){let s=document.createElement('style');s.id='mksk-admin-visual-style';s.textContent=css;document.head.append(s);}
- if(!ctx.home){document.body.removeAttribute('data-mksk-admin-visual');generation++;if(ticker){clearInterval(ticker);ticker=null;}return;}
+ if(!ctx.home){bellObserver?.disconnect();bellObserver=null;document.body.removeAttribute('data-mksk-admin-visual');generation++;if(ticker){clearInterval(ticker);ticker=null;}return;}
  const anchor=document.getElementById('simple-admin-menu');if(!anchor)return;
  document.body.dataset.mkskAdminVisual='on';let root=document.getElementById('mksk-admin-visual');if(!root){root=document.createElement('div');root.id='mksk-admin-visual';anchor.before(root);}root.hidden=false;
  const ticket=++generation;
  const draw=data=>{
   if(ticket!==generation||!root.isConnected)return;
   const o=data?.overview||{},players=data?.players||[],activeIds=new Set(players.map(p=>p.id)),rows=(data?.rows||[]).filter(p=>activeIds.has(p.id)),pen=data?.penalties,leaves=data?.leaves,birth=birthdays(players);
-  const bell=document.querySelector('.mksk-notification-bell'),badge=bell?.querySelector('[class*="count"], [class*="badge"]')?.textContent?.trim()||'';
+  const bell=adminBell(),countNode=bell?.querySelector('.notification-count'),badge=countNode&&!countNode.hidden?countNode.textContent.trim():'';
   const header=`<section class="av-header"><div class="av-brand"><img class="av-logo" src="güncel logo.jfif" alt="MKSK logosu"><div class="av-brand-text"><b>MECİDİYE KARAHİSAR SPOR KULÜBÜ</b><small>MKSK KULÜP YÖNETİM SİSTEMİ</small></div><div class="av-header-actions"><button type="button" data-av-open="notifications" aria-label="Bildirimler">${ico('bell')}${badge&&Number(badge)>0?`<span class="av-badge">${esc(badge)}</span>`:''}</button><button type="button" data-av-open="roster" aria-label="Takım listesi">${ico('users')}<span class="av-count">${data?.players?players.length:'—'}</span></button></div></div><div class="av-dates"><div class="av-date">${ico('calendar')}<span data-av-clock>${fmt(day())} · ${clock()}</span></div><div class="av-date">${ico('calendar')}<span>TAKIM KURULUŞ TARİHİ · 11.06.2008</span></div></div></section>
   <div class="av-tools"><button class="av-mode" type="button" data-av-open="profile">${ico('user')}<span>OYUNCU GÖRÜNÜMÜNE GEÇ</span>${ico('arrow')}</button><button class="av-search" type="button" data-av-open="search">${ico('search')}<span>OYUNCU ARA / FİLTRELE</span></button></div>
   <div class="av-flag"><img src="güncel logo.jfif" alt=""><b>MKSK</b><small>Kulüp Yönetimi, Kadro ve Sezon İşlemleri</small></div>`;
@@ -197,9 +213,14 @@ export function renderAdminVisual(ctx){
    return `<div class="av-row av-penalty"><b>${esc(name)}</b><span>${details||num(p.remaining)+' maç kaldı · Madde bilgisi alınamadı'}</span></div>`;
   }).join('')||'<span>Devam eden ceza yok.</span>';
   const actions=items=>`<div class="av-actions">${items.filter(x=>!x[4]||ctx.can(x[4])).map(([l,k,i,s])=>action(l,k,i,s)).join('')}</div>`;
-  root.innerHTML=header+team+leaders+box('İZİN DURUMU','calendar',leaveBody)+box('YAKLAŞAN DOĞUM GÜNLERİ','cake','<div class="av-muted">ÖNÜMÜZDEKİ 30 GÜN · TÜRKİYE TARİHİ</div>'+upcomingBody+(ctx.can('roster')?'<button type="button" class="av-birth-edit">TÜM DOĞUM TARİHLERİ / DÜZENLE</button>':''))+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu');
+  root.innerHTML=header+team+leaders+box('İZİN DURUMU','calendar',leaveBody)+box('YAKLAŞAN DOĞUM GÜNLERİ','cake','<div class="av-muted">ÖNÜMÜZDEKİ 30 GÜN · TÜRKİYE TARİHİ</div>'+upcomingBody+(ctx.can('roster')?'<button type="button" class="av-birth-edit">TÜM DOĞUM TARİHLERİ / DÜZENLE</button>':''))+box('DİSİPLİN CEZASI','shield',discipline,'av-yellow',pen==null?'—':pen.length+' oyuncu')+
+  box('HIZLI İŞLEMLER','bolt',actions([['Maç İşle','match','calendar','Maç planla, sonuç gir','matches'],['Kadro Oluştur','lineup','users','İlk 11 ve maç kadrosu','lineup'],['Canlı Maç Takibi','live','radio','Maçları anlık takip et','live_match'],['Oyuncu Yönetimi','roster','user','Oyuncu kaydı, sözleşme, durum','roster'],['Genel Rapor','report','chart','Sezon, performans, özet','analytics'],['MKSK Puantaj','attendance','check','Personel ve ekip puantajı','puantaj']]),'av-quick')+
+  box('YÖNETİM VE İLETİŞİM','gear',actions([['Görevler','staff','check','Atanan ve bekleyen görevler','messages'],['Yetkilendirme','access','users','Panel erişim ve yetkiler','access'],['Resmî Yazılar','letters','file','Giden ve gelen yazılar']]),'av-management');
   root.querySelector('.av-birth-edit')?.addEventListener('click',()=>document.querySelector('#birthday-notice button')?.click());
-  root.querySelectorAll('[data-av-open]').forEach(b=>b.onclick=()=>{if(b.dataset.avOpen==='notifications'){document.querySelector('.mksk-notification-bell')?.click();return;}ctx.open(b.dataset.avOpen);});
+  bellObserver?.disconnect();
+  if(bell){const updateBadge=()=>{const target=root.querySelector('[data-av-open="notifications"]');if(!target)return;let mark=target.querySelector('.av-badge');const value=countNode&&!countNode.hidden?countNode.textContent.trim():'';if(value&&Number(value)>0){if(!mark){mark=document.createElement('span');mark.className='av-badge';target.append(mark);}mark.textContent=value;}else mark?.remove();};
+   bellObserver=new MutationObserver(updateBadge);bellObserver.observe(bell,{attributes:true,childList:true,subtree:true,characterData:true});}
+  root.querySelectorAll('[data-av-open]').forEach(b=>b.onclick=()=>{if(b.dataset.avOpen==='notifications'){const source=adminBell();if(source&&!source.hidden){source.click();}else{const status=root.querySelector('.av-bell-status')||document.createElement('span');status.className='av-bell-status';status.setAttribute('role','status');status.textContent='Bildirimler henüz yüklenmedi. Biraz sonra tekrar dene.';if(!status.isConnected)root.prepend(status);}return;}ctx.open(b.dataset.avOpen);});
  };
  if(!ticker)ticker=setInterval(()=>{const el=root.querySelector('[data-av-clock]');if(el)el.textContent=fmt(day())+' · '+clock();},15000);
  if(cache&&seasonKey===ctx.season&&Date.now()-stamp<60000){draw(cache);return;}
