@@ -138,6 +138,7 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{
 #mksk-admin-visual .av-flag b{font-size:15px;white-space:nowrap;flex:none}
 #mksk-admin-visual .av-success b{font-size:clamp(17px,4.5vw,28px);white-space:nowrap;letter-spacing:-.04em}
 #mksk-admin-visual .av-birth-edit{margin-top:7px;background:#164963;color:#fff;border:1px solid #5894a5;border-radius:8px;padding:6px 9px;font-size:11px;min-height:34px}
+body[data-mksk-admin-visual="on"] #admin-view .so-leaders{display:none!important}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
