@@ -32,6 +32,8 @@ function installStyle(){
  #simple-player-menu.mksk-visual-host>.profile-center-brand,#simple-player-menu.mksk-visual-host>.profile-center-main,#simple-player-menu.mksk-visual-host>.profile-center-mini,#simple-player-menu.mksk-visual-host>.profile-center-caption,#simple-player-menu.mksk-visual-host>.mksk-season-center,#simple-player-menu.mksk-visual-host>.player-home-performance{display:none!important}
  #player-view:has(#mksk-player-visual) .welcome,#player-view:has(#mksk-player-visual[data-penalty-ready="true"]) #own-penalty-top,#player-view:has(#mksk-player-visual) #player-summary{display:none!important}
  #player-view:has(#mksk-player-visual) #player-message-quick:not(.pv-work-open){display:none!important}
+ #player-view:has(#mksk-player-visual)>p,#player-view:has(#mksk-player-visual)>.so-leaders:not(.pv-legacy-visible),#player-view:has(#mksk-player-visual)>.self-player-card:not(.pv-legacy-visible),#player-view:has(#mksk-player-visual)>#player-phone-tools{display:none!important}
+ #simple-player-menu.mksk-visual-host>.pv-more .so-leaders,#simple-player-menu.mksk-visual-host>.pv-more .self-player-card{margin:8px 0!important}
  #mksk-player-visual,#mksk-player-visual *{box-sizing:border-box}
  #mksk-player-visual{--navy:#05243e;--teal:#00d8d7;--ink:#10263a;--muted:#36556b;color:var(--ink)!important;font-family:Arial,Helvetica,sans-serif;text-align:left;min-width:0;overflow-wrap:anywhere;width:100%;font-size:13px;line-height:1.35}
  #mksk-player-visual svg{width:22px;height:22px;flex:none;display:block}
@@ -72,7 +74,7 @@ function installStyle(){
  #mksk-player-visual .pv-contribution b{font-size:23px;color:#008d86}
  #mksk-player-visual .pv-track{height:9px;border-radius:20px;background:#aacbda;margin-top:6px;overflow:hidden}
  #mksk-player-visual .pv-track i{display:block;height:100%;border-radius:20px;background:#009d96}
- #mksk-player-visual .pv-chart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;align-items:end;position:relative;padding:8px 3px 3px}
+ #mksk-player-visual .pv-chart{display:block;position:relative;padding:5px 4px}
  #mksk-player-visual .pv-point{text-align:center;min-width:0;position:relative;z-index:1;font-size:10px;font-weight:800;color:#27465b}
  #mksk-player-visual .pv-point b{display:inline-grid;place-items:center;color:white;background:#13893e;border:2px solid #f3fbff;border-radius:50%;height:clamp(29px,8vw,39px);width:clamp(29px,8vw,39px);font-size:13px}
  #mksk-player-visual .pv-point.low b{background:#bd3340}#mksk-player-visual .pv-point.mid b{background:#657382}
@@ -94,6 +96,8 @@ function installStyle(){
  body:has(#player-view:not(.hidden) #mksk-player-visual) .shell>.topbar,body:has(#player-view:not(.hidden) #mksk-player-visual) .shell>.mksk-header-tools,body:has(#player-view:not(.hidden) #mksk-player-visual) .club-foundation-banner{display:none!important}
  #player-view:has(#mksk-player-visual) > .card:has(#player-stats){display:none!important}
  #simple-player-menu.mksk-visual-host>.pv-more{margin-top:8px;border:1px solid #a7cddd;border-radius:10px;padding:8px;background:#eaf6fc;color:#17394f}
+ #simple-player-menu.mksk-visual-host .pv-legacy-links{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+ #simple-player-menu.mksk-visual-host .pv-legacy-links button{font-size:11px;padding:7px!important;border:1px solid #88b6c9!important;border-radius:8px!important;background:#e2f4fa!important;color:#153950!important}
  #simple-player-menu.mksk-visual-host>.pv-more>summary{font-size:12px;font-weight:800;cursor:pointer;padding:3px}
  #mksk-player-visual .pv-development{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
  #mksk-player-visual .pv-development .pv-note{border-left:1px solid #a7cddd}
@@ -190,6 +194,16 @@ export function renderPlayerVisualHome(ctx){
  if(!entry||Date.now()-entry.at>60000){
   entry={at:Date.now(),data:null};cache.set(k,entry);
   entry.promise=fetchData(ctx.db,ctx.player,ctx.season,ctx.penaltyLoader,ctx.preview).then(d=>{entry.data=d;return d;});
+ }
+ if(!more.querySelector('.pv-legacy-links')){
+  const links=document.createElement('div');links.className='pv-legacy-links';
+  for(const [label,selector] of [['SEZON LİDERLERİ','.so-leaders'],['OYUNCU KARTI','.self-player-card'],['TELEFONA EKLE','#player-phone-tools button']]){
+   const b=document.createElement('button');b.type='button';b.textContent=label;
+   b.onclick=()=>{const target=document.querySelector('#player-view '+selector);if(!target)return;if(selector.startsWith('#')){target.click();return;}target.classList.toggle('pv-legacy-visible');target.scrollIntoView({block:'start',behavior:'smooth'});};
+   links.append(b);
+  }
+  more.append(links);
+  more.addEventListener('toggle',()=>{if(!more.open)document.querySelectorAll('#player-view .pv-legacy-visible').forEach(e=>e.classList.remove('pv-legacy-visible'));});
  }
  const draw=()=>{
   if(!root.isConnected)return;
