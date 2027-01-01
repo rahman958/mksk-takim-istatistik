@@ -237,6 +237,24 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small,
  font-family:system-ui,-apple-system,Segoe UI,sans-serif!important;
  font-size:10px!important;font-weight:500!important;line-height:1.35!important;
 }
+
+/* Compact team summary: eight small tiles, with a compact success tile. */
+#mksk-admin-visual .av-team-layout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch}
+#mksk-admin-visual .av-team-numbers,#mksk-admin-visual .av-team-numbers .av-grid,#mksk-admin-visual .av-team-numbers .av-team-stats{display:contents}
+#mksk-admin-visual .av-success{display:grid;align-content:center;gap:1px;padding:4px 2px;border-radius:7px}
+#mksk-admin-visual .av-success b{font-size:18px!important;line-height:1.1;letter-spacing:0;white-space:nowrap}
+#mksk-admin-visual .av-success small{font-size:9px!important;line-height:1.2}
+#mksk-admin-visual .av-team-layout .av-metric{padding:4px 2px!important;border-radius:7px;gap:1px}
+#mksk-admin-visual .av-team-layout .av-metric b{font-size:16px!important;line-height:1.1}
+#mksk-admin-visual .av-team-layout .av-metric small{font-size:9px!important;line-height:1.15}
+#mksk-admin-visual .av-box:has(.av-team-layout) .av-body,#mksk-admin-visual .av-box:has(.av-leaders) .av-body{padding:5px!important}
+#mksk-admin-visual .av-box:has(.av-team-layout) .av-head,#mksk-admin-visual .av-box:has(.av-leaders) .av-head{padding:6px 8px;min-height:0;font-size:13px}
+#mksk-admin-visual .av-leaders{gap:4px!important}
+#mksk-admin-visual .av-leader{padding:3px 4px!important;gap:1px!important;border-radius:6px;min-height:0}
+#mksk-admin-visual .av-leader .av-icon{width:13px!important;height:13px!important;flex-basis:13px}
+#mksk-admin-visual .av-leader b{font-size:11px!important;padding:2px!important;line-height:1.15}
+#mksk-admin-visual .av-leader strong{font-size:12px!important;line-height:1.15}
+#mksk-admin-visual .av-leader small{font-size:9px!important;line-height:1.15}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
