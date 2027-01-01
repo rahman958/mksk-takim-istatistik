@@ -121,10 +121,21 @@ body:has(#mksk-admin-visual:not([hidden])) #simple-catalog .simple-catalog-list 
 #mksk-admin-visual .av-leader small{font-size:10px}
 #mksk-admin-visual .av-pair{grid-template-columns:1fr}
 }
+
+body[data-mksk-admin-visual="on"] #easy-bottom button[aria-current="true"] :is(span,svg){color:#38e2d2!important;-webkit-text-fill-color:#38e2d2!important}
+body[data-mksk-admin-visual="on"] #easy-bottom button:not([aria-current="true"]) :is(span,svg){color:#e1f0fa!important;-webkit-text-fill-color:#e1f0fa!important}
+#mksk-admin-visual .av-leader b{white-space:normal;overflow-wrap:break-word}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
-function leader(label,icon,rows,field,format){let valid=rows.filter(p=>p[field]!=null&&Number(p[field])>0);if(!valid.length)return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>—</b></div>`;let max=Math.max(...valid.map(p=>Number(p[field]))),w=valid.filter(p=>Number(p[field])===max);return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>${w.map(p=>esc(p.full_name)).join(' / ')}</b><strong>${format(max)}</strong>${w.length===1?`<small>Gol + asist · ${num(Number(w[0].goals||0)+Number(w[0].assists||0))}</small>`:''}</div>`;}
+function leader(label,icon,rows,field,format,ratings={}){
+ const valid=rows.filter(p=>p[field]!=null&&Number.isFinite(Number(p[field]))&&Number(p[field])>0);
+ if(!valid.length)return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>—</b></div>`;
+ const max=Math.max(...valid.map(p=>Number(p[field]))),w=valid.filter(p=>Number(p[field])===max);
+ const p=w[0],rated=ratings?.[p.id]?.rated_matches;
+ const sub=w.length!==1?'Eşit lider · '+w.length+' oyuncu':field==='average_rating'?(rated==null?'':num(rated)+' puanlı maç'):field==='matches'?'Oynanan maç':field==='man_of_match'?num(p.matches)+' maç':('Gol + asist · '+num(Number(p.goals||0)+Number(p.assists||0)));
+ return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>${w.map(p=>esc(p.full_name)).join(' / ')}</b><strong>${format(max)}</strong>${sub?'<small>'+esc(sub)+'</small>':''}</div>`;
+}
 function birthdays(players){const now=day(),base=Date.parse(now+'T00:00:00Z'),year=Number(now.slice(0,4)),weekday=(new Date(base).getUTCDay()+6)%7;return players.filter(p=>p.birth_date).map(p=>{let md=p.birth_date.slice(5,10),d=Date.parse(year+'-'+md+'T00:00:00Z');if(d<base-weekday*86400000)d=Date.parse((year+1)+'-'+md+'T00:00:00Z');return {p,days:Math.round((d-base)/86400000)};}).filter(x=>x.days>=-weekday&&x.days<7-weekday).sort((a,b)=>a.days-b.days);}
 function upcomingBirthdays(players){
  const now=day(),base=Date.parse(now+'T00:00:00Z'),year=Number(now.slice(0,4));
@@ -146,14 +157,14 @@ export function renderAdminVisual(ctx){
  const ticket=++generation;
  const draw=data=>{
   if(ticket!==generation||!root.isConnected)return;
-  const o=data?.overview||{},rows=data?.rows||[],players=data?.players||[],pen=data?.penalties,leaves=data?.leaves,birth=birthdays(players);
+  const o=data?.overview||{},players=data?.players||[],activeIds=new Set(players.map(p=>p.id)),rows=(data?.rows||[]).filter(p=>activeIds.has(p.id)),pen=data?.penalties,leaves=data?.leaves,birth=birthdays(players);
   const bell=document.querySelector('.mksk-notification-bell'),badge=bell?.querySelector('[class*="count"], [class*="badge"]')?.textContent?.trim()||'';
   const header=`<section class="av-header"><div class="av-brand"><img class="av-logo" src="güncel logo.jfif" alt="MKSK logosu"><div class="av-brand-text"><b>MECİDİYE KARAHİSAR SPOR KULÜBÜ</b><small>MKSK KULÜP YÖNETİM SİSTEMİ</small></div><div class="av-header-actions"><button type="button" data-av-open="notifications" aria-label="Bildirimler">${ico('bell')}${badge&&Number(badge)>0?`<span class="av-badge">${esc(badge)}</span>`:''}</button><button type="button" data-av-open="roster" aria-label="Takım listesi">${ico('users')}<span class="av-count">${data?.players?players.length:'—'}</span></button></div></div><div class="av-dates"><div class="av-date">${ico('calendar')}<span data-av-clock>${fmt(day())} · ${clock()}</span></div><div class="av-date">${ico('calendar')}<span>TAKIM KURULUŞ TARİHİ · 11.06.2008</span></div></div></section>
   <div class="av-tools"><button class="av-mode" type="button" data-av-open="profile">${ico('user')}<span>OYUNCU GÖRÜNÜMÜNE GEÇ</span>${ico('arrow')}</button><button class="av-search" type="button" data-av-open="search">${ico('search')}<span>OYUNCU ARA / FİLTRELE</span></button></div>
   <div class="av-flag"><img src="güncel logo.jfif" alt=""><b>MKSK</b><small>Kulüp Yönetimi, Kadro ve Sezon İşlemleri</small></div>`;
-  const success=o.success??(Number(o.matches)>0?Number(o.wins)*100/Number(o.matches):null);
+  const success=o.results_complete===false?null:(o.success??(Number(o.matches)>0?Number(o.wins)*100/Number(o.matches):null));
   const team=box('TAKIM BAŞARISI','trophy',`<div class="av-team-layout"><div class="av-success"><b>${success==null?'—':'%'+num(success)}</b><small>${num(o.wins)} galibiyet / ${num(o.matches)} maç</small></div><div class="av-team-numbers"><div class="av-grid">${metric('MAÇ',num(o.matches))}${metric('GALİBİYET',num(o.wins),'av-win')}${metric('BERABERLİK',num(o.draws))}${metric('MAĞLUBİYET',num(o.losses),'av-loss')}</div><div class="av-team-stats">${metric('ATILAN GOL',num(o.goals))}${metric('YENİLEN GOL',num(o.conceded))}${metric('GALİBİYET SERİSİ',num(o.win_streak))}</div></div></div>`);
-  const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('PUAN LİDERİ','chart',rows,'average_rating',v=>num(v)+' / 10')}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
+  const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('PUAN LİDERİ','chart',rows,'average_rating',v=>num(v)+' / 10',o.players)}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
   const leaveBody=leaves==null?'<span class="av-muted">İzin bilgisi alınamadı.</span>':['player','manager'].map((kind,i)=>{let a=leaves.filter(x=>x.person_kind===kind);return `<div class="av-row"><b>İzinli ${i?'yöneticiler':'oyuncular'}</b><span>${a.length}</span></div>${a.map(x=>`<div class="av-muted">${esc(x.person_name)} · ${fmt(x.ends_on)}</div>`).join('')}`}).join('');
   const birthBody=birth.map(({p})=>`<div class="av-row"><b>${esc(p.full_name)}</b><span>${fmt(p.birth_date)}</span></div>`).join('')||'<span class="av-muted">Bu hafta doğum günü yok.</span>';
   const upcoming=upcomingBirthdays(players);
@@ -161,7 +172,7 @@ export function renderAdminVisual(ctx){
   const discipline=pen==null?'<span>Ceza bilgisi alınamadı.</span>':pen.map(p=>{
    const name=players.find(x=>x.id===p.player_id)?.full_name||rows.find(x=>x.id===p.player_id)?.full_name||'Oyuncu';
    const records=(data?.penaltyDetails||[]).filter(x=>x.player_id===p.player_id);
-   const details=records.map(x=>{
+   const details=data?.served==null?'':records.map(x=>{
     const served=(x.served_matches||[]).length+(data?.served||[]).filter(y=>y.penalty_id===x.id).length;
     const total=Number(x.total_matches)||0,remaining=Math.max(0,total-served);
     if(!remaining)return '';
