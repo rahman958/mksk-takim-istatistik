@@ -78,6 +78,7 @@ function installStyle(){
  #mksk-player-visual .pv-point{text-align:center;min-width:0;position:relative;z-index:1;font-size:10px;font-weight:800;color:#27465b}
  #mksk-player-visual .pv-point b{display:inline-grid;place-items:center;color:white;background:#13893e;border:2px solid #f3fbff;border-radius:50%;height:clamp(29px,8vw,39px);width:clamp(29px,8vw,39px);font-size:13px}
  #mksk-player-visual .pv-point.low b{background:#bd3340}#mksk-player-visual .pv-point.mid b{background:#657382}
+ #mksk-player-visual .pv-chart svg{width:100%!important;height:auto!important;max-width:100%;display:block;flex:none}
  #mksk-player-visual .pv-chart-line{position:absolute;left:0;top:4px;width:100%!important;height:42px!important;pointer-events:none;z-index:0}
  #mksk-player-visual .pv-chart-link{margin-left:auto!important;background:transparent!important;border:0!important;color:#006d72!important;font-size:10px!important;padding:2px!important}
  #mksk-player-visual .pv-row{width:100%;display:flex;align-items:center;gap:8px;background:linear-gradient(#edf8ff,#d4edf8)!important;color:#102e45!important;border:1px solid #a7cddd!important;border-radius:9px!important;padding:8px 10px!important;text-align:left;min-height:40px}
@@ -116,10 +117,10 @@ function chart(games){
  const rows=games.filter(g=>g.status==='OYNADI').slice(0,5).reverse();
  if(!rows.length)return note('Henüz tarihli maç puanı yok.');
  const vals=rows.map(g=>n(g.points)),count=vals.length;
- const points=vals.map((v,i)=>[300*(i+.5)/count,v===null?33:46-Math.max(0,Math.min(10,v))*3.8]);
+ const points=vals.map((v,i)=>[300*(i+.5)/count,v===null?33:54-Math.max(0,Math.min(10,v))*3.8]);
  const line=points.slice(1).map((p,i)=>{let q=points[i];return vals[i]===null||vals[i+1]===null?'':'<line x1="'+q[0]+'" y1="'+q[1]+'" x2="'+p[0]+'" y2="'+p[1]+'" stroke="#009d96" stroke-width="3"/>';}).join('');
- const dots=points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+(vals[i]===null||vals[i]>=6&&vals[i]<7?'#657382':vals[i]<6?'#bd3340':'#13893e')+'" stroke="#f3fbff" stroke-width="2"/><text x="'+x+'" y="'+(y+4)+'" fill="white" font-size="11" font-weight="bold" text-anchor="middle">'+esc(num(vals[i]))+'</text><text x="'+x+'" y="69" fill="#27465b" font-size="10" font-weight="bold" text-anchor="middle">'+(i+1)+'. MAÇ</text>').join('');
- return '<div class="pv-chart"><svg viewBox="0 0 300 74" role="img" aria-label="Son maç puanlarım">'+line+dots+'</svg></div>';
+ const dots=points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+(vals[i]===null||vals[i]>=6&&vals[i]<7?'#657382':vals[i]<6?'#bd3340':'#13893e')+'" stroke="#f3fbff" stroke-width="2"/><text x="'+x+'" y="'+(y+4)+'" fill="white" font-size="11" font-weight="bold" text-anchor="middle">'+esc(num(vals[i]))+'</text><text x="'+x+'" y="77" fill="#27465b" font-size="10" font-weight="bold" text-anchor="middle">'+(i+1)+'. MAÇ</text>').join('');
+ return '<div class="pv-chart"><svg viewBox="0 0 300 82" role="img" aria-label="Son maç puanlarım">'+line+dots+'</svg></div>';
 }
 async function fetchData(db,p,season,penaltyLoader,preview){
  const safe=async f=>{try{const r=await f();return r?.error?null:r?.data??null;}catch{return null;}};
