@@ -116,7 +116,7 @@ body:has(#mksk-admin-visual:not([hidden])) #simple-catalog .simple-catalog-list 
 #mksk-admin-visual .av-team-numbers .av-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #mksk-admin-visual .av-team-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 #mksk-admin-visual .av-leaders{grid-template-columns:repeat(2,minmax(0,1fr))}
-#mksk-admin-visual .av-leader:last-child{grid-column:1/-1}
+#mksk-admin-visual .av-leader:last-child:nth-child(odd){grid-column:1/-1}
 #mksk-admin-visual .av-leader b,#mksk-admin-visual .av-leader strong{font-size:13px}
 #mksk-admin-visual .av-leader small{font-size:10px}
 #mksk-admin-visual .av-pair{grid-template-columns:1fr}
@@ -172,7 +172,7 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{
 #mksk-admin-visual .av-success b{font-size:clamp(20px,4.6vw,34px);white-space:nowrap}
 #mksk-admin-visual .av-leaders{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #mksk-admin-visual .av-leader{padding:8px 5px;gap:4px}
-#mksk-admin-visual .av-leader:last-child{grid-column:1/-1}
+#mksk-admin-visual .av-leader:last-child:nth-child(odd){grid-column:1/-1}
 #mksk-admin-visual .av-leader b{font-size:clamp(11px,2.9vw,15px);overflow-wrap:break-word}
 #mksk-admin-visual .av-leader strong{font-size:14px}
 #mksk-admin-visual .av-leader small{font-size:11px}
@@ -232,7 +232,7 @@ function leader(label,icon,rows,field,format,ratings={}){
  if(!valid.length)return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>—</b></div>`;
  const max=Math.max(...valid.map(p=>Number(p[field]))),w=valid.filter(p=>Number(p[field])===max);
  const p=w[0],rated=ratings?.[p.id]?.rated_matches;
- const sub=w.length!==1?'Eşit lider · '+w.length+' oyuncu':field==='average_rating'?(rated==null?'':num(rated)+' puanlı maç'):field==='matches'?'Oynanan maç':field==='man_of_match'?num(p.matches)+' maç':('Gol + asist · '+num(Number(p.goals||0)+Number(p.assists||0)));
+ const sub=w.length!==1?'Eşit lider · '+w.length+' oyuncu':field==='average_rating'?(rated==null?'':num(rated)+' puanlı maç'):field==='matches'?'Oynanan maç':field==='man_of_match'?num(p.matches)+' maç':'';
  return `<div class="av-leader">${ico(icon)}<small>${label}</small><b>${w.map(p=>esc(p.full_name)).join(' / ')}</b><strong>${format(max)}</strong>${sub?'<small>'+esc(sub)+'</small>':''}</div>`;
 }
 function birthdays(players){const now=day(),base=Date.parse(now+'T00:00:00Z'),year=Number(now.slice(0,4)),weekday=(new Date(base).getUTCDay()+6)%7;return players.filter(p=>p.birth_date).map(p=>{let md=p.birth_date.slice(5,10),d=Date.parse(year+'-'+md+'T00:00:00Z');if(d<base-weekday*86400000)d=Date.parse((year+1)+'-'+md+'T00:00:00Z');return {p,days:Math.round((d-base)/86400000)};}).filter(x=>x.days>=-weekday&&x.days<7-weekday).sort((a,b)=>a.days-b.days);}
@@ -266,7 +266,7 @@ export function renderAdminVisual(ctx){
   const streakText=o.win_streak_complete===false?'Seri için maç kayıtları tamamlanmalı.':Number(o.win_streak)>0?Number(o.win_streak)+' maçtır kazanıyoruz':Number(o.loss_streak)>0?Number(o.loss_streak)+' maçtır kaybediyoruz':o.win_streak_complete===true?'Devam eden galibiyet veya mağlubiyet serisi yok.':'Seri bilgisi henüz yok.';
   const streakKind=Number(o.loss_streak)>0?'loss':Number(o.win_streak)>0?'win':'neutral';
   const team=box('TAKIM BAŞARISI','trophy',`<div class="av-team-layout"><div class="av-success"><b>${success==null?'—':'%'+num(success)}</b><small>${num(o.wins)} galibiyet / ${num(o.matches)} maç</small></div><div class="av-team-numbers"><div class="av-grid">${metric('MAÇ',num(o.matches))}${metric('GALİBİYET',num(o.wins),'av-win')}${metric('BERABERLİK',num(o.draws))}${metric('MAĞLUBİYET',num(o.losses),'av-loss')}</div><div class="av-team-stats">${metric('ATILAN GOL',num(o.goals))}${metric('YENİLEN GOL',num(o.conceded))}${metric('GALİBİYET SERİSİ',num(o.win_streak))}</div></div></div><p class="av-streak" data-kind="${streakKind}">${esc(streakText)}</p>`);
-  const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('PUAN LİDERİ','chart',rows,'average_rating',v=>num(v)+' / 10',o.players)}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
+  const leaders=box('SEZON LİDERLERİ','medal',`<div class="av-leaders">${leader('GOL KRALI','ball',rows,'goals',v=>num(v)+' gol')}${leader('ASİST KRALI','radio',rows,'assists',v=>num(v)+' asist')}${leader('MAÇIN ADAMI','medal',rows,'man_of_match',v=>num(v)+' kez')}${leader('EN ÇOK MAÇA ÇIKAN','users',rows,'matches',v=>num(v)+' maç')}</div>`);
   const leaveBody=leaves==null?'<span class="av-muted">İzin bilgisi alınamadı.</span>':['player','manager'].map((kind,i)=>{
    const people=leaves.filter(x=>x.person_kind===kind);
    return `<details class="av-compact-detail"><summary><span>${ico('user')}<b>İzinli ${i?'yöneticiler':'oyuncular'}</b></span><strong>${people.length} ›</strong></summary>${people.map(x=>`<div class="av-compact-person"><b>${esc(x.person_name)}</b><small>${fmt(x.ends_on)}</small></div>`).join('')||'<small>İzinli kişi yok.</small>'}</details>`;
