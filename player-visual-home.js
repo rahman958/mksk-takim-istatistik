@@ -30,7 +30,7 @@ function installStyle(){
  const s=document.createElement('style');s.id='mksk-player-visual-style';s.textContent=`
  #simple-player-menu.mksk-visual-host{background:#e8f4fb!important;border:1px solid #b7d5e4!important;padding:10px!important;border-radius:16px!important;overflow:visible!important;min-width:0!important}
  #simple-player-menu.mksk-visual-host>.profile-center-brand,#simple-player-menu.mksk-visual-host>.profile-center-main,#simple-player-menu.mksk-visual-host>.profile-center-mini,#simple-player-menu.mksk-visual-host>.profile-center-caption,#simple-player-menu.mksk-visual-host>.mksk-season-center,#simple-player-menu.mksk-visual-host>.player-home-performance{display:none!important}
- #player-view:has(#mksk-player-visual) .welcome,#player-view:has(#mksk-player-visual[data-penalty-ready="true"]) #own-penalty-top,#player-view:has(#mksk-player-visual) #player-summary{display:none!important}
+ #player-view:has(#mksk-player-visual) #player-nav,#player-view:has(#mksk-player-visual) .welcome,#player-view:has(#mksk-player-visual[data-penalty-ready="true"]) #own-penalty-top,#player-view:has(#mksk-player-visual) #player-summary{display:none!important}
  #player-view:has(#mksk-player-visual) #player-message-quick:not(.pv-work-open){display:none!important}
  #player-view:has(#mksk-player-visual)>p,#player-view:has(#mksk-player-visual)>.so-leaders:not(.pv-legacy-visible),#player-view:has(#mksk-player-visual)>.self-player-card:not(.pv-legacy-visible),#player-view:has(#mksk-player-visual)>#player-phone-tools{display:none!important}
  #simple-player-menu.mksk-visual-host>.pv-more .so-leaders,#simple-player-menu.mksk-visual-host>.pv-more .self-player-card{margin:8px 0!important}
@@ -49,15 +49,15 @@ function installStyle(){
  #mksk-player-visual .pv-club-actions{display:flex;gap:4px;align-items:center}
  #mksk-player-visual .pv-icon-btn{padding:7px!important;background:#06263e!important;border:1px solid #548499!important;border-radius:9px!important;color:white!important;display:grid;place-items:center;min-height:36px}
  #mksk-player-visual .pv-body{padding:7px;background:linear-gradient(180deg,#f6fcff,#d9effb);border-radius:0 0 13px 13px;border:1px solid #a7cddd;display:grid;gap:7px;min-width:0}
- #mksk-player-visual .pv-identity{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#06233d,#0b3452);color:white;border-radius:12px;padding:11px 14px;border-left:7px solid #00c8ce}
- #mksk-player-visual .pv-identity:before{content:'';position:absolute;inset:0 auto 0 0;width:14px;transform:skew(-28deg);background:#00a9b6}
+ #mksk-player-visual .pv-identity{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#06233d,#0b3452);color:white;border-radius:12px;padding:11px 14px 11px 20px;border-left:7px solid #00c8ce}
+ #mksk-player-visual .pv-identity:before{content:'';position:absolute;inset:0 auto 0 0;width:8px;transform:skew(-18deg);background:#00a9b6}
  #mksk-player-visual .pv-watermark{position:absolute;z-index:-1;right:8px;top:3px;width:70px;height:70px;object-fit:contain;border-radius:50%;opacity:.19;pointer-events:none}
  #mksk-player-visual .pv-identity strong{display:block;color:white;font-size:clamp(19px,5.2vw,30px);font-weight:900;line-height:1.1;padding-right:35px}
  #mksk-player-visual .pv-identity small{display:block;color:#21eeea;font-size:16px;font-weight:900;margin-top:3px}
  #mksk-player-visual .pv-section{min-width:0;border:1px solid #a7cddd;border-radius:11px;background:linear-gradient(150deg,#f2faff,#d5edf9);overflow:hidden}
  #mksk-player-visual .pv-heading{display:flex;align-items:center;gap:7px;background:linear-gradient(110deg,#05223b,#0a3553);color:#fff;padding:7px 9px;border-radius:9px 9px 7px 7px;font-size:clamp(12px,3.4vw,16px);font-weight:900;line-height:1.15;position:relative;min-width:0}
  #mksk-player-visual .pv-heading svg{color:#29e2df;width:21px;height:21px}
- #mksk-player-visual .pv-heading>span{flex:1;min-width:0}
+ #mksk-player-visual .pv-heading>span:not(.pv-chip){flex:1;min-width:0}
  #mksk-player-visual .pv-chip{background:#16d9d5;color:#04263b;border-radius:6px;padding:3px 6px;font-size:10px;font-weight:900;white-space:nowrap}
  #mksk-player-visual .pv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px}
  #mksk-player-visual .pv-stat{min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:8px;background:linear-gradient(#f7fcff,#d4ecf8);border:1px solid #a5cadd;padding:5px 2px}
