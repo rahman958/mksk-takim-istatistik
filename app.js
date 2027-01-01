@@ -3051,3 +3051,37 @@ simplePlayerShell=function(){
  });
  return result;
 };
+
+
+// Yönetici ana ekranı
+import {renderAdminVisual} from './mksk-admin-visual.js?v=20270104-1';
+function adminVisualOpen(key){
+ const routes={
+  profile:()=>openOwnPlayerProfile(),
+  search:()=>{const b=simplePick('roster');if(b&&!b.hidden){b.click();const input=el('search');if(input){input.hidden=false;input.focus();input.scrollIntoView({block:'center'});}}},
+  match:()=>entryOpen('match'),
+  lineup:()=>simpleActivate(simplePick('lineup')),
+  live:()=>openLiveMatch({db:supabase,season:selectedSeason}),
+  roster:()=>simpleActivate(simplePick('roster')),
+  report:()=>openClubMonthlyReport(),
+  attendance:()=>openClubPuantaj(),
+  staff:()=>openStaffPanel(),
+  access:()=>openManagerAccess(),
+  letters:()=>openOfficialLetters({db:supabase}),
+  penalties:()=>{const b=el('dashboard-nav')?.querySelector('[data-page="penalties"]');if(b&&!b.hidden)b.click();}
+ };
+ const allowed={match:'matches',lineup:'lineup',live:'live_match',roster:'roster',report:'analytics',attendance:'puantaj',access:'access',penalties:'penalties'};
+ if(allowed[key]&&!staffCan(allowed[key])){el('admin-message').textContent='Bu işlem için yetkin yok.';return;}
+ try{const result=routes[key]?.();if(result?.catch)result.catch(e=>{if(typeof toast==='function')toast(e.message||'Bölüm açılamadı.');});}catch(e){if(typeof toast==='function')toast(e.message||'Bölüm açılamadı.');}
+}
+function syncAdminVisual(){
+ const home=activeRole==='admin'&&dashboardPage==='hub_home'&&!el('admin-view')?.classList.contains('hidden');
+ renderAdminVisual({home,db:supabase,season:selectedSeason,can:staffCan,open:adminVisualOpen});
+ const root=el('mksk-admin-visual');if(root)root.hidden=!home;
+}
+const adminVisualPageBase=setDashboardPage;
+setDashboardPage=function(page){const r=adminVisualPageBase.apply(this,arguments);syncAdminVisual();return r;};
+const adminVisualLoadBase=loadAdmin;
+loadAdmin=async function(){const r=await adminVisualLoadBase.apply(this,arguments);syncAdminVisual();return r;};
+const adminVisualShowBase=show;
+show=function(id){const r=adminVisualShowBase.apply(this,arguments);syncAdminVisual();return r;};
