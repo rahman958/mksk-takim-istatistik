@@ -4,6 +4,7 @@ export function installPlayerNotifications({ db, active, openMessage, tableName 
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'mksk-notification-bell';
+  button.dataset.notificationScope = scope;
   button.setAttribute('aria-label', 'Bildirimler');
   button.setAttribute('aria-haspopup', 'dialog');
   button.innerHTML='<svg class="mksk-bell-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
