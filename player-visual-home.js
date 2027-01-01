@@ -47,7 +47,10 @@ function installStyle(){
  #mksk-player-visual .pv-club-text b{display:block;font-size:clamp(11px,3.3vw,18px);line-height:1.12;color:white;font-weight:900}
  #mksk-player-visual .pv-club-text small{display:block;color:var(--teal);font-weight:900;letter-spacing:.12em;margin-top:3px;font-size:11px}
  #mksk-player-visual .pv-club-actions{display:flex;gap:4px;align-items:center}
- #mksk-player-visual .pv-icon-btn{padding:7px!important;background:#06263e!important;border:1px solid #548499!important;border-radius:9px!important;color:white!important;display:grid;place-items:center;min-height:36px}
+ #mksk-player-visual .pv-icon-btn{position:relative;padding:7px!important;background:#e1f4ff!important;border:1px solid #8bc9dc!important;border-radius:9px!important;color:#07334c!important;display:grid;place-items:center;min-height:36px}
+ #mksk-player-visual .pv-icon-btn[data-pv="notifications"]{background:#18ded8!important;color:#05304a!important;border-color:#8efff4!important}
+ #mksk-player-visual .pv-icon-btn[data-pv="profile"]{background:#e1f4ff!important;color:#07556d!important;border-color:#86d8e5!important}
+ #mksk-player-visual .pv-bell-count{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;display:grid;place-items:center;border:1px solid #8d5c00;border-radius:20px;background:#ffcd38;color:#312000;font-size:10px;font-weight:900;padding:0 3px;line-height:1}
  #mksk-player-visual .pv-body{padding:7px;background:linear-gradient(180deg,#f6fcff,#d9effb);border-radius:0 0 13px 13px;border:1px solid #a7cddd;display:grid;gap:7px;min-width:0}
  #mksk-player-visual .pv-identity{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#06233d,#0b3452);color:white;border-radius:12px;padding:11px 14px 11px 20px;border-left:7px solid #00c8ce}
  #mksk-player-visual .pv-identity:before{content:'';position:absolute;inset:0 auto 0 0;width:8px;transform:skew(-18deg);background:#00a9b6}
@@ -148,7 +151,7 @@ function render(root,{player:p,season,overview,taskCount,preview},data,view){
  const teamGoals=months.length&&teamMatches!==null&&totalGames===teamMatches&&months.every(m=>n(m.goals)!==null)?months.reduce((a,m)=>a+Number(m.goals),0):null;
  const contribution=goals===null||assists===null?null:goals+assists;
  const pct=teamGoals>0&&contribution!==null?100*contribution/teamGoals:null;
- const club='<header class="pv-club"><img class="pv-logo" src="'+esc(logo)+'" alt="MKSK logosu"><div class="pv-club-text"><b>MECİDİYE KARAHİSAR<br>SPOR KULÜBÜ</b><small>MKSK 2008</small></div><div class="pv-club-actions"><button type="button" class="pv-icon-btn" data-pv="notifications" aria-label="Bildirimlerim">'+icon('bell')+'</button><button type="button" class="pv-icon-btn" data-pv="profile" aria-label="Profilim">'+icon('user')+'</button></div></header>';
+ const club='<header class="pv-club"><img class="pv-logo" src="'+esc(logo)+'" alt="MKSK logosu"><div class="pv-club-text"><b>MECİDİYE KARAHİSAR<br>SPOR KULÜBÜ</b><small>MKSK 2008</small></div><div class="pv-club-actions"><button type="button" class="pv-icon-btn" data-pv="notifications" aria-label="Bildirimlerim">'+icon('bell')+(data?.unread>0?'<b class="pv-bell-count">'+esc(num(data.unread))+'</b>':'')+'</button><button type="button" class="pv-icon-btn" data-pv="profile" aria-label="Profilim">'+icon('user')+'</button></div></header>';
  const stats='<div class="pv-stats">'+stat('MAÇ',num(s.matches),'flag')+stat('GOL',num(s.goals),'ball')+stat('ASİST',num(s.assists),'link')+stat('PUAN ORT.',avgText,'star')+'</div>';
  let body='';
  if(view==='home'){
@@ -214,7 +217,12 @@ export function renderPlayerVisualHome(ctx){
   root.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{
    const a=b.dataset.pv;
    if(a==='home'||a==='dossier'){root.dataset.view=a;views.set(viewKey,a);draw();root.scrollIntoView({block:'start',behavior:'smooth'});return;}
-   if(a==='notifications'){ctx.openNotifications();return;}
+   if(a==='notifications'){
+    ctx.openNotifications();
+    const dialog=[...document.querySelectorAll('dialog.mksk-notifications')].find(d=>d.open);
+    if(dialog)dialog.addEventListener('close',()=>{cache.delete(k);if(root.isConnected)renderPlayerVisualHome(ctx);},{once:true});
+    return;
+   }
    if(a==='tasks'){ctx.openTasks();return;}
    if(a==='profile'){const d=document.createElement('dialog');d.style.cssText='width:min(390px,calc(100vw - 24px));border:1px solid #82b6c8;border-radius:15px;background:#e8f4fb;color:#10263a;padding:15px';d.innerHTML='<div style="background:#05243e;color:white;border-radius:9px;padding:12px;font-weight:900">OYUNCU PROFİLİM</div><p><b>'+esc(ctx.player.full_name)+'</b></p><p>FORMA · '+esc(ctx.player.jersey_number??'—')+'<br>MEVKİ · '+esc(ctx.player.position||'—')+'<br>DOĞUM · '+esc(date(ctx.player.birth_date))+'<br>TAKIMA GİRİŞ · '+esc(date(ctx.player.joined_at||ctx.player.team_entry_date||ctx.player.join_year))+'</p><button type="button" style="background:#086b73;color:white;border:0;border-radius:8px;padding:9px 16px">KAPAT</button> <button type="button" data-logout style="background:#173b58;color:white;border:0;border-radius:8px;padding:9px 16px">ÇIKIŞ YAP</button>';d.querySelector('button').onclick=()=>d.close();d.querySelector('[data-logout]').onclick=()=>{d.close();document.getElementById('logout')?.click();};d.onclose=()=>d.remove();document.body.append(d);d.showModal();return;}
    ctx.openPage({profile:'hub_profile',form:'form_graph',tasks:'staff_tasks'}[a]||a);
