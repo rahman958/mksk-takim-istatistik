@@ -48,7 +48,7 @@ function installStyle(){
  #mksk-player-visual .pv-club-text small{display:block;color:var(--teal);font-weight:900;letter-spacing:.12em;margin-top:3px;font-size:11px}
  #mksk-player-visual .pv-club-actions{display:flex;gap:4px;align-items:center}
  #mksk-player-visual .pv-icon-btn{position:relative;padding:7px!important;background:#e1f4ff!important;border:1px solid #8bc9dc!important;border-radius:9px!important;color:#07334c!important;display:grid;place-items:center;min-height:36px}
- #mksk-player-visual .pv-icon-btn[data-pv="notifications"]{background:#18ded8!important;color:#05304a!important;border-color:#8efff4!important}
+ #mksk-player-visual .pv-icon-btn[data-pv="notifications"]{min-width:44px!important;min-height:44px!important;padding:8px!important;background:#173c54!important;color:#ffe16a!important;border:2px solid #ffd34d!important;border-radius:13px!important;box-shadow:0 0 0 3px #ffd34d,0 0 12px #ffd34d66!important;margin:3px}#mksk-player-visual .pv-icon-btn[data-pv="notifications"] svg{width:26px!important;height:26px!important}
  #mksk-player-visual .pv-icon-btn[data-pv="profile"]{background:#e1f4ff!important;color:#07556d!important;border-color:#86d8e5!important}
  #mksk-player-visual .pv-bell-count{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;display:grid;place-items:center;border:1px solid #8d5c00;border-radius:20px;background:#ffcd38;color:#312000;font-size:10px;font-weight:900;padding:0 3px;line-height:1}
  #mksk-player-visual .pv-body{padding:7px;background:linear-gradient(180deg,#f6fcff,#d9effb);border-radius:0 0 13px 13px;border:1px solid #a7cddd;display:grid;gap:7px;min-width:0}
@@ -210,10 +210,31 @@ export function renderPlayerVisualHome(ctx){
   more.append(links);
   more.addEventListener('toggle',()=>{if(!more.open)document.querySelectorAll('#player-view .pv-legacy-visible').forEach(e=>e.classList.remove('pv-legacy-visible'));});
  }
+ const bindBell=()=>{
+  root._bellObserver?.disconnect();
+  const button=root.querySelector('[data-pv="notifications"]');
+  if(!button||ctx.preview)return;
+  const source=document.querySelector('.mksk-notification-bell[data-notification-scope="player"]');
+  if(!source)return;
+  const update=()=>{
+   const count=source.querySelector('.notification-count');
+   let badge=button.querySelector('.pv-bell-count');
+   if(count&&!count.hidden&&count.textContent.trim()&&!source.hidden){
+    if(!badge){badge=document.createElement('b');badge.className='pv-bell-count';button.append(badge);}
+    badge.textContent=count.textContent.trim();
+    button.setAttribute('aria-label','Bildirimlerim, '+badge.textContent+' okunmamış');
+   }else{badge?.remove();button.setAttribute('aria-label','Bildirimlerim');}
+  };
+  update();
+  const observer=new MutationObserver(update);
+  observer.observe(source,{attributes:true,childList:true,subtree:true,characterData:true});
+  root._bellObserver=observer;
+ };
  const draw=()=>{
-  if(!root.isConnected)return;
+  if(!root.isConnected){root._bellObserver?.disconnect();return;}
   root.dataset.penaltyReady=String(!!entry.data?.penaltyReady);
   const view=root.dataset.view||'home';render(root,ctx,entry.data,view);
+  bindBell();
   root.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{
    const a=b.dataset.pv;
    if(a==='home'||a==='dossier'){root.dataset.view=a;views.set(viewKey,a);draw();root.scrollIntoView({block:'start',behavior:'smooth'});return;}
