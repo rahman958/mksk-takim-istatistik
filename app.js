@@ -3054,7 +3054,7 @@ simplePlayerShell=function(){
 
 
 // Yönetici ana ekranı
-import {renderAdminVisual} from './mksk-admin-visual.js?v=20270104-type-14';
+import {renderAdminVisual} from './mksk-admin-visual.js?v=20270104-birthday-15';
 function adminVisualOpen(key){
  const routes={
   profile:()=>openOwnPlayerProfile(),
