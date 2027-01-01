@@ -3085,3 +3085,33 @@ const adminVisualLoadBase=loadAdmin;
 loadAdmin=async function(){const r=await adminVisualLoadBase.apply(this,arguments);syncAdminVisual();return r;};
 const adminVisualShowBase=show;
 show=function(id){const r=adminVisualShowBase.apply(this,arguments);syncAdminVisual();return r;};
+
+
+/* Readable section headings in the right-hand menu, in every theme. */
+(function(){
+ const style=document.createElement('style');
+ style.id='mksk-menu-heading-contrast';
+ style.textContent=`
+ #simple-catalog .easy-catalog-groups h3{
+   background:#e6f2f5!important;color:#12354b!important;
+   -webkit-text-fill-color:#12354b!important;opacity:1!important;
+   border:1px solid #9bbbc5!important;border-left:4px solid #087e83!important;
+   border-radius:8px!important;padding:9px 12px!important;
+   font-size:15px!important;line-height:1.4!important;
+   text-shadow:none!important;box-sizing:border-box;
+ }
+ #simple-catalog .easy-catalog-groups button,
+ #simple-catalog .easy-catalog-groups button strong,
+ #simple-catalog .easy-catalog-groups button small{
+   color:#fff!important;-webkit-text-fill-color:#fff!important;
+   opacity:1!important;text-shadow:none!important;
+ }
+ #simple-catalog .easy-catalog-groups button{
+   background:#294d68!important;border:1px solid #64899e!important;
+ }
+ #simple-catalog .easy-catalog-groups button:focus-visible{
+   outline:3px solid #12b5ad!important;outline-offset:2px;
+ }
+ `;
+ document.head.appendChild(style);
+})();
