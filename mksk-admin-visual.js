@@ -163,6 +163,31 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item span{c
 body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small{color:#38556b!important;-webkit-text-fill-color:#38556b!important}
 #mksk-admin-visual .av-header-actions [data-av-open="notifications"]{border:2px solid #38e2d2!important;box-shadow:0 0 0 2px #10344d,0 0 0 4px #178d93,0 0 12px #38e2d266!important;color:#5df6e5!important;margin:4px}
 #mksk-admin-visual .av-header-actions [data-av-open="notifications"] .av-badge{background:#e43d4e!important;color:#fff!important}
+
+/* Compact layout matching the selected mobile design. */
+#mksk-admin-visual .av-team-layout{grid-template-columns:minmax(85px,28%) minmax(0,1fr);gap:8px}
+#mksk-admin-visual .av-team-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#mksk-admin-visual .av-team-numbers .av-grid,#mksk-admin-visual .av-team-numbers .av-team-stats{display:contents}
+#mksk-admin-visual .av-team-numbers .av-metric{padding:7px 3px;min-width:0}
+#mksk-admin-visual .av-success b{font-size:clamp(20px,4.6vw,34px);white-space:nowrap}
+#mksk-admin-visual .av-leaders{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#mksk-admin-visual .av-leader{padding:8px 5px;gap:4px}
+#mksk-admin-visual .av-leader:last-child{grid-column:1/-1}
+#mksk-admin-visual .av-leader b{font-size:clamp(11px,2.9vw,15px);overflow-wrap:break-word}
+#mksk-admin-visual .av-leader strong{font-size:14px}
+#mksk-admin-visual .av-leader small{font-size:11px}
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"]{
+ min-width:46px!important;min-height:46px!important;padding:8px!important;
+ border:2px solid #ffd34d!important;border-radius:14px!important;
+ color:#ffe16a!important;background:#163b51!important;
+ box-shadow:0 0 0 3px #ffd34d,0 0 13px #ffd34d66!important;margin:3px!important;
+}
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"] .av-icon{width:26px;height:26px}
+#mksk-admin-visual .av-header-actions [data-av-open="notifications"] .av-badge{background:#c72d3f!important;color:white!important}
+@media(max-width:360px){
+ #mksk-admin-visual .av-header-actions [data-av-open="notifications"]{min-width:38px!important;min-height:38px!important;padding:5px!important}
+ #mksk-admin-visual .av-team-layout{grid-template-columns:minmax(75px,27%) minmax(0,1fr);gap:4px}
+}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
