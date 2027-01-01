@@ -255,6 +255,13 @@ body[data-mksk-admin-visual="on"] #simple-admin-menu .sectioned-menu-item small,
 #mksk-admin-visual .av-leader b{font-size:11px!important;padding:2px!important;line-height:1.15}
 #mksk-admin-visual .av-leader strong{font-size:12px!important;line-height:1.15}
 #mksk-admin-visual .av-leader small{font-size:9px!important;line-height:1.15}
+
+/* Use the same compact tile layout for season leaders. */
+#mksk-admin-visual .av-leaders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;align-items:stretch}
+#mksk-admin-visual .av-leaders .av-leader{grid-column:auto!important;min-width:0;padding:4px 2px!important;gap:2px!important;align-content:start}
+#mksk-admin-visual .av-leaders .av-leader b{font-size:10px!important;line-height:1.2!important;overflow-wrap:break-word;word-break:normal}
+#mksk-admin-visual .av-leaders .av-leader small{font-size:9px!important;line-height:1.2!important}
+#mksk-admin-visual .av-leaders .av-leader strong{font-size:12px!important;line-height:1.15!important}
 `;
 const box=(title,icon,body,extra='',badge='')=>`<section class="av-box ${extra}"><h3 class="av-head">${ico(icon)}<span>${title}</span>${badge?`<b>${esc(badge)}</b>`:''}</h3><div class="av-body">${body}</div></section>`;
 const metric=(label,v,cls='')=>`<div class="av-metric ${cls}"><b>${esc(v)}</b><small>${label}</small></div>`;
