@@ -102,3 +102,24 @@ html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom but
 html[data-mksk-club-theme]:not([data-mksk-club-theme=original]) #easy-bottom button[aria-current="true"] :is(span,svg){
  color:#12394b!important;-webkit-text-fill-color:#12394b!important;
 }
+
+/* Keep legacy dialog headers and controls consistent after sign-in. */
+body:has(#login-view.hidden) dialog:not(#simple-catalog) > header,
+body:has(#login-view.hidden) dialog:not(#simple-catalog) > .simple-catalog-head,
+body:has(#login-view.hidden) .mksk-layout-dialog > h2{
+ background:linear-gradient(110deg,#102d48,#15526a 82%,#087c80)!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border-color:#377487!important;
+}
+body:has(#login-view.hidden) dialog:not(#simple-catalog) > header :is(h1,h2,h3,p,small,strong),
+body:has(#login-view.hidden) dialog:not(#simple-catalog) > .simple-catalog-head :is(h2,span){
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+body:has(#login-view.hidden) .mksk-layout-dialog > h2{padding:10px;border-radius:9px}
+body:has(#login-view.hidden) dialog :is(input,select,textarea):focus-visible{
+ outline:2px solid #0c9e9b!important;outline-offset:2px;
+}
+@media(max-width:600px){
+ body:has(#login-view.hidden) dialog{max-width:calc(100vw - 16px);box-sizing:border-box}
+ body:has(#login-view.hidden) dialog > header{overflow-wrap:break-word}
+}
